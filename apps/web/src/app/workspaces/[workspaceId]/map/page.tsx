@@ -280,7 +280,13 @@ export default function MapPage() {
         setBuildings(res.items);
         if (res.truncated && !truncatedNotifiedRef.current) {
           truncatedNotifiedRef.current = true;
-          toast.warning('Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.');
+          const activeEn =
+            typeof document !== 'undefined' ? document.documentElement.lang === 'en' : isEn;
+          toast.warning(
+            activeEn
+              ? 'Showing the first 500 buildings. Zoom in to see all.'
+              : 'Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.',
+          );
         } else if (!res.truncated) {
           truncatedNotifiedRef.current = false;
         }
@@ -290,10 +296,18 @@ export default function MapPage() {
           router.replace('/login');
           return;
         }
-        toast.error(err instanceof ApiClientError ? err.message : 'Gagal memuat bangunan.');
+        const activeEn =
+          typeof document !== 'undefined' ? document.documentElement.lang === 'en' : isEn;
+        toast.error(
+          err instanceof ApiClientError
+            ? err.message
+            : activeEn
+              ? 'Failed to load buildings.'
+              : 'Gagal memuat bangunan.',
+        );
       }
     },
-    [router, selectedAreaId, toast, workspaceId],
+    [isEn, router, selectedAreaId, toast, workspaceId],
   );
 
   useEffect(() => {
@@ -892,7 +906,7 @@ export default function MapPage() {
               />
               <div className="mt-2 space-y-2 rounded-[8px] border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground">
                 <ul
-                  aria-label="Keterangan warna peta"
+                  aria-label={isEn ? 'Map color legend' : 'Keterangan warna peta'}
                   className="flex flex-wrap gap-x-4 gap-y-1.5"
                 >
                   {[

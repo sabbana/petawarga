@@ -21,6 +21,7 @@ import {
   getBuildingLabelPlaceholder,
   stateBadgeClass,
 } from '@/lib/labels';
+import { useI18n } from '@/lib/i18n';
 import BuildingProfilePanel from './building-profile-panel';
 import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
@@ -49,6 +50,8 @@ export default function BuildingDetailSheet({
   onClose,
 }: BuildingDetailSheetProps) {
   const toast = useToast();
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const [nextClass, setNextClass] = useState<BuildingClassification>(building.classification);
   const [nextLabel, setNextLabel] = useState(building.label ?? '');
   const [house, setHouse] = useState<HouseDto | null>(null);
@@ -86,14 +89,18 @@ export default function BuildingDetailSheet({
         confirmArchiveEmptyHouse,
       });
       setReclassifyConfirmOpen(false);
-      onUpdated(updated, 'Klasifikasi bangunan disimpan.');
+      onUpdated(updated, isEn ? 'Building classification saved.' : 'Klasifikasi bangunan disimpan.');
     } catch (err) {
       if (err instanceof ApiClientError && err.errorCode === 'PW-RECLASSIFY-CONFIRM-REQUIRED') {
         setReclassifyConfirmOpen(true);
       } else {
         setReclassifyConfirmOpen(false);
         toast.error(
-          err instanceof ApiClientError ? err.message : 'Gagal mengklasifikasikan bangunan.',
+          err instanceof ApiClientError
+            ? err.message
+            : isEn
+              ? 'Failed to classify building.'
+              : 'Gagal mengklasifikasikan bangunan.',
         );
       }
     } finally {
@@ -107,16 +114,28 @@ export default function BuildingDetailSheet({
       const updated = await buildingLifecycleAction(workspaceId, building.id, building.version, action);
       if (action === 'archive') {
         setArchiveOpen(false);
-        onUpdated(null, 'Bangunan diarsipkan.');
+        onUpdated(null, isEn ? 'Building archived.' : 'Bangunan diarsipkan.');
       } else {
         onUpdated(
           updated,
-          action === 'ignore' ? 'Kandidat diabaikan.' : 'Bangunan dipulihkan.',
+          action === 'ignore'
+            ? isEn
+              ? 'Candidate ignored.'
+              : 'Kandidat diabaikan.'
+            : isEn
+              ? 'Building restored.'
+              : 'Bangunan dipulihkan.',
         );
       }
     } catch (err) {
       setArchiveOpen(false);
-      toast.error(err instanceof ApiClientError ? err.message : 'Aksi gagal diproses.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Action failed to process.'
+            : 'Aksi gagal diproses.',
+      );
     } finally {
       setBusy(false);
     }
@@ -130,9 +149,15 @@ export default function BuildingDetailSheet({
         occupancyStatus: occupancy,
       });
       setHouse(updated);
-      onUpdated(building, 'Status hunian rumah diperbarui.');
+      onUpdated(building, isEn ? 'House occupancy status updated.' : 'Status hunian rumah diperbarui.');
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memperbarui status hunian.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to update occupancy status.'
+            : 'Gagal memperbarui status hunian.',
+      );
     } finally {
       setBusy(false);
     }
@@ -140,26 +165,30 @@ export default function BuildingDetailSheet({
 
   return (
     <section
-      aria-label="Detail bangunan"
+      aria-label={isEn ? 'Building details' : 'Detail bangunan'}
       className="w-full min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface p-4 shadow-sm"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="break-words text-[16px] leading-snug font-semibold text-foreground">
-              {building.label ?? formatClassification(building.classification)}
+              {building.label ?? formatClassification(building.classification, locale)}
             </h2>
             <span
               className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${stateBadgeClass(building.state)}`}
             >
-              {formatBuildingState(building.state)}
+              {formatBuildingState(building.state, locale)}
             </span>
           </div>
           <p className="mt-1 text-[12px] text-muted-foreground">
-            {formatClassification(building.classification)} ·{' '}
-            {formatMappingMethod(building.mappingMethod)}
-            {building.overlapStatus === 'PARTIAL' ? ' · Sebagian di luar batas area' : ''}
-            {building.isHome ? ' · Rumah Saya' : ''}
+            {formatClassification(building.classification, locale)} ·{' '}
+            {formatMappingMethod(building.mappingMethod, locale)}
+            {building.overlapStatus === 'PARTIAL'
+              ? isEn
+                ? ' · Partially outside area boundary'
+                : ' · Sebagian di luar batas area'
+              : ''}
+            {building.isHome ? (isEn ? ' · My home' : ' · Rumah Saya') : ''}
           </p>
         </div>
         <button
@@ -167,7 +196,7 @@ export default function BuildingDetailSheet({
           onClick={onClose}
           className="min-h-[44px] shrink-0 rounded-[8px] border border-border bg-background px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]"
         >
-          Tutup
+          {isEn ? 'Close' : 'Tutup'}
         </button>
       </div>
 
@@ -177,11 +206,11 @@ export default function BuildingDetailSheet({
             htmlFor="detail-classification"
             className="block text-[12px] font-medium text-muted-foreground"
           >
-            Klasifikasi
+            {isEn ? 'Classification' : 'Klasifikasi'}
           </label>
           <select
             id="detail-classification"
-            aria-label="Ubah klasifikasi"
+            aria-label={isEn ? 'Change classification' : 'Ubah klasifikasi'}
             value={nextClass}
             onChange={(e) => setNextClass(e.target.value as BuildingClassification)}
             className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
@@ -198,13 +227,13 @@ export default function BuildingDetailSheet({
             htmlFor="detail-label"
             className="block text-[12px] font-medium text-muted-foreground"
           >
-            Label bangunan
+            {isEn ? 'Building label' : 'Label bangunan'}
           </label>
           <input
             id="detail-label"
             type="text"
-            aria-label="Label bangunan"
-            placeholder={getBuildingLabelPlaceholder(nextClass)}
+            aria-label={isEn ? 'Building label' : 'Label bangunan'}
+            placeholder={getBuildingLabelPlaceholder(nextClass, locale)}
             value={nextLabel}
             onChange={(e) => setNextLabel(e.target.value)}
             className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
@@ -218,7 +247,7 @@ export default function BuildingDetailSheet({
           }}
           className="min-h-[44px] w-full rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:min-h-[38px]"
         >
-          Simpan Klasifikasi
+          {isEn ? 'Save Classification' : 'Simpan Klasifikasi'}
         </button>
       </div>
 
@@ -229,20 +258,20 @@ export default function BuildingDetailSheet({
               htmlFor="detail-occupancy"
               className="block text-[12px] font-medium text-muted-foreground"
             >
-              Status Hunian
+              {isEn ? 'Occupancy Status' : 'Status Hunian'}
             </label>
             <div className="flex items-center gap-2">
               <select
                 id="detail-occupancy"
-                aria-label="Status hunian rumah"
+                aria-label={isEn ? 'House occupancy status' : 'Status hunian rumah'}
                 disabled={!house}
                 value={occupancy}
                 onChange={(e) => setOccupancy(e.target.value as OccupancyStatus)}
                 className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
               >
-                <option value="UNKNOWN">Belum Diketahui</option>
-                <option value="OCCUPIED">Dihuni</option>
-                <option value="VACANT">Kosong</option>
+                <option value="UNKNOWN">{isEn ? 'Unknown' : 'Belum Diketahui'}</option>
+                <option value="OCCUPIED">{isEn ? 'Occupied' : 'Dihuni'}</option>
+                <option value="VACANT">{isEn ? 'Vacant' : 'Kosong'}</option>
               </select>
               <button
                 type="button"
@@ -252,7 +281,7 @@ export default function BuildingDetailSheet({
                 }}
                 className="min-h-[44px] shrink-0 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface disabled:opacity-50 sm:min-h-[36px]"
               >
-                Simpan
+                {isEn ? 'Save' : 'Simpan'}
               </button>
             </div>
           </div>
@@ -300,7 +329,7 @@ export default function BuildingDetailSheet({
             }}
             className="min-h-[44px] rounded-[8px] border border-border bg-surface px-3 text-[12px] font-medium text-foreground hover:bg-background sm:min-h-[36px]"
           >
-            Abaikan Kandidat
+            {isEn ? 'Ignore Candidate' : 'Abaikan Kandidat'}
           </button>
         )}
         {building.state === 'IGNORED' && (
@@ -312,7 +341,7 @@ export default function BuildingDetailSheet({
             }}
             className="min-h-[44px] rounded-[8px] border border-accent bg-accent-surface px-3 text-[12px] font-medium text-accent sm:min-h-[36px]"
           >
-            Pulihkan
+            {isEn ? 'Restore' : 'Pulihkan'}
           </button>
         )}
         <button
@@ -321,18 +350,26 @@ export default function BuildingDetailSheet({
           onClick={() => setArchiveOpen(true)}
           className="min-h-[44px] rounded-[8px] border border-warning/40 bg-surface px-3 text-[12px] font-medium text-warning-text hover:bg-warning-surface sm:min-h-[36px]"
         >
-          Arsipkan
+          {isEn ? 'Archive' : 'Arsipkan'}
         </button>
       </div>
 
       <ConfirmationDialog
         open={archiveOpen}
         tone="warning"
-        title="Arsipkan bangunan?"
-        description="Bangunan ini akan disembunyikan dari peta dan ringkasan lingkungan."
-        callout="Data tidak akan dihapus secara permanen."
-        confirmLabel="Arsipkan bangunan"
-        pendingLabel="Mengarsipkan..."
+        title={isEn ? 'Archive building?' : 'Arsipkan bangunan?'}
+        description={
+          isEn
+            ? 'This building will be hidden from the map and neighborhood summary.'
+            : 'Bangunan ini akan disembunyikan dari peta dan ringkasan lingkungan.'
+        }
+        callout={
+          isEn
+            ? 'Data will not be permanently deleted.'
+            : 'Data tidak akan dihapus secara permanen.'
+        }
+        confirmLabel={isEn ? 'Archive building' : 'Arsipkan bangunan'}
+        pendingLabel={isEn ? 'Archiving...' : 'Mengarsipkan...'}
         isPending={busy}
         onCancel={() => setArchiveOpen(false)}
         onConfirm={() => handleAction('archive')}
@@ -341,11 +378,23 @@ export default function BuildingDetailSheet({
       <ConfirmationDialog
         open={reclassifyConfirmOpen}
         tone="warning"
-        title={`Ubah ke ${formatClassification(nextClass)}?`}
-        description="Bangunan ini sebelumnya tercatat sebagai Rumah Tinggal tanpa data keluarga, foto, atau catatan."
-        callout="Data rumah kosong akan diarsipkan secara otomatis, lalu klasifikasi diperbarui."
-        confirmLabel="Ya, ubah klasifikasi"
-        pendingLabel="Menyimpan..."
+        title={
+          isEn
+            ? `Change to ${formatClassification(nextClass, locale)}?`
+            : `Ubah ke ${formatClassification(nextClass, locale)}?`
+        }
+        description={
+          isEn
+            ? 'This building was previously recorded as Residential with no households, photos, or notes.'
+            : 'Bangunan ini sebelumnya tercatat sebagai Rumah Tinggal tanpa data keluarga, foto, atau catatan.'
+        }
+        callout={
+          isEn
+            ? 'The empty house record will be archived automatically, then classification will be updated.'
+            : 'Data rumah kosong akan diarsipkan secara otomatis, lalu klasifikasi diperbarui.'
+        }
+        confirmLabel={isEn ? 'Yes, change classification' : 'Ya, ubah klasifikasi'}
+        pendingLabel={isEn ? 'Saving...' : 'Menyimpan...'}
         isPending={busy}
         onCancel={() => setReclassifyConfirmOpen(false)}
         onConfirm={() => handleClassify(true)}

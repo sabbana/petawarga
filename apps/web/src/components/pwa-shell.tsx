@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 export default function PwaShell() {
+  const { locale } = useI18n();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -31,10 +33,11 @@ export default function PwaShell() {
     <div
       role="alert"
       aria-live="assertive"
-      className="sticky top-0 z-50 border-b border-amber-300 bg-amber-100 px-4 py-2 text-center text-xs font-medium text-amber-950"
+      className="sticky top-0 z-50 border-b border-warning/40 bg-warning-surface px-4 py-2 text-center text-xs font-medium text-warning-text"
     >
-      Anda sedang offline. Perubahan tidak dapat disimpan sampai koneksi kembali. Data pribadi tidak
-      disimpan di cache offline.
+      {locale === 'en'
+        ? 'You are offline. Changes cannot be saved until you reconnect. Personal data is never cached offline.'
+        : 'Anda sedang offline. Perubahan tidak dapat disimpan sampai koneksi kembali. Data pribadi tidak disimpan di cache offline.'}
     </div>
   );
 }

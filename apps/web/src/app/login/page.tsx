@@ -11,7 +11,8 @@ import { useI18n } from '@/lib/i18n';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isEn = locale === 'en';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,7 +31,11 @@ export default function LoginPage() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Gagal terhubung ke server. Coba lagi.');
+        setError(
+          isEn
+            ? 'Failed to connect to the server. Please try again.'
+            : 'Gagal terhubung ke server. Coba lagi.',
+        );
       }
     } finally {
       setSubmitting(false);
@@ -46,10 +51,14 @@ export default function LoginPage() {
           {/* Left soft sage welcome + interactive village illustration */}
           <section className="rounded-[20px] bg-accent-surface/65 p-5 sm:p-6">
             <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
-              Selamat datang di lingkunganmu.
+              {t('loginTitle') === 'Sign in to PetaWarga'
+                ? 'Welcome to your neighborhood.'
+                : 'Selamat datang di lingkunganmu.'}
             </h2>
             <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
-              Setiap rumah punya cerita. Mari mulai mengenal satu sama lain.
+              {t('loginTitle') === 'Sign in to PetaWarga'
+                ? 'Every house has a story. Start getting to know one another.'
+                : 'Setiap rumah punya cerita. Mari mulai mengenal satu sama lain.'}
             </p>
             <div className="mt-5">
               <VillageSceneCard compact />
@@ -85,7 +94,7 @@ export default function LoginPage() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="nama@email.test"
+                  placeholder={isEn ? 'name@email.test' : 'nama@email.test'}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -98,7 +107,7 @@ export default function LoginPage() {
                   htmlFor="login-password"
                   className="block text-[13px] font-semibold text-foreground"
                 >
-                  Kata sandi
+                  {t('loginTitle') === 'Sign in to PetaWarga' ? 'Password' : 'Kata sandi'}
                 </label>
                 <div className="relative mt-1.5">
                   <input
@@ -106,7 +115,11 @@ export default function LoginPage() {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
-                    placeholder="Masukkan kata sandi"
+                    placeholder={
+                      t('loginTitle') === 'Sign in to PetaWarga'
+                        ? 'Enter password'
+                        : 'Masukkan kata sandi'
+                    }
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -115,7 +128,15 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    aria-label={
+                      t('loginTitle') === 'Sign in to PetaWarga'
+                        ? showPassword
+                          ? 'Hide password'
+                          : 'Show password'
+                        : showPassword
+                          ? 'Sembunyikan kata sandi'
+                          : 'Tampilkan kata sandi'
+                    }
                     className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-[10px] text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
@@ -133,7 +154,9 @@ export default function LoginPage() {
                   onClick={() => setShowForgotInfo((prev) => !prev)}
                   className="text-[13px] font-semibold text-accent hover:underline"
                 >
-                  Lupa kata sandi?
+                  {t('loginTitle') === 'Sign in to PetaWarga'
+                    ? 'Forgot password?'
+                    : 'Lupa kata sandi?'}
                 </button>
               </div>
 
@@ -142,8 +165,9 @@ export default function LoginPage() {
                   role="status"
                   className="rounded-[10px] border border-border bg-accent-surface/50 px-3.5 py-2.5 text-[12px] text-foreground"
                 >
-                  Pemulihan kata sandi lewat email belum tersedia di Tahap 1 (mode lokal/privat).
-                  Silakan hubungi pengelola lokal atau buat akun baru.
+                  {t('loginTitle') === 'Sign in to PetaWarga'
+                    ? 'Email password recovery is not yet available in Phase 1 (local/private mode). Please contact your local admin or create a new account.'
+                    : 'Pemulihan kata sandi lewat email belum tersedia di Tahap 1 (mode lokal/privat). Silakan hubungi pengelola lokal atau buat akun baru.'}
                 </p>
               )}
 
@@ -152,23 +176,33 @@ export default function LoginPage() {
                 disabled={submitting}
                 className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {submitting ? 'Memproses...' : 'Masuk'}
+                {t('loginTitle') === 'Sign in to PetaWarga'
+                  ? submitting
+                    ? 'Signing in...'
+                    : 'Sign in'
+                  : submitting
+                    ? 'Memproses...'
+                    : 'Masuk'}
               </button>
             </form>
 
             <p className="mt-6 text-center text-[13px] text-muted-foreground">
-              Belum punya akun?{' '}
+              {t('loginTitle') === 'Sign in to PetaWarga'
+                ? "Don't have an account? "
+                : 'Belum punya akun? '}
               <Link href="/register" className="font-semibold text-accent hover:underline">
-                Daftar sekarang
+                {t('loginTitle') === 'Sign in to PetaWarga' ? 'Sign up now' : 'Daftar sekarang'}
               </Link>
             </p>
 
             <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Peta pribadi — data hanya untuk akun Anda.{' '}
+                {t('loginTitle') === 'Sign in to PetaWarga'
+                  ? 'Private map — your data belongs only to your account. '
+                  : 'Peta pribadi — data hanya untuk akun Anda. '}
                 <Link href="/privacy" className="underline hover:text-foreground">
-                  Privasi
+                  {t('landingPrivacyLink')}
                 </Link>
               </span>
             </p>

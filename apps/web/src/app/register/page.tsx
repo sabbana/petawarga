@@ -11,7 +11,8 @@ import { useI18n } from '@/lib/i18n';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isEn = locale === 'en';
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +31,11 @@ export default function RegisterPage() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Gagal terhubung ke server. Coba lagi.');
+        setError(
+          isEn
+            ? 'Failed to connect to the server. Please try again.'
+            : 'Gagal terhubung ke server. Coba lagi.',
+        );
       }
     } finally {
       setSubmitting(false);
@@ -45,10 +50,14 @@ export default function RegisterPage() {
         <main className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
           <section className="rounded-[20px] bg-accent-surface/65 p-5 sm:p-6">
             <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
-              Mulai dari satu rumah.
+              {t('registerTitle') === 'Create PetaWarga account'
+                ? 'Start with one house.'
+                : 'Mulai dari satu rumah.'}
             </h2>
             <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
-              Buat ruang kerja pribadi Anda. Tidak perlu data KTP/NIK atau nomor telepon.
+              {t('registerTitle') === 'Create PetaWarga account'
+                ? 'Create your private workspace. No national ID or phone number required.'
+                : 'Buat ruang kerja pribadi Anda. Tidak perlu data KTP/NIK atau nomor telepon.'}
             </p>
             <div className="mt-5">
               <VillageSceneCard compact />
@@ -76,14 +85,20 @@ export default function RegisterPage() {
                   htmlFor="register-name"
                   className="block text-[13px] font-semibold text-foreground"
                 >
-                  Nama tampilan
+                  {t('registerTitle') === 'Create PetaWarga account'
+                    ? 'Display name'
+                    : 'Nama tampilan'}
                 </label>
                 <input
                   id="register-name"
                   name="displayName"
                   type="text"
                   autoComplete="name"
-                  placeholder="Contoh: Warga Sintetis"
+                  placeholder={
+                    t('registerTitle') === 'Create PetaWarga account'
+                      ? 'e.g. Demo Resident'
+                      : 'Contoh: Warga Sintetis'
+                  }
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
@@ -103,7 +118,7 @@ export default function RegisterPage() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="nama@email.test"
+                  placeholder={isEn ? 'name@email.test' : 'nama@email.test'}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -116,7 +131,9 @@ export default function RegisterPage() {
                   htmlFor="register-password"
                   className="block text-[13px] font-semibold text-foreground"
                 >
-                  Kata sandi (min. 10 karakter)
+                  {t('registerTitle') === 'Create PetaWarga account'
+                    ? 'Password (min. 10 characters)'
+                    : 'Kata sandi (min. 10 karakter)'}
                 </label>
                 <div className="relative mt-1.5">
                   <input
@@ -125,7 +142,11 @@ export default function RegisterPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     minLength={10}
-                    placeholder="Buat kata sandi yang kuat"
+                    placeholder={
+                      t('registerTitle') === 'Create PetaWarga account'
+                        ? 'Create a strong password'
+                        : 'Buat kata sandi yang kuat'
+                    }
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -134,7 +155,15 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    aria-label={
+                      t('registerTitle') === 'Create PetaWarga account'
+                        ? showPassword
+                          ? 'Hide password'
+                          : 'Show password'
+                        : showPassword
+                          ? 'Sembunyikan kata sandi'
+                          : 'Tampilkan kata sandi'
+                    }
                     className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-[10px] text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
@@ -151,23 +180,33 @@ export default function RegisterPage() {
                 disabled={submitting}
                 className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {submitting ? 'Membuat akun...' : 'Buat Akun'}
+                {t('registerTitle') === 'Create PetaWarga account'
+                  ? submitting
+                    ? 'Creating account...'
+                    : 'Create Account'
+                  : submitting
+                    ? 'Membuat akun...'
+                    : 'Buat Akun'}
               </button>
             </form>
 
             <p className="mt-6 text-center text-[13px] text-muted-foreground">
-              Sudah punya akun?{' '}
+              {t('registerTitle') === 'Create PetaWarga account'
+                ? 'Already have an account? '
+                : 'Sudah punya akun? '}
               <Link href="/login" className="font-semibold text-accent hover:underline">
-                Masuk
+                {t('loginBtn')}
               </Link>
             </p>
 
             <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Peta pribadi — data hanya untuk akun Anda.{' '}
+                {t('registerTitle') === 'Create PetaWarga account'
+                  ? 'Private map — your data belongs only to your account. '
+                  : 'Peta pribadi — data hanya untuk akun Anda. '}
                 <Link href="/privacy" className="underline hover:text-foreground">
-                  Privasi
+                  {t('landingPrivacyLink')}
                 </Link>
               </span>
             </p>

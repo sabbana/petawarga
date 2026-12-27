@@ -8,6 +8,7 @@ import { TerraDraw, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMod
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { DeviceLocation } from '@/lib/device-location';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
+import { useI18n } from '@/lib/i18n';
 import {
   DEFAULT_MAP_ZOOM,
   getAllMarkerSpriteDefinitions,
@@ -179,6 +180,8 @@ export default function NeighborhoodMap({
   onGeometryCreated,
   onWebGlUnavailable,
 }: NeighborhoodMapProps) {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const maplibreRef = useRef<typeof import('maplibre-gl') | null>(null);
@@ -458,7 +461,10 @@ export default function NeighborhoodMap({
       const wrapper = document.createElement('div');
       wrapper.className = 'relative flex h-6 w-6 items-center justify-center';
       wrapper.setAttribute('role', 'img');
-      wrapper.setAttribute('aria-label', 'Lokasi perangkat Anda saat ini');
+      wrapper.setAttribute(
+        'aria-label',
+        isEn ? 'Your current device location' : 'Lokasi perangkat Anda saat ini',
+      );
       const halo = document.createElement('span');
       halo.className = 'h-6 w-6 rounded-full bg-blue-500/20';
       const dot = document.createElement('span');
@@ -471,12 +477,14 @@ export default function NeighborhoodMap({
       userMarkerRef.current.setLngLat([userLocation.lon, userLocation.lat]);
     }
 
+    const label = isEn ? 'Your current location' : 'Lokasi Anda saat ini';
     const title =
       userLocation.accuracyMeters !== null
-        ? `Lokasi Anda saat ini (±${userLocation.accuracyMeters} m)`
-        : 'Lokasi Anda saat ini';
+        ? `${label} (±${userLocation.accuracyMeters} m)`
+        : label;
+    userMarkerRef.current.getElement().setAttribute('aria-label', label);
     userMarkerRef.current.getElement().setAttribute('title', title);
-  }, [mapReady, userLocation]);
+  }, [isEn, mapReady, userLocation]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
@@ -499,7 +507,11 @@ export default function NeighborhoodMap({
 
   return (
     <div className="relative h-[58vh] min-h-[350px] w-full overflow-hidden rounded-[10px] border border-border bg-background min-[791px]:h-[calc(100vh-225px)]">
-      <div ref={containerRef} className="h-full w-full" aria-label="Peta interaktif lingkungan" />
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        aria-label={isEn ? 'Interactive neighborhood map' : 'Peta interaktif lingkungan'}
+      />
       <div className="pointer-events-none absolute right-2 bottom-2 max-w-[90%] rounded-[6px] bg-surface/90 px-2 py-1 text-[11px] text-muted-foreground shadow-sm">
         {basemap.attribution}
       </div>

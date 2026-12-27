@@ -62,6 +62,10 @@ export function setCsrfToken(token: string | null): void {
   inMemoryCsrfToken = token;
 }
 
+function isEnLocale(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'en';
+}
+
 async function ensureCsrfToken(): Promise<string> {
   if (inMemoryCsrfToken) return inMemoryCsrfToken;
   const res = await fetch(`${API_PREFIX}/auth/csrf`, {
@@ -70,7 +74,11 @@ async function ensureCsrfToken(): Promise<string> {
     cache: 'no-store',
   });
   if (!res.ok) {
-    throw new ApiClientError(res.status, 'PW-CSRF-FETCH-FAILED', 'Gagal mengambil token keamanan');
+    throw new ApiClientError(
+      res.status,
+      'PW-CSRF-FETCH-FAILED',
+      isEnLocale() ? 'Failed to fetch security token' : 'Gagal mengambil token keamanan',
+    );
   }
   const body = (await res.json()) as ApiEnvelope<CsrfTokenDto>;
   inMemoryCsrfToken = body.response_output.detail.csrfToken;
@@ -84,12 +92,20 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
     | null;
   if (!res.ok) {
     const err = payload as ApiEnvelope<ApiErrorDetail> | null;
-    const message = err?.response_schema?.response_message?.id ?? 'Permintaan gagal diproses';
+    const msg = err?.response_schema?.response_message;
+    const en = isEnLocale();
+    const message = en
+      ? (msg?.en ?? msg?.id ?? 'Request failed to process')
+      : (msg?.id ?? msg?.en ?? 'Permintaan gagal diproses');
     const errorCode = err?.response_output?.detail?.error_code ?? `HTTP_${res.status}`;
     throw new ApiClientError(res.status, errorCode, message);
   }
   if (!payload) {
-    throw new ApiClientError(res.status, 'PW-EMPTY-RESPONSE', 'Respons server tidak valid');
+    throw new ApiClientError(
+      res.status,
+      'PW-EMPTY-RESPONSE',
+      isEnLocale() ? 'Invalid server response' : 'Respons server tidak valid',
+    );
   }
   return payload as T;
 }

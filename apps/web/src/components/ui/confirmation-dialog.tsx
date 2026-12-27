@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '@/lib/i18n';
 
 export type ConfirmationTone = 'default' | 'warning' | 'danger' | 'info';
 
@@ -80,13 +81,17 @@ export function ConfirmationDialog({
   description,
   callout,
   confirmLabel,
-  cancelLabel = 'Batal',
-  pendingLabel = 'Memproses...',
+  cancelLabel,
+  pendingLabel,
   isPending = false,
   dismissible = true,
   onConfirm,
   onCancel,
 }: ConfirmationDialogProps) {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
+  const resolvedCancelLabel = cancelLabel ?? (isEn ? 'Cancel' : 'Batal');
+  const resolvedPendingLabel = pendingLabel ?? (isEn ? 'Processing...' : 'Memproses...');
   const titleId = useId();
   const descId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -220,7 +225,7 @@ export function ConfirmationDialog({
             onClick={onCancel}
             className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-border bg-surface px-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </button>
           <button
             ref={confirmRef}
@@ -234,7 +239,7 @@ export function ConfirmationDialog({
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>{pendingLabel}</span>
+                <span>{resolvedPendingLabel}</span>
               </>
             ) : (
               <>

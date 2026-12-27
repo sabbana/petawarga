@@ -51,45 +51,56 @@ import { formatRole, formatWorkspaceVisibility } from '@/lib/labels';
 
 const SHARING_CATEGORY_OPTIONS: Array<{
   value: SharingCategory;
-  label: string;
-  description: string;
+  labelId: string;
+  labelEn: string;
+  descId: string;
+  descEn: string;
 }> = [
   {
     value: 'BUILDING_GEOMETRY',
-    label: 'Geometri & profil bangunan',
-    description: 'Lokasi, poligon, dan profil umum bangunan.',
+    labelId: 'Geometri & profil bangunan',
+    labelEn: 'Building geometry & profile',
+    descId: 'Lokasi, poligon, dan profil umum bangunan.',
+    descEn: 'Location, polygon, and general building profile.',
   },
   {
     value: 'HOUSE_DETAILS',
-    label: 'Detail rumah & status hunian',
-    description: 'Nomor rumah, alamat, dan status dihuni/kosong.',
+    labelId: 'Detail rumah & status hunian',
+    labelEn: 'House details & occupancy',
+    descId: 'Nomor rumah, alamat, dan status dihuni/kosong.',
+    descEn: 'House number, address, and occupied/vacant status.',
   },
   {
     value: 'HOUSEHOLDS',
-    label: 'Data keluarga / KK',
-    description: 'Label keluarga dan hubungan hunian aktif.',
+    labelId: 'Data keluarga / KK',
+    labelEn: 'Households',
+    descId: 'Label keluarga dan hubungan hunian aktif.',
+    descEn: 'Household labels and active occupancy relationships.',
   },
   {
     value: 'FAMILY_MEMBERS',
-    label: 'Anggota keluarga',
-    description: 'Nama panggilan/tampilan dan relasi dalam keluarga.',
+    labelId: 'Anggota keluarga',
+    labelEn: 'Family members',
+    descId: 'Nama panggilan/tampilan dan relasi dalam keluarga.',
+    descEn: 'Display/nicknames and family relationships.',
   },
   {
     value: 'PHOTOS',
-    label: 'Foto bangunan & rumah',
-    description: 'Foto privat terenkripsi (metadata GPS sudah dihapus).',
+    labelId: 'Foto bangunan & rumah',
+    labelEn: 'Building & house photos',
+    descId: 'Foto privat terenkripsi (metadata GPS sudah dihapus).',
+    descEn: 'Private photos (EXIF/GPS metadata stripped).',
   },
 ];
 
-const SHARING_CATEGORY_LABELS: Record<SharingCategory, string> = Object.fromEntries(
-  SHARING_CATEGORY_OPTIONS.map((item) => [item.value, item.label]),
-) as Record<SharingCategory, string>;
-
-const INVITE_STATUS_LABELS: Record<WorkspaceInvitationDto['status'], string> = {
-  PENDING: 'Menunggu',
-  ACCEPTED: 'Digunakan',
-  REVOKED: 'Dicabut',
-  EXPIRED: 'Kedaluwarsa',
+const INVITE_STATUS_LABELS: Record<
+  WorkspaceInvitationDto['status'],
+  { id: string; en: string }
+> = {
+  PENDING: { id: 'Menunggu', en: 'Pending' },
+  ACCEPTED: { id: 'Digunakan', en: 'Accepted' },
+  REVOKED: { id: 'Dicabut', en: 'Revoked' },
+  EXPIRED: { id: 'Kedaluwarsa', en: 'Expired' },
 };
 
 export default function SettingsPage() {
@@ -97,7 +108,12 @@ export default function SettingsPage() {
   const router = useRouter();
   const toast = useToast();
   const workspaceCtx = useWorkspaceContext();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isEn = locale === 'en';
+  const categoryLabel = (cat: SharingCategory): string => {
+    const found = SHARING_CATEGORY_OPTIONS.find((item) => item.value === cat);
+    return found ? (isEn ? found.labelEn : found.labelId) : cat;
+  };
   const workspaceId = params.workspaceId;
 
   const [workspace, setWorkspace] = useState<WorkspaceDto | null>(null);
@@ -149,7 +165,7 @@ export default function SettingsPage() {
         if (!active) return;
         const found = list.find((w) => w.id === workspaceId) ?? null;
         if (!found) {
-          setError('Ruang kerja tidak ditemukan.');
+          setError(isEn ? 'Workspace not found.' : 'Ruang kerja tidak ditemukan.');
         } else {
           setWorkspace(found);
           if (found.role === 'OWNER' || found.role === 'ADMIN') {
@@ -163,7 +179,13 @@ export default function SettingsPage() {
           router.replace('/login');
           return;
         }
-        setError(err instanceof ApiClientError ? err.message : 'Gagal memuat pengaturan.');
+        setError(
+          err instanceof ApiClientError
+            ? err.message
+            : isEn
+              ? 'Failed to load settings.'
+              : 'Gagal memuat pengaturan.',
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -171,7 +193,7 @@ export default function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [loadSharingData, router, workspaceId]);
+  }, [isEn, loadSharingData, router, workspaceId]);
 
   async function handleVisibilityChange(nextVisibility: 'PRIVATE' | 'SHARED'): Promise<void> {
     if (!workspace || !isOwner) return;
@@ -186,13 +208,23 @@ export default function SettingsPage() {
       setLatestInviteLink(null);
       toast.success(
         nextVisibility === 'SHARED'
-          ? 'Ruang kerja diubah ke mode Berbagi (Undangan).'
-          : 'Ruang kerja dikembalikan ke Pribadi. Semua anggota non-pemilik dicabut.',
+          ? isEn
+            ? 'Workspace switched to Shared (Invite-only) mode.'
+            : 'Ruang kerja diubah ke mode Berbagi (Undangan).'
+          : isEn
+            ? 'Workspace reverted to Private. All non-owner members were revoked.'
+            : 'Ruang kerja dikembalikan ke Pribadi. Semua anggota non-pemilik dicabut.',
       );
       await loadSharingData();
     } catch (err) {
       setDowngradeConfirmOpen(false);
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengubah visibilitas.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to update visibility.'
+            : 'Gagal mengubah visibilitas.',
+      );
     } finally {
       setBusy(false);
     }
@@ -212,10 +244,20 @@ export default function SettingsPage() {
       const link = `${origin}/invitations/accept?token=${encodeURIComponent(created.inviteToken)}`;
       setLatestInviteLink(link);
       setInviteEmail('');
-      toast.success('Tautan undangan sekali pakai berhasil dibuat.');
+      toast.success(
+        isEn
+          ? 'One-time invite link created.'
+          : 'Tautan undangan sekali pakai berhasil dibuat.',
+      );
       await loadSharingData();
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal membuat undangan.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to create invitation.'
+            : 'Gagal membuat undangan.',
+      );
     } finally {
       setBusy(false);
     }
@@ -225,9 +267,9 @@ export default function SettingsPage() {
     if (!latestInviteLink || typeof navigator === 'undefined' || !navigator.clipboard) return;
     try {
       await navigator.clipboard.writeText(latestInviteLink);
-      toast.success('Tautan undangan disalin.');
+      toast.success(isEn ? 'Invite link copied.' : 'Tautan undangan disalin.');
     } catch {
-      toast.warning('Salin tautan secara manual.');
+      toast.warning(isEn ? 'Copy the link manually.' : 'Salin tautan secara manual.');
     }
   }
 
@@ -238,10 +280,16 @@ export default function SettingsPage() {
     setBusy(true);
     try {
       await updateWorkspaceMemberRole(workspaceId, memberId, role);
-      toast.success('Peran anggota diperbarui.');
+      toast.success(isEn ? 'Member role updated.' : 'Peran anggota diperbarui.');
       await loadSharingData();
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengubah peran anggota.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to update member role.'
+            : 'Gagal mengubah peran anggota.',
+      );
     } finally {
       setBusy(false);
     }
@@ -253,11 +301,17 @@ export default function SettingsPage() {
     try {
       await revokeWorkspaceMember(workspaceId, memberToRevoke.id);
       setMemberToRevoke(null);
-      toast.success('Akses anggota dicabut.');
+      toast.success(isEn ? 'Member access revoked.' : 'Akses anggota dicabut.');
       await loadSharingData();
     } catch (err) {
       setMemberToRevoke(null);
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mencabut anggota.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to revoke member.'
+            : 'Gagal mencabut anggota.',
+      );
     } finally {
       setBusy(false);
     }
@@ -269,11 +323,17 @@ export default function SettingsPage() {
     try {
       await revokeWorkspaceInvitation(workspaceId, inviteToRevoke.id);
       setInviteToRevoke(null);
-      toast.success('Undangan dicabut.');
+      toast.success(isEn ? 'Invitation revoked.' : 'Undangan dicabut.');
       await loadSharingData();
     } catch (err) {
       setInviteToRevoke(null);
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mencabut undangan.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to revoke invitation.'
+            : 'Gagal mencabut undangan.',
+      );
     } finally {
       setBusy(false);
     }
@@ -296,11 +356,19 @@ export default function SettingsPage() {
       );
       setSharingPolicy(updated);
       setSelectedCategories(updated.allowedCategories);
-      toast.success('Kebijakan berbagi kategori berhasil disimpan.');
+      toast.success(
+        isEn
+          ? 'Category sharing policy saved.'
+          : 'Kebijakan berbagi kategori berhasil disimpan.',
+      );
       await loadSharingData();
     } catch (err) {
       toast.error(
-        err instanceof ApiClientError ? err.message : 'Gagal menyimpan kebijakan berbagi.',
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to save sharing policy.'
+            : 'Gagal menyimpan kebijakan berbagi.',
       );
     } finally {
       setBusy(false);
@@ -313,12 +381,16 @@ export default function SettingsPage() {
     try {
       await revokeSharingGrant(workspaceId, grantToRevoke.id);
       setGrantToRevoke(null);
-      toast.success('Persetujuan berbagi dicabut.');
+      toast.success(isEn ? 'Sharing consent revoked.' : 'Persetujuan berbagi dicabut.');
       await loadSharingData();
     } catch (err) {
       setGrantToRevoke(null);
       toast.error(
-        err instanceof ApiClientError ? err.message : 'Gagal mencabut persetujuan berbagi.',
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to revoke sharing consent.'
+            : 'Gagal mencabut persetujuan berbagi.',
       );
     } finally {
       setBusy(false);
@@ -347,7 +419,7 @@ export default function SettingsPage() {
                 <div>
                   <h2 className="text-[15px] font-semibold text-foreground">{workspace.name}</h2>
                   <p className="text-[12px] text-muted-foreground">
-                    {t('yourRolePrefix')} {formatRole(workspace.role)}
+                    {t('yourRolePrefix')} {formatRole(workspace.role, locale)}
                   </p>
                 </div>
                 <StatusBadge tone="accent">
@@ -356,7 +428,7 @@ export default function SettingsPage() {
                   ) : (
                     <Lock className="h-3 w-3" aria-hidden="true" />
                   )}
-                  {formatWorkspaceVisibility(workspace.visibility)}
+                  {formatWorkspaceVisibility(workspace.visibility, locale)}
                 </StatusBadge>
               </div>
             </section>
@@ -377,13 +449,11 @@ export default function SettingsPage() {
                   }`}
                 >
                   <div>
-                    <p className="text-[13px] font-semibold text-foreground">Pribadi</p>
-                    <p className="text-[12px] text-muted-foreground">
-                      Hanya pemilik yang dapat mengakses ruang kerja ini.
-                    </p>
+                    <p className="text-[13px] font-semibold text-foreground">{t('privateTitle')}</p>
+                    <p className="text-[12px] text-muted-foreground">{t('privateDesc')}</p>
                   </div>
                   {workspace.visibility === 'PRIVATE' ? (
-                    <StatusBadge tone="known">Aktif</StatusBadge>
+                    <StatusBadge tone="known">{t('badgeActive')}</StatusBadge>
                   ) : isOwner ? (
                     <button
                       type="button"
@@ -391,7 +461,7 @@ export default function SettingsPage() {
                       onClick={() => setDowngradeConfirmOpen(true)}
                       className="min-h-[36px] rounded-[8px] border border-warning/40 bg-surface px-3 text-[12px] font-semibold text-warning-text hover:bg-warning-surface"
                     >
-                      Kembalikan ke Pribadi
+                      {t('btnBackToPrivate')}
                     </button>
                   ) : null}
                 </div>
@@ -404,13 +474,11 @@ export default function SettingsPage() {
                   }`}
                 >
                   <div>
-                    <p className="text-[13px] font-semibold text-foreground">Berbagi (Undangan)</p>
-                    <p className="text-[12px] text-muted-foreground">
-                      Undang anggota terbatas lewat tautan sekali pakai yang kedaluwarsa.
-                    </p>
+                    <p className="text-[13px] font-semibold text-foreground">{t('sharedTitle')}</p>
+                    <p className="text-[12px] text-muted-foreground">{t('sharedDesc')}</p>
                   </div>
                   {workspace.visibility === 'SHARED' ? (
-                    <StatusBadge tone="known">Aktif</StatusBadge>
+                    <StatusBadge tone="known">{t('badgeActive')}</StatusBadge>
                   ) : isOwner ? (
                     <button
                       type="button"
@@ -420,21 +488,19 @@ export default function SettingsPage() {
                       }}
                       className="min-h-[36px] rounded-[8px] bg-primary px-3 text-[12px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                     >
-                      Aktifkan Berbagi
+                      {t('btnEnableShared')}
                     </button>
                   ) : (
-                    <StatusBadge tone="unknown">Khusus pemilik</StatusBadge>
+                    <StatusBadge tone="unknown">{t('badgeOwnerOnly')}</StatusBadge>
                   )}
                 </div>
 
                 <div className="flex items-center justify-between rounded-[8px] border border-border bg-background px-3 py-2.5 opacity-60">
                   <div>
-                    <p className="text-[13px] font-medium text-foreground">Komunitas tertutup</p>
-                    <p className="text-[12px] text-muted-foreground">
-                      Tersedia pada tahap berikutnya.
-                    </p>
+                    <p className="text-[13px] font-medium text-foreground">{t('communityTitle')}</p>
+                    <p className="text-[12px] text-muted-foreground">{t('communityDesc')}</p>
                   </div>
-                  <StatusBadge tone="unknown">Nonaktif</StatusBadge>
+                  <StatusBadge tone="unknown">{t('badgeDisabled')}</StatusBadge>
                 </div>
               </div>
             </section>
@@ -445,22 +511,35 @@ export default function SettingsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                       <ShieldAlert className="h-4 w-4 text-accent" aria-hidden="true" />
-                      Kebijakan berbagi per kategori
+                      {t('sharingPolicyTitle')}
                     </h2>
                     <StatusBadge tone={selectedCategories.length === 0 ? 'unknown' : 'accent'}>
                       {selectedCategories.length === 0
-                        ? 'Tertutup (bawaan)'
-                        : `${selectedCategories.length} kategori diizinkan`}
+                        ? t('sharingDefaultDeny')
+                        : isEn
+                          ? `${selectedCategories.length} categories allowed`
+                          : `${selectedCategories.length} kategori diizinkan`}
                     </StatusBadge>
                   </div>
                   <p className="text-[12px] text-muted-foreground">
-                    Berlaku prinsip <strong>bawaan tertutup</strong>: anggota non-pemilik hanya
-                    dapat melihat data apabila kategori diizinkan di sini <strong>dan</strong>{' '}
-                    persetujuan aktif tercatat untuk data tersebut.
+                    {isEn ? (
+                      <>
+                        <strong>Default deny</strong> applies: non-owner members can only view data
+                        when the category is allowed here <strong>and</strong> an active consent
+                        grant exists for that record.
+                      </>
+                    ) : (
+                      <>
+                        Berlaku prinsip <strong>bawaan tertutup</strong>: anggota non-pemilik hanya
+                        dapat melihat data apabila kategori diizinkan di sini <strong>dan</strong>{' '}
+                        persetujuan aktif tercatat untuk data tersebut.
+                      </>
+                    )}
                   </p>
                   <div className="rounded-[8px] border border-warning/35 bg-warning-surface px-3 py-2 text-[12px] text-warning-text">
-                    Catatan pribadi, status perkenalan, dan penanda Rumah Saya tidak pernah dapat
-                    dibagikan melalui kebijakan ini.
+                    {isEn
+                      ? 'Private notes, recognition status, and My Home markers can never be shared through this policy.'
+                      : 'Catatan pribadi, status perkenalan, dan penanda Rumah Saya tidak pernah dapat dibagikan melalui kebijakan ini.'}
                   </div>
 
                   <ul className="space-y-2">
@@ -483,10 +562,10 @@ export default function SettingsPage() {
                             />
                             <span className="min-w-0">
                               <span className="block text-[13px] font-medium text-foreground">
-                                {opt.label}
+                                {isEn ? opt.labelEn : opt.labelId}
                               </span>
                               <span className="block text-[11px] text-muted-foreground">
-                                {opt.description}
+                                {isEn ? opt.descEn : opt.descId}
                               </span>
                             </span>
                           </label>
@@ -504,19 +583,21 @@ export default function SettingsPage() {
                       }}
                       className="min-h-[44px] w-full rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:min-h-[38px]"
                     >
-                      Simpan kebijakan berbagi
+                      {t('sharingSaveBtn')}
                     </button>
                   )}
 
                   <div className="space-y-2 border-t border-border pt-3">
                     <h3 className="text-[13px] font-semibold text-foreground">
-                      Persetujuan berbagi per data (
-                      {sharingGrants.filter((g) => g.revokedAt === null).length} aktif)
+                      {t('sharingGrantsTitle')} (
+                      {sharingGrants.filter((g) => g.revokedAt === null).length}{' '}
+                      {isEn ? 'active' : 'aktif'})
                     </h3>
                     {sharingGrants.length === 0 ? (
                       <p className="text-[12px] text-muted-foreground">
-                        Belum ada persetujuan per data. Anda dapat mencatatnya dari panel detail
-                        bangunan di peta.
+                        {isEn
+                          ? 'No per-record consents yet. You can record them from the building detail panel on the map.'
+                          : 'Belum ada persetujuan per data. Anda dapat mencatatnya dari panel detail bangunan di peta.'}
                       </p>
                     ) : (
                       <ul className="space-y-2">
@@ -527,9 +608,11 @@ export default function SettingsPage() {
                           >
                             <div className="min-w-0">
                               <p className="font-medium text-foreground">
-                                {SHARING_CATEGORY_LABELS[grant.category]}{' '}
+                                {categoryLabel(grant.category)}{' '}
                                 {grant.revokedAt && (
-                                  <span className="text-[11px] text-destructive">(Dicabut)</span>
+                                  <span className="text-[11px] text-destructive">
+                                    ({isEn ? 'Revoked' : 'Dicabut'})
+                                  </span>
                                 )}
                               </p>
                               <p className="truncate text-[11px] text-muted-foreground">
@@ -543,7 +626,7 @@ export default function SettingsPage() {
                                 onClick={() => setGrantToRevoke(grant)}
                                 className="rounded-[6px] border border-destructive/30 px-2.5 py-1 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
                               >
-                                Cabut
+                                {isEn ? 'Revoke' : 'Cabut'}
                               </button>
                             )}
                           </li>
@@ -556,7 +639,7 @@ export default function SettingsPage() {
                 <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
                   <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                     <Link2 className="h-4 w-4 text-accent" aria-hidden="true" />
-                    Undang anggota
+                    {t('inviteTitle')}
                   </h2>
                   <form onSubmit={handleCreateInvite} className="grid gap-2.5 sm:grid-cols-3">
                     <div>
@@ -564,7 +647,7 @@ export default function SettingsPage() {
                         htmlFor="invite-role"
                         className="block text-[12px] font-medium text-muted-foreground"
                       >
-                        Peran
+                        {isEn ? 'Role' : 'Peran'}
                       </label>
                       <select
                         id="invite-role"
@@ -572,7 +655,9 @@ export default function SettingsPage() {
                         onChange={(e) => setInviteRole(e.target.value as InvitableWorkspaceRole)}
                         className="mt-1 min-h-[44px] w-full rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
                       >
-                        <option value="VIEWER">Pengamat (Baca saja)</option>
+                        <option value="VIEWER">
+                          {isEn ? 'Viewer (Read-only)' : 'Pengamat (Baca saja)'}
+                        </option>
                         <option value="EDITOR">Editor</option>
                         {isOwner && <option value="ADMIN">Admin</option>}
                       </select>
@@ -582,12 +667,12 @@ export default function SettingsPage() {
                         htmlFor="invite-email"
                         className="block text-[12px] font-medium text-muted-foreground"
                       >
-                        Kunci email (opsional)
+                        {isEn ? 'Lock email (optional)' : 'Kunci email (opsional)'}
                       </label>
                       <input
                         id="invite-email"
                         type="email"
-                        placeholder="contoh@domain.test"
+                        placeholder={isEn ? 'name@domain.test' : 'contoh@domain.test'}
                         value={inviteEmail}
                         onChange={(e) => setInviteEmail(e.target.value)}
                         className="mt-1 min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
@@ -598,7 +683,7 @@ export default function SettingsPage() {
                         htmlFor="invite-hours"
                         className="block text-[12px] font-medium text-muted-foreground"
                       >
-                        Kedaluwarsa (jam)
+                        {isEn ? 'Expires in (hours)' : 'Kedaluwarsa (jam)'}
                       </label>
                       <input
                         id="invite-hours"
@@ -615,14 +700,16 @@ export default function SettingsPage() {
                       disabled={busy}
                       className="min-h-[44px] rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:col-span-3 sm:min-h-[38px]"
                     >
-                      Buat tautan undangan
+                      {isEn ? 'Create invitation link' : 'Buat tautan undangan'}
                     </button>
                   </form>
 
                   {latestInviteLink && (
                     <div className="space-y-2 rounded-[8px] border border-warning/35 bg-warning-surface p-3">
                       <p className="text-[12px] font-medium text-warning-text">
-                        Salin sekarang — tautan ini hanya ditampilkan satu kali.
+                        {isEn
+                          ? 'Copy now — this link is shown only once.'
+                          : 'Salin sekarang — tautan ini hanya ditampilkan satu kali.'}
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
                         <code className="min-w-0 flex-1 break-all rounded-[6px] bg-surface px-2.5 py-1.5 text-[11px] text-foreground">
@@ -636,7 +723,7 @@ export default function SettingsPage() {
                           className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[12px] font-semibold text-foreground"
                         >
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          Salin
+                          {isEn ? 'Copy' : 'Salin'}
                         </button>
                       </div>
                     </div>
@@ -651,14 +738,17 @@ export default function SettingsPage() {
                         >
                           <div>
                             <span className="font-semibold text-foreground">
-                              {formatRole(inv.role)}
+                              {formatRole(inv.role, locale)}
                             </span>
                             {inv.inviteeEmail && (
                               <span className="text-muted-foreground"> · {inv.inviteeEmail}</span>
                             )}
                             <span className="block text-[11px] text-muted-foreground">
-                              {INVITE_STATUS_LABELS[inv.status]} · Kedaluwarsa{' '}
-                              {new Date(inv.expiresAt).toLocaleString('id-ID')}
+                              {isEn
+                                ? INVITE_STATUS_LABELS[inv.status].en
+                                : INVITE_STATUS_LABELS[inv.status].id}{' '}
+                              · {isEn ? 'Expires' : 'Kedaluwarsa'}{' '}
+                              {new Date(inv.expiresAt).toLocaleString(isEn ? 'en-US' : 'id-ID')}
                             </span>
                           </div>
                           {inv.status === 'PENDING' && (
@@ -668,7 +758,7 @@ export default function SettingsPage() {
                               onClick={() => setInviteToRevoke(inv)}
                               className="rounded-[6px] border border-destructive/30 px-2.5 py-1 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
                             >
-                              Cabut
+                              {isEn ? 'Revoke' : 'Cabut'}
                             </button>
                           )}
                         </li>
@@ -680,7 +770,8 @@ export default function SettingsPage() {
                 <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
                   <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                     <Users className="h-4 w-4 text-accent" aria-hidden="true" />
-                    Anggota ({members.filter((m) => m.status === 'ACTIVE').length} aktif)
+                    {t('membersTitle')} ({members.filter((m) => m.status === 'ACTIVE').length}{' '}
+                    {isEn ? 'active' : 'aktif'})
                   </h2>
                   <ul className="space-y-2">
                     {members.map((m) => (
@@ -692,17 +783,23 @@ export default function SettingsPage() {
                           <p className="font-medium text-foreground">
                             {m.displayName}{' '}
                             {m.status === 'REVOKED' && (
-                              <span className="text-[11px] text-destructive">(Dicabut)</span>
+                              <span className="text-[11px] text-destructive">
+                                ({isEn ? 'Revoked' : 'Dicabut'})
+                              </span>
                             )}
                           </p>
-                          <p className="text-[11px] text-muted-foreground">{formatRole(m.role)}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {formatRole(m.role, locale)}
+                          </p>
                         </div>
                         {m.role !== 'OWNER' &&
                           m.status === 'ACTIVE' &&
                           (isOwner || m.role !== 'ADMIN') && (
                             <div className="flex items-center gap-2">
                               <select
-                                aria-label={`Peran untuk ${m.displayName}`}
+                                aria-label={
+                                  isEn ? `Role for ${m.displayName}` : `Peran untuk ${m.displayName}`
+                                }
                                 value={m.role}
                                 disabled={busy}
                                 onChange={(e) => {
@@ -713,7 +810,7 @@ export default function SettingsPage() {
                                 }}
                                 className="min-h-[36px] rounded-[6px] border border-border bg-surface px-2 text-[12px] text-foreground"
                               >
-                                <option value="VIEWER">Pengamat</option>
+                                <option value="VIEWER">{isEn ? 'Viewer' : 'Pengamat'}</option>
                                 <option value="EDITOR">Editor</option>
                                 {isOwner && <option value="ADMIN">Admin</option>}
                               </select>
@@ -724,7 +821,7 @@ export default function SettingsPage() {
                                 className="inline-flex min-h-[36px] items-center gap-1 rounded-[6px] border border-destructive/30 px-2.5 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
                               >
                                 <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                                Cabut
+                                {isEn ? 'Revoke' : 'Cabut'}
                               </button>
                             </div>
                           )}
@@ -737,7 +834,7 @@ export default function SettingsPage() {
                   <section className="space-y-2 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
                     <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                       <History className="h-4 w-4 text-accent" aria-hidden="true" />
-                      Riwayat aktivitas keamanan
+                      {t('auditTitle')}
                     </h2>
                     <ul className="space-y-1.5 text-[12px]">
                       {auditEvents.slice(0, 15).map((ev) => (
@@ -747,7 +844,7 @@ export default function SettingsPage() {
                         >
                           <span className="font-mono text-[11px] text-foreground">{ev.action}</span>
                           <span className="text-[11px] text-muted-foreground">
-                            {new Date(ev.createdAt).toLocaleString('id-ID')}
+                            {new Date(ev.createdAt).toLocaleString(isEn ? 'en-US' : 'id-ID')}
                           </span>
                         </li>
                       ))}
@@ -763,14 +860,14 @@ export default function SettingsPage() {
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-border bg-background px-4 text-[13px] font-semibold text-foreground hover:bg-accent-surface sm:min-h-[36px]"
               >
                 <MapPinned className="h-4 w-4 text-accent" aria-hidden="true" />
-                Kelola area &amp; batas
+                {t('manageAreasLink')}
               </Link>
               <Link
                 href="/privacy"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-border bg-background px-4 text-[13px] font-semibold text-foreground hover:bg-accent-surface sm:min-h-[36px]"
               >
                 <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
-                Pemberitahuan privasi
+                {t('privacyNoticeLink')}
               </Link>
             </section>
           </>
@@ -779,10 +876,18 @@ export default function SettingsPage() {
         <ConfirmationDialog
           open={downgradeConfirmOpen}
           tone="warning"
-          title="Kembalikan ke mode Pribadi?"
-          description="Semua anggota non-pemilik dan tautan undangan yang menunggu akan langsung dicabut."
-          callout="Jika mode Berbagi diaktifkan kembali nanti, anggota lama tidak dipulihkan otomatis."
-          confirmLabel="Ya, kembalikan ke Pribadi"
+          title={isEn ? 'Switch back to Private mode?' : 'Kembalikan ke mode Pribadi?'}
+          description={
+            isEn
+              ? 'All non-owner members and pending invitation links will be revoked immediately.'
+              : 'Semua anggota non-pemilik dan tautan undangan yang menunggu akan langsung dicabut.'
+          }
+          callout={
+            isEn
+              ? 'If Sharing is re-enabled later, former members are not restored automatically.'
+              : 'Jika mode Berbagi diaktifkan kembali nanti, anggota lama tidak dipulihkan otomatis.'
+          }
+          confirmLabel={isEn ? 'Yes, switch to Private' : 'Ya, kembalikan ke Pribadi'}
           isPending={busy}
           onCancel={() => setDowngradeConfirmOpen(false)}
           onConfirm={() => handleVisibilityChange('PRIVATE')}
@@ -791,10 +896,22 @@ export default function SettingsPage() {
         <ConfirmationDialog
           open={memberToRevoke !== null}
           tone="danger"
-          title={`Cabut akses ${memberToRevoke?.displayName ?? 'anggota'}?`}
-          description="Anggota ini akan langsung kehilangan akses ke ruang kerja dan seluruh fotonya."
-          callout="Untuk bergabung kembali, diperlukan tautan undangan baru."
-          confirmLabel="Cabut akses"
+          title={
+            isEn
+              ? `Revoke access for ${memberToRevoke?.displayName ?? 'member'}?`
+              : `Cabut akses ${memberToRevoke?.displayName ?? 'anggota'}?`
+          }
+          description={
+            isEn
+              ? 'This member will immediately lose access to the workspace and all photos.'
+              : 'Anggota ini akan langsung kehilangan akses ke ruang kerja dan seluruh fotonya.'
+          }
+          callout={
+            isEn
+              ? 'A new invitation link will be required to rejoin.'
+              : 'Untuk bergabung kembali, diperlukan tautan undangan baru.'
+          }
+          confirmLabel={isEn ? 'Revoke access' : 'Cabut akses'}
           isPending={busy}
           onCancel={() => setMemberToRevoke(null)}
           onConfirm={handleConfirmRevokeMember}
@@ -803,9 +920,13 @@ export default function SettingsPage() {
         <ConfirmationDialog
           open={inviteToRevoke !== null}
           tone="warning"
-          title="Cabut tautan undangan?"
-          description="Tautan ini tidak akan lagi dapat digunakan untuk bergabung ke ruang kerja."
-          confirmLabel="Cabut undangan"
+          title={isEn ? 'Revoke invitation link?' : 'Cabut tautan undangan?'}
+          description={
+            isEn
+              ? 'This link can no longer be used to join the workspace.'
+              : 'Tautan ini tidak akan lagi dapat digunakan untuk bergabung ke ruang kerja.'
+          }
+          confirmLabel={isEn ? 'Revoke invitation' : 'Cabut undangan'}
           isPending={busy}
           onCancel={() => setInviteToRevoke(null)}
           onConfirm={handleConfirmRevokeInvite}
@@ -814,9 +935,13 @@ export default function SettingsPage() {
         <ConfirmationDialog
           open={grantToRevoke !== null}
           tone="warning"
-          title="Cabut persetujuan berbagi?"
-          description="Anggota non-pemilik akan langsung kehilangan akses ke kategori data ini."
-          confirmLabel="Cabut persetujuan"
+          title={isEn ? 'Revoke sharing consent?' : 'Cabut persetujuan berbagi?'}
+          description={
+            isEn
+              ? 'Non-owner members will immediately lose access to this data category.'
+              : 'Anggota non-pemilik akan langsung kehilangan akses ke kategori data ini.'
+          }
+          confirmLabel={isEn ? 'Revoke consent' : 'Cabut persetujuan'}
           isPending={busy}
           onCancel={() => setGrantToRevoke(null)}
           onConfirm={handleConfirmRevokeGrant}

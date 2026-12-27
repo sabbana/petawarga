@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 export type ToastTone = 'success' | 'warning' | 'error' | 'info';
 
@@ -74,6 +75,7 @@ function ToastCard({
   item: ToastItem;
   onDismiss: (id: string) => void;
 }) {
+  const { locale } = useI18n();
   const [paused, setPaused] = useState(false);
   const timerRef = useRef<number | null>(null);
   const style = TONE_CLASSES[item.tone];
@@ -108,7 +110,7 @@ function ToastCard({
       </p>
       <button
         type="button"
-        aria-label="Tutup notifikasi"
+        aria-label={locale === 'en' ? 'Close notification' : 'Tutup notifikasi'}
         onClick={() => onDismiss(item.id)}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
       >
@@ -119,6 +121,7 @@ function ToastCard({
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { locale } = useI18n();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const counterRef = useRef(0);
 
@@ -157,7 +160,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        aria-label="Notifikasi aplikasi"
+        aria-label={locale === 'en' ? 'App notifications' : 'Notifikasi aplikasi'}
         className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[calc(100vw-2rem)] max-w-[380px] flex-col gap-2.5"
       >
         {toasts.map((item) => (

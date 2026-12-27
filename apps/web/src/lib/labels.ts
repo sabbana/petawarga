@@ -218,6 +218,14 @@ const OPERATIONAL_STATUS_LABELS: Record<OperationalStatus, string> = {
   INACTIVE: 'Tidak aktif',
 };
 
+const OPERATIONAL_STATUS_LABELS_EN: Record<OperationalStatus, string> = {
+  UNKNOWN: 'Unknown',
+  ACTIVE: 'Active / Open',
+  TEMPORARILY_CLOSED: 'Temporarily closed',
+  UNDER_RENOVATION: 'Under renovation',
+  INACTIVE: 'Inactive',
+};
+
 export const OPERATIONAL_STATUS_OPTIONS: ReadonlyArray<{
   value: OperationalStatus;
   label: string;
@@ -229,11 +237,48 @@ export const OPERATIONAL_STATUS_OPTIONS: ReadonlyArray<{
   { value: 'INACTIVE', label: 'Tidak aktif' },
 ];
 
-export function formatOperationalStatus(value: OperationalStatus): string {
-  return OPERATIONAL_STATUS_LABELS[value] ?? value;
+export function getOperationalStatusOptions(
+  locale: 'id' | 'en' = 'id',
+): ReadonlyArray<{ value: OperationalStatus; label: string }> {
+  const labels = locale === 'en' ? OPERATIONAL_STATUS_LABELS_EN : OPERATIONAL_STATUS_LABELS;
+  return [
+    { value: 'UNKNOWN', label: labels.UNKNOWN },
+    { value: 'ACTIVE', label: labels.ACTIVE },
+    { value: 'TEMPORARILY_CLOSED', label: labels.TEMPORARILY_CLOSED },
+    { value: 'UNDER_RENOVATION', label: labels.UNDER_RENOVATION },
+    { value: 'INACTIVE', label: labels.INACTIVE },
+  ];
 }
 
-export function getBuildingLabelPlaceholder(classification: BuildingClassification): string {
+export function formatOperationalStatus(
+  value: OperationalStatus,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? OPERATIONAL_STATUS_LABELS_EN : OPERATIONAL_STATUS_LABELS)[value] ?? value;
+}
+
+export function getBuildingLabelPlaceholder(
+  classification: BuildingClassification,
+  locale: 'id' | 'en' = 'id',
+): string {
+  if (locale === 'en') {
+    switch (classification) {
+      case 'RESIDENTIAL':
+        return 'e.g. Mr. Budi’s House';
+      case 'COMMERCIAL':
+        return 'e.g. Sumber Rejeki Shop';
+      case 'RELIGIOUS':
+        return 'e.g. Al-Ikhlas Mosque';
+      case 'PUBLIC_FACILITY':
+        return 'e.g. Community Hall / Guard Post';
+      case 'EDUCATION':
+        return 'e.g. SDN 01 / Melati Preschool';
+      case 'STORAGE':
+        return 'e.g. Logistics / Inventory Warehouse';
+      default:
+        return 'Building name or marker';
+    }
+  }
   switch (classification) {
     case 'RESIDENTIAL':
       return 'Contoh: Rumah Bp. Budi';
@@ -266,7 +311,84 @@ export interface BuildingProfileMeta {
 
 export function getBuildingProfileMeta(
   classification: BuildingClassification,
+  locale: 'id' | 'en' = 'id',
 ): BuildingProfileMeta {
+  if (locale === 'en') {
+    switch (classification) {
+      case 'COMMERCIAL':
+        return {
+          heading: 'Shop / Business Profile',
+          subtypeLabel: 'Business type',
+          subtypeOptions: ['Stall', 'Grocery store', 'Cafe / food', 'Workshop', 'Pharmacy', 'Service', 'Other'],
+          hoursLabel: 'Operating hours',
+          hoursPlaceholder: 'e.g. 07:00–21:00',
+          contactLabel: 'Owner / manager (optional)',
+          contactPlaceholder: 'e.g. Mrs. Siti (phone number not required)',
+          descriptionLabel: 'Short description',
+          descriptionPlaceholder: 'Main products/services or landmark notes',
+        };
+      case 'RELIGIOUS':
+        return {
+          heading: 'Place of Worship Profile',
+          subtypeLabel: 'Worship place type',
+          subtypeOptions: ['Mosque', 'Prayer hall', 'Church', 'Hindu temple', 'Buddhist temple', 'Confucian temple', 'Other'],
+          hoursLabel: 'Schedule / activity hours',
+          hoursPlaceholder: 'e.g. Daily prayers / Sunday 08:00',
+          contactLabel: 'Caretaker / committee (optional)',
+          contactPlaceholder: 'e.g. Mosque committee',
+          descriptionLabel: 'Facility description',
+          descriptionPlaceholder: 'Capacity, community activities, or entrance notes',
+        };
+      case 'PUBLIC_FACILITY':
+        return {
+          heading: 'Public Facility Profile',
+          subtypeLabel: 'Facility type',
+          subtypeOptions: ['Community hall', 'Guard post', 'Health post', 'Clinic', 'Park', 'Sports field', 'Waste bank', 'Other'],
+          hoursLabel: 'Service hours',
+          hoursPlaceholder: 'e.g. Mon–Sat 08:00–15:00',
+          contactLabel: 'Manager / PIC (optional)',
+          contactPlaceholder: 'e.g. RT committee / health cadre',
+          descriptionLabel: 'Facility description',
+          descriptionPlaceholder: 'Main function and available facilities',
+        };
+      case 'EDUCATION':
+        return {
+          heading: 'School / Education Profile',
+          subtypeLabel: 'Level / type',
+          subtypeOptions: ['Preschool / KG', 'Elementary', 'Junior high', 'High school', 'Tutoring', 'Campus / course', 'Other'],
+          hoursLabel: 'Operating hours',
+          hoursPlaceholder: 'e.g. Mon–Fri 07:00–14:00',
+          contactLabel: 'Manager / institution (optional)',
+          contactPlaceholder: 'e.g. Foundation / school office',
+          descriptionLabel: 'Short description',
+          descriptionPlaceholder: 'Main program or gate access',
+        };
+      case 'STORAGE':
+        return {
+          heading: 'Storage Profile',
+          subtypeLabel: 'Storage type',
+          subtypeOptions: ['RT inventory', 'Business stock', 'Logistics', 'Shared parking / garage', 'Other'],
+          hoursLabel: 'Access hours',
+          hoursPlaceholder: 'e.g. By schedule / 08:00–17:00',
+          contactLabel: 'Person in charge (optional)',
+          contactPlaceholder: 'e.g. Warehouse caretaker',
+          descriptionLabel: 'Short description',
+          descriptionPlaceholder: 'General notes (avoid sensitive security details)',
+        };
+      default:
+        return {
+          heading: 'Building Profile',
+          subtypeLabel: 'Subcategory (optional)',
+          subtypeOptions: [],
+          hoursLabel: 'Operating hours (optional)',
+          hoursPlaceholder: 'e.g. 08:00–17:00',
+          contactLabel: 'Manager / PIC (optional)',
+          contactPlaceholder: 'Caretaker or manager name',
+          descriptionLabel: 'Short description',
+          descriptionPlaceholder: 'Summary of the building role in the neighborhood',
+        };
+    }
+  }
   switch (classification) {
     case 'COMMERCIAL':
       return {
