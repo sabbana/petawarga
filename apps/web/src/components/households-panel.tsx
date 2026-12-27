@@ -10,7 +10,14 @@ import {
   endHouseholdOccupancy,
   listHouseholdsByHouse,
 } from '@/lib/api-client';
+import { CalendarX2 } from 'lucide-react';
 import { formatHoldingRelation } from '@/lib/labels';
+import { ConfirmationDialog } from './ui/confirmation-dialog';
+
+type PendingHouseholdConfirm =
+  | { kind: 'archiveMember'; memberId: string; version: number }
+  | { kind: 'endOccupancy'; householdId: string }
+  | null;
 
 interface HouseholdsPanelProps {
   workspaceId: string;
@@ -25,6 +32,8 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
   const [memberIsHead, setMemberIsHead] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingHouseholdConfirm>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const reload = useCallback(async (): Promise<void> => {
     try {
@@ -72,35 +81,27 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
     }
   }
 
-  async function handleArchiveMember(memberId: string, version: number): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm('Arsipkan anggota keluarga ini dari daftar aktif?')
-    ) {
-      return;
-    }
+  async function executePendingConfirm(): Promise<void> {
+    if (!pendingConfirm) return;
     setError(null);
+    setConfirmBusy(true);
     try {
-      await archiveFamilyMember(workspaceId, memberId, version);
+      if (pendingConfirm.kind === 'archiveMember') {
+        await archiveFamilyMember(workspaceId, pendingConfirm.memberId, pendingConfirm.version);
+      } else {
+        await endHouseholdOccupancy(workspaceId, pendingConfirm.householdId);
+      }
+      setPendingConfirm(null);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengarsipkan anggota.');
-    }
-  }
-
-  async function handleEndOccupancy(householdId: string): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm('Akhiri hunian aktif keluarga ini? Riwayat hunian tetap tersimpan.')
-    ) {
-      return;
-    }
-    setError(null);
-    try {
-      await endHouseholdOccupancy(workspaceId, householdId);
-      await reload();
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengakhiri hunian.');
+      const fallback =
+        pendingConfirm.kind === 'archiveMember'
+          ? 'Gagal mengarsipkan anggota.'
+          : 'Gagal mengakhiri hunian.';
+      setPendingConfirm(null);
+      setError(err instanceof ApiClientError ? err.message : fallback);
+    } finally {
+      setConfirmBusy(false);
     }
   }
 
@@ -164,9 +165,9 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  void handleEndOccupancy(hh.id);
-                }}
+                onClick={() =>
+                  setPendingConfirm({ kind: 'endOccupancy', householdId: hh.id })
+                }
                 className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700"
               >
                 Akhiri Hunian
@@ -185,10 +186,14 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      void handleArchiveMember(m.id, m.version);
-                    }}
-                    className="text-[11px] text-red-700 hover:underline"
+                    onClick={() =>
+                      setPendingConfirm({
+                        kind: 'archiveMember',
+                        memberId: m.id,
+                        version: m.version,
+                      })
+                    }
+                    className="text-[11px] text-warning-text hover:underline"
                   >
                     Arsipkan
                   </button>
@@ -228,6 +233,35 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
           </div>
         ))
       )}
+
+      <ConfirmationDialog
+        open={pendingConfirm !== null}
+        tone="warning"
+        icon={pendingConfirm?.kind === 'endOccupancy' ? CalendarX2 : undefined}
+        title={
+          pendingConfirm?.kind === 'endOccupancy'
+            ? 'Akhiri hunian aktif?'
+            : 'Arsipkan anggota keluarga?'
+        }
+        description={
+          pendingConfirm?.kind === 'endOccupancy'
+            ? 'Hunian aktif keluarga ini akan ditandai berakhir pada rumah ini.'
+            : 'Anggota ini akan disembunyikan dari daftar anggota keluarga aktif.'
+        }
+        callout={
+          pendingConfirm?.kind === 'endOccupancy'
+            ? 'Riwayat hunian sebelumnya tetap tersimpan.'
+            : 'Data tidak akan dihapus secara permanen.'
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'endOccupancy'
+            ? 'Akhiri hunian'
+            : 'Arsipkan anggota'
+        }
+        isPending={confirmBusy}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => executePendingConfirm()}
+      />
     </div>
   );
 }

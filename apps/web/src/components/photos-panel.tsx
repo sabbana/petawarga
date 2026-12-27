@@ -9,6 +9,7 @@ import {
   listHousePhotos,
   uploadHousePhoto,
 } from '@/lib/api-client';
+import { ConfirmationDialog } from './ui/confirmation-dialog';
 
 interface PhotosPanelProps {
   workspaceId: string;
@@ -18,6 +19,7 @@ interface PhotosPanelProps {
 export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) {
   const [photos, setPhotos] = useState<HousePhotoDto[]>([]);
   const [busy, setBusy] = useState(false);
+  const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -58,17 +60,16 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
   }
 
   async function handleDelete(photoId: string): Promise<void> {
-    if (typeof window !== 'undefined' && !window.confirm('Hapus foto rumah ini secara permanen?')) {
-      return;
-    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       await deleteHousePhoto(workspaceId, photoId);
       setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+      setPhotoToDelete(null);
       setNotice('Foto dihapus.');
     } catch (err) {
+      setPhotoToDelete(null);
       setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus foto.');
     } finally {
       setBusy(false);
@@ -111,10 +112,8 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    void handleDelete(photo.id);
-                  }}
-                  className="font-medium text-red-700 hover:underline"
+                  onClick={() => setPhotoToDelete(photo.id)}
+                  className="font-medium text-destructive hover:underline"
                 >
                   Hapus
                 </button>
@@ -134,6 +133,21 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
           {error}
         </p>
       )}
+
+      <ConfirmationDialog
+        open={photoToDelete !== null}
+        tone="danger"
+        title="Hapus foto rumah?"
+        description="Foto ini akan dihapus dari penyimpanan pribadi rumah ini."
+        callout="Tindakan ini tidak dapat dibatalkan."
+        confirmLabel="Hapus foto"
+        pendingLabel="Menghapus..."
+        isPending={busy}
+        onCancel={() => setPhotoToDelete(null)}
+        onConfirm={() => {
+          if (photoToDelete) return handleDelete(photoToDelete);
+        }}
+      />
     </div>
   );
 }

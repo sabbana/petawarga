@@ -23,6 +23,7 @@ import {
 import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
+import { ConfirmationDialog } from './ui/confirmation-dialog';
 
 interface BuildingDetailSheetProps {
   workspaceId: string;
@@ -46,6 +47,7 @@ export default function BuildingDetailSheet({
   const [house, setHouse] = useState<HouseDto | null>(null);
   const [occupancy, setOccupancy] = useState<OccupancyStatus>('UNKNOWN');
   const [busy, setBusy] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -85,18 +87,12 @@ export default function BuildingDetailSheet({
   }
 
   async function handleAction(action: 'ignore' | 'restore' | 'archive'): Promise<void> {
-    if (
-      action === 'archive' &&
-      typeof window !== 'undefined' &&
-      !window.confirm('Arsipkan bangunan ini? Data tidak dihapus permanen, namun disembunyikan dari peta dan ringkasan.')
-    ) {
-      return;
-    }
     setError(null);
     setBusy(true);
     try {
       const updated = await buildingLifecycleAction(workspaceId, building.id, building.version, action);
       if (action === 'archive') {
+        setArchiveOpen(false);
         onUpdated(null, 'Bangunan diarsipkan.');
       } else {
         onUpdated(
@@ -105,6 +101,7 @@ export default function BuildingDetailSheet({
         );
       }
     } catch (err) {
+      setArchiveOpen(false);
       setError(err instanceof ApiClientError ? err.message : 'Aksi gagal diproses.');
     } finally {
       setBusy(false);
@@ -293,14 +290,25 @@ export default function BuildingDetailSheet({
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            void handleAction('archive');
-          }}
-          className="min-h-[44px] rounded-[8px] border border-destructive/40 bg-surface px-3 text-[12px] font-medium text-destructive hover:bg-red-50 sm:min-h-[36px]"
+          onClick={() => setArchiveOpen(true)}
+          className="min-h-[44px] rounded-[8px] border border-warning/40 bg-surface px-3 text-[12px] font-medium text-warning-text hover:bg-warning-surface sm:min-h-[36px]"
         >
           Arsipkan
         </button>
       </div>
+
+      <ConfirmationDialog
+        open={archiveOpen}
+        tone="warning"
+        title="Arsipkan bangunan?"
+        description="Bangunan ini akan disembunyikan dari peta dan ringkasan lingkungan."
+        callout="Data tidak akan dihapus secara permanen."
+        confirmLabel="Arsipkan bangunan"
+        pendingLabel="Mengarsipkan..."
+        isPending={busy}
+        onCancel={() => setArchiveOpen(false)}
+        onConfirm={() => handleAction('archive')}
+      />
     </section>
   );
 }

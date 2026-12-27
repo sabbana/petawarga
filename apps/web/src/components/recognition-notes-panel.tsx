@@ -10,6 +10,7 @@ import {
   listMyNotes,
   saveMyRecognition,
 } from '@/lib/api-client';
+import { ConfirmationDialog } from './ui/confirmation-dialog';
 
 interface RecognitionNotesPanelProps {
   workspaceId: string;
@@ -27,6 +28,7 @@ export default function RecognitionNotesPanel({
   const [notes, setNotes] = useState<HouseNoteDto[]>([]);
   const [noteText, setNoteText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -85,20 +87,16 @@ export default function RecognitionNotesPanel({
   }
 
   async function handleDeleteNote(noteId: string): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm('Hapus catatan pribadi ini secara permanen?')
-    ) {
-      return;
-    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       await deleteMyNote(workspaceId, noteId);
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
+      setNoteToDelete(null);
       setNotice('Catatan pribadi dihapus permanen.');
     } catch (err) {
+      setNoteToDelete(null);
       setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus catatan pribadi.');
     } finally {
       setBusy(false);
@@ -178,10 +176,8 @@ export default function RecognitionNotesPanel({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    void handleDeleteNote(note.id);
-                  }}
-                  className="shrink-0 rounded border border-red-200 bg-white px-2 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-50"
+                  onClick={() => setNoteToDelete(note.id)}
+                  className="shrink-0 rounded border border-destructive/30 bg-surface px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
                 >
                   Hapus
                 </button>
@@ -201,6 +197,21 @@ export default function RecognitionNotesPanel({
           {error}
         </p>
       )}
+
+      <ConfirmationDialog
+        open={noteToDelete !== null}
+        tone="danger"
+        title="Hapus catatan pribadi?"
+        description="Catatan ini akan dihapus dari daftar catatan pribadi Anda."
+        callout="Tindakan ini tidak dapat dibatalkan."
+        confirmLabel="Hapus catatan"
+        pendingLabel="Menghapus..."
+        isPending={busy}
+        onCancel={() => setNoteToDelete(null)}
+        onConfirm={() => {
+          if (noteToDelete) return handleDeleteNote(noteToDelete);
+        }}
+      />
     </div>
   );
 }

@@ -12,9 +12,16 @@
   --pw-primary: #176448;
   --pw-primary-foreground: #FFFFFF;
   --pw-destructive: #B42318;
+  --pw-destructive-surface: #FEF2F2;
+  --pw-destructive-foreground: #FFFFFF;
   --pw-focus-ring: #4A9E7A;
-  --pw-warning: #B88726;
-  --pw-warning-surface: #FEF6E6;
+  --pw-warning: #965B17;
+  --pw-warning-surface: #FEF4DF;
+  --pw-warning-foreground: #FFFFFF;
+  --pw-warning-text: #8A5311;
+  --pw-info: #255FB8;
+  --pw-info-surface: #EFF6FF;
+  --pw-info-foreground: #FFFFFF;
   --pw-map-known: #22815C;
   --pw-map-partial: #B88726;
   --pw-map-unknown: #72847C;
@@ -34,9 +41,16 @@
     --pw-primary: #A2D8B7;
     --pw-primary-foreground: #143126;
     --pw-destructive: #FCA5A5;
+    --pw-destructive-surface: #3B1A1A;
+    --pw-destructive-foreground: #3B0A0A;
     --pw-focus-ring: #90D8B0;
-    --pw-warning: #E7BE6A;
-    --pw-warning-surface: #332A18;
+    --pw-warning: #E7B55C;
+    --pw-warning-surface: #332714;
+    --pw-warning-foreground: #231807;
+    --pw-warning-text: #F2CE84;
+    --pw-info: #93C5FD;
+    --pw-info-surface: #1A2B44;
+    --pw-info-foreground: #0D2342;
   }
 }
 
@@ -52,9 +66,16 @@
   --pw-primary: #A2D8B7;
   --pw-primary-foreground: #143126;
   --pw-destructive: #FCA5A5;
+  --pw-destructive-surface: #3B1A1A;
+  --pw-destructive-foreground: #3B0A0A;
   --pw-focus-ring: #90D8B0;
-  --pw-warning: #E7BE6A;
-  --pw-warning-surface: #332A18;
+  --pw-warning: #E7B55C;
+  --pw-warning-surface: #332714;
+  --pw-warning-foreground: #231807;
+  --pw-warning-text: #F2CE84;
+  --pw-info: #93C5FD;
+  --pw-info-surface: #1A2B44;
+  --pw-info-foreground: #0D2342;
 }
 
 @theme inline {
@@ -68,9 +89,16 @@
   --color-primary: var(--pw-primary);
   --color-primary-foreground: var(--pw-primary-foreground);
   --color-destructive: var(--pw-destructive);
+  --color-destructive-surface: var(--pw-destructive-surface);
+  --color-destructive-foreground: var(--pw-destructive-foreground);
   --color-focus-ring: var(--pw-focus-ring);
   --color-warning: var(--pw-warning);
   --color-warning-surface: var(--pw-warning-surface);
+  --color-warning-foreground: var(--pw-warning-foreground);
+  --color-warning-text: var(--pw-warning-text);
+  --color-info: var(--pw-info);
+  --color-info-surface: var(--pw-info-surface);
+  --color-info-foreground: var(--pw-info-foreground);
   --font-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
 }
 
