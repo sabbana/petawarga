@@ -4,9 +4,11 @@ import type { HouseNoteDto, RecognitionStatus } from '@petawarga/contracts';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   ApiClientError,
+  createBuildingNote,
   createMyNote,
   deleteMyNote,
   getMyRecognition,
+  listBuildingNotes,
   listMyNotes,
   saveMyRecognition,
 } from '@/lib/api-client';
@@ -14,12 +16,14 @@ import { ConfirmationDialog } from './ui/confirmation-dialog';
 
 interface RecognitionNotesPanelProps {
   workspaceId: string;
-  houseId: string;
+  buildingId?: string;
+  houseId?: string | null;
   onRecognitionSaved?: () => void;
 }
 
 export default function RecognitionNotesPanel({
   workspaceId,
+  buildingId,
   houseId,
   onRecognitionSaved,
 }: RecognitionNotesPanelProps) {
@@ -34,23 +38,33 @@ export default function RecognitionNotesPanel({
 
   const loadData = useCallback(async (): Promise<void> => {
     try {
-      const [rec, items] = await Promise.all([
-        getMyRecognition(workspaceId, houseId),
-        listMyNotes(workspaceId, houseId),
-      ]);
-      setStatus(rec.status);
-      setIsHome(rec.isHome);
-      setNotes(items);
+      const notesPromise = buildingId
+        ? listBuildingNotes(workspaceId, buildingId)
+        : houseId
+          ? listMyNotes(workspaceId, houseId)
+          : Promise.resolve([]);
+      if (houseId) {
+        const [rec, items] = await Promise.all([
+          getMyRecognition(workspaceId, houseId),
+          notesPromise,
+        ]);
+        setStatus(rec.status);
+        setIsHome(rec.isHome);
+        setNotes(items);
+      } else {
+        setNotes(await notesPromise);
+      }
     } catch {
       // Non-blocking; explicit mutations report errors.
     }
-  }, [houseId, workspaceId]);
+  }, [buildingId, houseId, workspaceId]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
   async function handleSaveRecognition(): Promise<void> {
+    if (!houseId) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -75,10 +89,16 @@ export default function RecognitionNotesPanel({
     setError(null);
     setNotice(null);
     try {
-      const created = await createMyNote(workspaceId, houseId, trimmed);
-      setNotes((prev) => [created, ...prev]);
-      setNoteText('');
-      setNotice('Catatan pribadi disimpan.');
+      const created = buildingId
+        ? await createBuildingNote(workspaceId, buildingId, trimmed)
+        : houseId
+          ? await createMyNote(workspaceId, houseId, trimmed)
+          : null;
+      if (created) {
+        setNotes((prev) => [created, ...prev]);
+        setNoteText('');
+        setNotice('Catatan pribadi disimpan.');
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan catatan pribadi.');
     } finally {
@@ -105,42 +125,44 @@ export default function RecognitionNotesPanel({
 
   return (
     <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
-      <div>
-        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Perkenalan Pribadi (Hanya Anda)
-        </h3>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Status perkenalan pribadi"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as RecognitionStatus)}
-            className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
-          >
-            <option value="UNKNOWN">Belum Kenal</option>
-            <option value="PARTIAL">Kenal Sebagian</option>
-            <option value="KNOWN">Sudah Kenal</option>
-          </select>
-          <label className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground sm:min-h-[36px]">
-            <input
-              type="checkbox"
-              checked={isHome}
-              onChange={(e) => setIsHome(e.target.checked)}
-              className="h-4 w-4 accent-primary"
-            />
-            Rumah saya
-          </label>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              void handleSaveRecognition();
-            }}
-            className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
-          >
-            Simpan Perkenalan
-          </button>
+      {houseId && (
+        <div>
+          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Perkenalan Pribadi (Hanya Anda)
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Status perkenalan pribadi"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as RecognitionStatus)}
+              className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
+            >
+              <option value="UNKNOWN">Belum Kenal</option>
+              <option value="PARTIAL">Kenal Sebagian</option>
+              <option value="KNOWN">Sudah Kenal</option>
+            </select>
+            <label className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground sm:min-h-[36px]">
+              <input
+                type="checkbox"
+                checked={isHome}
+                onChange={(e) => setIsHome(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Rumah saya
+            </label>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                void handleSaveRecognition();
+              }}
+              className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
+            >
+              Simpan Perkenalan
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div>
         <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">

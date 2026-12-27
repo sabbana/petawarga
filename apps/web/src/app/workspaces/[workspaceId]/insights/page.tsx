@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AppShell from '@/components/layout/app-shell';
 import { AsyncState } from '@/components/ui/async-state';
 import { ApiClientError, getInsightsSummary, listAreas } from '@/lib/api-client';
+import { formatClassification } from '@/lib/labels';
 
 export default function InsightsPage() {
   const params = useParams<{ workspaceId: string }>();
@@ -154,6 +155,35 @@ export default function InsightsPage() {
                 {summary.candidateCount}
               </p>
             </section>
+
+            {summary.buildingTypeCounts && summary.buildingTypeCounts.length > 0 && (
+              <section
+                aria-label="Jumlah bangunan berdasarkan jenis"
+                className="rounded-[10px] border border-border bg-surface p-4 sm:p-5"
+              >
+                <h2 className="text-[14px] font-semibold text-foreground">
+                  Jumlah bangunan terdaftar per jenis
+                </h2>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  Bangunan non-hunian ditampilkan terpisah dan tidak memengaruhi persentase perkenalan rumah.
+                </p>
+                <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {summary.buildingTypeCounts.map((entry) => (
+                    <li
+                      key={entry.classification}
+                      className="flex items-center justify-between rounded-[8px] border border-border bg-background px-3 py-2 text-[13px]"
+                    >
+                      <span className="text-foreground">
+                        {formatClassification(entry.classification)}
+                      </span>
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {entry.count}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </>
         ) : null}
       </main>

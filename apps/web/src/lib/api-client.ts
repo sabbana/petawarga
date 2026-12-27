@@ -11,6 +11,7 @@ import {
   type BuildingClassification,
   type BuildingDetailDto,
   type BuildingGeometry,
+  type BuildingProfileDto,
   type BuildingState,
   type BuildingViewportResponseDto,
   type CsrfTokenDto,
@@ -29,6 +30,7 @@ import {
   type RecognitionInsightsDto,
   type RecognitionStatus,
   type SearchResponseDto,
+  type UpsertBuildingProfileRequest,
   type WorkspaceDto,
 } from '@petawarga/contracts';
 
@@ -293,11 +295,36 @@ export function classifyBuilding(
   workspaceId: string,
   buildingId: string,
   version: number,
-  input: { classification: BuildingClassification; label?: string | null },
+  input: {
+    classification: BuildingClassification;
+    label?: string | null;
+    confirmArchiveEmptyHouse?: boolean;
+  },
 ): Promise<BuildingDetailDto> {
   return getDetail<BuildingDetailDto>(
     wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/classify`),
     { method: 'POST', body: input, ifMatch: version },
+  );
+}
+
+export function getBuildingProfile(
+  workspaceId: string,
+  buildingId: string,
+): Promise<BuildingProfileDto | null> {
+  return getDetail<BuildingProfileDto | null>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/profile`),
+  );
+}
+
+export function saveBuildingProfile(
+  workspaceId: string,
+  buildingId: string,
+  input: UpsertBuildingProfileRequest,
+  version?: number,
+): Promise<BuildingProfileDto> {
+  return getDetail<BuildingProfileDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/profile`),
+    { method: 'PUT', body: input, ifMatch: version },
   );
 }
 
@@ -438,6 +465,23 @@ export function createMyNote(
   );
 }
 
+export function listBuildingNotes(workspaceId: string, buildingId: string): Promise<HouseNoteDto[]> {
+  return getList<HouseNoteDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/my-notes`),
+  );
+}
+
+export function createBuildingNote(
+  workspaceId: string,
+  buildingId: string,
+  bodyText: string,
+): Promise<HouseNoteDto> {
+  return getDetail<HouseNoteDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/my-notes`),
+    { method: 'POST', body: { body: bodyText } },
+  );
+}
+
 export async function deleteMyNote(workspaceId: string, noteId: string): Promise<void> {
   await apiRequest<unknown>(wsPath(workspaceId, `/my-notes/${encodeURIComponent(noteId)}`), {
     method: 'DELETE',
@@ -471,6 +515,28 @@ export function uploadHousePhoto(
   formData.append('file', file);
   return getDetail<HousePhotoDto>(
     wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/photos`),
+    { method: 'POST', formData },
+  );
+}
+
+export function listBuildingPhotos(
+  workspaceId: string,
+  buildingId: string,
+): Promise<HousePhotoDto[]> {
+  return getList<HousePhotoDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/photos`),
+  );
+}
+
+export function uploadBuildingPhoto(
+  workspaceId: string,
+  buildingId: string,
+  file: File,
+): Promise<HousePhotoDto> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return getDetail<HousePhotoDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/photos`),
     { method: 'POST', formData },
   );
 }

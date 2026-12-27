@@ -6,17 +6,20 @@ import {
   ApiClientError,
   deleteHousePhoto,
   getHousePhotoContentUrl,
+  listBuildingPhotos,
   listHousePhotos,
+  uploadBuildingPhoto,
   uploadHousePhoto,
 } from '@/lib/api-client';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
 
 interface PhotosPanelProps {
   workspaceId: string;
-  houseId: string;
+  buildingId?: string;
+  houseId?: string | null;
 }
 
-export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) {
+export default function PhotosPanel({ workspaceId, buildingId, houseId }: PhotosPanelProps) {
   const [photos, setPhotos] = useState<HousePhotoDto[]>([]);
   const [busy, setBusy] = useState(false);
   const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
@@ -25,11 +28,15 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
 
   const loadPhotos = useCallback(async (): Promise<void> => {
     try {
-      setPhotos(await listHousePhotos(workspaceId, houseId));
+      if (buildingId) {
+        setPhotos(await listBuildingPhotos(workspaceId, buildingId));
+      } else if (houseId) {
+        setPhotos(await listHousePhotos(workspaceId, houseId));
+      }
     } catch {
       // Non-blocking for detail sheet.
     }
-  }, [houseId, workspaceId]);
+  }, [buildingId, houseId, workspaceId]);
 
   useEffect(() => {
     void loadPhotos();
@@ -49,9 +56,15 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
     setError(null);
     setNotice(null);
     try {
-      const created = await uploadHousePhoto(workspaceId, houseId, file);
-      setPhotos((prev) => [created, ...prev]);
-      setNotice('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
+      const created = buildingId
+        ? await uploadBuildingPhoto(workspaceId, buildingId, file)
+        : houseId
+          ? await uploadHousePhoto(workspaceId, houseId, file)
+          : null;
+      if (created) {
+        setPhotos((prev) => [created, ...prev]);
+        setNotice('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Gagal mengunggah foto.');
     } finally {
@@ -80,7 +93,7 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
     <div className="mt-4 space-y-2 border-t border-border pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Foto Rumah (Privat, Tanpa EXIF/GPS)
+          {houseId ? 'Foto Rumah' : 'Foto Bangunan'} (Privat, Tanpa EXIF/GPS)
         </h3>
         <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-border bg-surface px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]">
           <span>{busy ? 'Mengunggah...' : 'Unggah Foto'}</span>
@@ -137,8 +150,12 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
       <ConfirmationDialog
         open={photoToDelete !== null}
         tone="danger"
-        title="Hapus foto rumah?"
-        description="Foto ini akan dihapus dari penyimpanan pribadi rumah ini."
+        title={houseId ? 'Hapus foto rumah?' : 'Hapus foto bangunan?'}
+        description={
+          houseId
+            ? 'Foto ini akan dihapus dari penyimpanan pribadi rumah ini.'
+            : 'Foto ini akan dihapus dari penyimpanan pribadi bangunan ini.'
+        }
         callout="Tindakan ini tidak dapat dibatalkan."
         confirmLabel="Hapus foto"
         pendingLabel="Menghapus..."

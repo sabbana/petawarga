@@ -18,8 +18,10 @@ import {
   formatBuildingState,
   formatClassification,
   formatMappingMethod,
+  getBuildingLabelPlaceholder,
   stateBadgeClass,
 } from '@/lib/labels';
+import BuildingProfilePanel from './building-profile-panel';
 import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
@@ -48,6 +50,7 @@ export default function BuildingDetailSheet({
   const [occupancy, setOccupancy] = useState<OccupancyStatus>('UNKNOWN');
   const [busy, setBusy] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [reclassifyConfirmOpen, setReclassifyConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,17 +73,24 @@ export default function BuildingDetailSheet({
     };
   }, [building.houseId, workspaceId]);
 
-  async function handleClassify(): Promise<void> {
+  async function handleClassify(confirmArchiveEmptyHouse = false): Promise<void> {
     setError(null);
     setBusy(true);
     try {
       const updated = await classifyBuilding(workspaceId, building.id, building.version, {
         classification: nextClass,
         label: nextLabel.trim() || null,
+        confirmArchiveEmptyHouse,
       });
+      setReclassifyConfirmOpen(false);
       onUpdated(updated, 'Klasifikasi bangunan disimpan.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengklasifikasikan bangunan.');
+      if (err instanceof ApiClientError && err.errorCode === 'PW-RECLASSIFY-CONFIRM-REQUIRED') {
+        setReclassifyConfirmOpen(true);
+      } else {
+        setReclassifyConfirmOpen(false);
+        setError(err instanceof ApiClientError ? err.message : 'Gagal mengklasifikasikan bangunan.');
+      }
     } finally {
       setBusy(false);
     }
@@ -200,7 +210,7 @@ export default function BuildingDetailSheet({
             id="detail-label"
             type="text"
             aria-label="Label bangunan"
-            placeholder="Contoh: Rumah Bp. Budi"
+            placeholder={getBuildingLabelPlaceholder(nextClass)}
             value={nextLabel}
             onChange={(e) => setNextLabel(e.target.value)}
             className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
@@ -218,7 +228,7 @@ export default function BuildingDetailSheet({
         </button>
       </div>
 
-      {building.houseId && (
+      {building.houseId ? (
         <>
           <div className="mt-4 space-y-2 border-t border-border pt-3">
             <label
@@ -253,9 +263,25 @@ export default function BuildingDetailSheet({
             </div>
           </div>
           <HouseholdsPanel workspaceId={workspaceId} houseId={building.houseId} />
-          <PhotosPanel workspaceId={workspaceId} houseId={building.houseId} />
+        </>
+      ) : building.state === 'REGISTERED' ? (
+        <BuildingProfilePanel
+          workspaceId={workspaceId}
+          buildingId={building.id}
+          classification={building.classification}
+        />
+      ) : null}
+
+      {building.state === 'REGISTERED' && (
+        <>
+          <PhotosPanel
+            workspaceId={workspaceId}
+            buildingId={building.id}
+            houseId={building.houseId}
+          />
           <RecognitionNotesPanel
             workspaceId={workspaceId}
+            buildingId={building.id}
             houseId={building.houseId}
             onRecognitionSaved={onRecognitionChanged}
           />
@@ -308,6 +334,19 @@ export default function BuildingDetailSheet({
         isPending={busy}
         onCancel={() => setArchiveOpen(false)}
         onConfirm={() => handleAction('archive')}
+      />
+
+      <ConfirmationDialog
+        open={reclassifyConfirmOpen}
+        tone="warning"
+        title={`Ubah ke ${formatClassification(nextClass)}?`}
+        description="Bangunan ini sebelumnya tercatat sebagai Rumah Tinggal tanpa data keluarga, foto, atau catatan."
+        callout="Data rumah kosong akan diarsipkan secara otomatis, lalu klasifikasi diperbarui."
+        confirmLabel="Ya, ubah klasifikasi"
+        pendingLabel="Menyimpan..."
+        isPending={busy}
+        onCancel={() => setReclassifyConfirmOpen(false)}
+        onConfirm={() => handleClassify(true)}
       />
     </section>
   );
