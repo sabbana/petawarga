@@ -19,6 +19,7 @@ import type {
   ApiListEnvelope,
   HouseNoteDto,
   HouseRecognitionDto,
+  InsightsSummaryDto,
   RecognitionInsightsDto,
 } from '@petawarga/contracts';
 import type { Response } from 'express';
@@ -232,6 +233,32 @@ export class RecognitionNotesController {
       'PW-INSIGHTS-200',
       { id: 'Berhasil', en: 'Success' },
       insights,
+    );
+  }
+
+  @Get('insights/summary')
+  async getInsightsSummary(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Query('areaId') areaId: string | undefined,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<InsightsSummaryDto>> {
+    if (areaId !== undefined && areaId !== '' && !isUuid(areaId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-AREA-ID', {
+        id: 'Format areaId tidak valid',
+        en: 'Invalid areaId format',
+      });
+    }
+    const summary = await this.recognitionNotesService.getInsightsSummary(
+      access.workspaceId,
+      actor.userId,
+      areaId || undefined,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-INSIGHTS-200',
+      { id: 'Berhasil', en: 'Success' },
+      summary,
     );
   }
 }

@@ -242,6 +242,20 @@ export interface RecognitionInsightsDto {
   knownPercent: number;
 }
 
+export interface InsightsSummaryDto {
+  areaId: string | null;
+  registeredHouses: number;
+  candidateCount: number;
+  occupiedHouses: number;
+  vacantHouses: number;
+  unknownOccupancyHouses: number;
+  totalActiveHouseholds: number;
+  knownCount: number;
+  partialCount: number;
+  unknownRecognitionCount: number;
+  knownPercent: number;
+}
+
 export type PhotoContentType = 'image/jpeg' | 'image/png' | 'image/webp';
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB (D23)
 export const ALLOWED_PHOTO_CONTENT_TYPES: readonly PhotoContentType[] = [

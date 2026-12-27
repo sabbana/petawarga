@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type {
   HouseNoteDto,
   HouseRecognitionDto,
+  InsightsSummaryDto,
   RecognitionInsightsDto,
   RecognitionStatus,
 } from '@petawarga/contracts';
@@ -395,6 +396,125 @@ export class RecognitionNotesService {
       knownCount,
       partialCount,
       unknownCount,
+      knownPercent,
+    };
+  }
+
+  async getInsightsSummary(
+    workspaceId: string,
+    actorUserId: string,
+    areaId?: string,
+  ): Promise<InsightsSummaryDto> {
+    if (areaId) {
+      await this.assertAreaInWorkspace(this.dataSource.manager, workspaceId, areaId);
+    }
+
+    const params: unknown[] = [workspaceId, actorUserId];
+    let areaClause = '';
+    if (areaId) {
+      params.push(areaId);
+      areaClause = `AND b.area_id = $${params.length}`;
+    }
+
+    const houseRows = await this.dataSource.query<
+      Array<{
+        registered_houses: string;
+        occupied_houses: string;
+        vacant_houses: string;
+        unknown_occupancy_houses: string;
+        known_count: string;
+        partial_count: string;
+        unknown_recognition_count: string;
+      }>
+    >(
+      `
+        SELECT
+          COUNT(*)::text AS registered_houses,
+          COUNT(*) FILTER (WHERE h.occupancy_status = 'OCCUPIED')::text AS occupied_houses,
+          COUNT(*) FILTER (WHERE h.occupancy_status = 'VACANT')::text AS vacant_houses,
+          COUNT(*) FILTER (WHERE h.occupancy_status = 'UNKNOWN')::text AS unknown_occupancy_houses,
+          COUNT(*) FILTER (WHERE COALESCE(r.recognition_status, 'UNKNOWN') = 'KNOWN')::text AS known_count,
+          COUNT(*) FILTER (WHERE COALESCE(r.recognition_status, 'UNKNOWN') = 'PARTIAL')::text AS partial_count,
+          COUNT(*) FILTER (WHERE COALESCE(r.recognition_status, 'UNKNOWN') = 'UNKNOWN')::text AS unknown_recognition_count
+        FROM houses h
+        INNER JOIN buildings b
+          ON b.workspace_id = h.workspace_id
+         AND b.id = h.building_id
+        LEFT JOIN house_recognition r
+          ON r.workspace_id = h.workspace_id
+         AND r.house_id = h.id
+         AND r.user_id = $2
+        WHERE h.workspace_id = $1
+          AND h.archived_at IS NULL
+          AND b.archived_at IS NULL
+          AND b.state = 'REGISTERED'
+          ${areaClause}
+      `,
+      params,
+    );
+
+    const candParams: unknown[] = [workspaceId];
+    let candAreaClause = '';
+    if (areaId) {
+      candParams.push(areaId);
+      candAreaClause = `AND b.area_id = $${candParams.length}`;
+    }
+
+    const candidateRows = await this.dataSource.query<Array<{ candidate_count: string }>>(
+      `
+        SELECT COUNT(*)::text AS candidate_count
+        FROM buildings b
+        WHERE b.workspace_id = $1
+          AND b.archived_at IS NULL
+          AND b.state = 'CANDIDATE'
+          ${candAreaClause}
+      `,
+      candParams,
+    );
+
+    const householdRows = await this.dataSource.query<Array<{ total_active_households: string }>>(
+      `
+        SELECT COUNT(DISTINCT holding.household_id)::text AS total_active_households
+        FROM house_holdings holding
+        INNER JOIN households hh
+          ON hh.workspace_id = holding.workspace_id
+         AND hh.id = holding.household_id
+         AND hh.archived_at IS NULL
+        INNER JOIN houses h
+          ON h.workspace_id = holding.workspace_id
+         AND h.id = holding.house_id
+         AND h.archived_at IS NULL
+        INNER JOIN buildings b
+          ON b.workspace_id = h.workspace_id
+         AND b.id = h.building_id
+         AND b.archived_at IS NULL
+         AND b.state = 'REGISTERED'
+        WHERE holding.workspace_id = $1
+          AND holding.end_on IS NULL
+          ${candAreaClause}
+      `,
+      candParams,
+    );
+
+    const hr = houseRows[0];
+    const registeredHouses = Number(hr?.registered_houses ?? '0');
+    const knownCount = Number(hr?.known_count ?? '0');
+    const partialCount = Number(hr?.partial_count ?? '0');
+    const unknownRecognitionCount = Number(hr?.unknown_recognition_count ?? '0');
+    const knownPercent =
+      registeredHouses === 0 ? 0 : Math.round((knownCount / registeredHouses) * 1000) / 10;
+
+    return {
+      areaId: areaId ?? null,
+      registeredHouses,
+      candidateCount: Number(candidateRows[0]?.candidate_count ?? '0'),
+      occupiedHouses: Number(hr?.occupied_houses ?? '0'),
+      vacantHouses: Number(hr?.vacant_houses ?? '0'),
+      unknownOccupancyHouses: Number(hr?.unknown_occupancy_houses ?? '0'),
+      totalActiveHouseholds: Number(householdRows[0]?.total_active_households ?? '0'),
+      knownCount,
+      partialCount,
+      unknownRecognitionCount,
       knownPercent,
     };
   }
