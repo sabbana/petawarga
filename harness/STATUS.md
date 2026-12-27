@@ -629,3 +629,23 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-13-sharing-policy` merged `--no-ff` into `main`.
 - Status: `done` (approved by Product Owner prior to starting `D34` non-residential public share feature on a separate branch).
 - Note: External Phase 1/2 gates (`D30`, `D32`, `D33`) remain OPEN for real resident/multi-user/production rollout.
+
+### 2026-12-28 / Lead Software Engineer (AI) / Public Share Links for Non-Residential Points (`D34`)
+- Branch / commit: `feat/public-non-residential-share` (base `main` `3acf868`).
+- Status: `in_review` (stop for PO review before merge to `main`).
+- Scope / rules: Explicit PO-approved `D34` exception to `BR-13` for **registered non-residential points only** (`COMMERCIAL`, `RELIGIOUS`, `PUBLIC_FACILITY`, `EDUCATION`, `STORAGE`, `OTHER`). Strictly excludes `RESIDENTIAL`, `UNKNOWN`, `CANDIDATE`, `IGNORED`, active houses, `isHome`, personal notes, recognition, households, family members, `contactLabel`, private photos, and internal `workspaceId`/`buildingId`.
+- Files & migration:
+  - Specs: `docs/DECISIONS.md` (`D34`), `docs/product/BUSINESS_RULES.md` (`BR-13` narrow exception).
+  - Contracts: `packages/contracts/src/index.ts` (`PUBLIC_SHARE_ELIGIBLE_CLASSIFICATIONS`, `PUBLIC_SHARE_TTL_DAYS_OPTIONS`, `PublicShareLinkDto`, `CreatePublicShareResponseDto`, `PublicSharedPointDto`).
+  - Migration: `apps/api/src/db/migrations/0013-public-share-links.ts` (`public_share_links`, `token_hash UNIQUE`, `ttl_days IN (7, 30)`, `expires_at > created_at`, composite same-workspace FK `(workspace_id, building_id)`), registered in `data-source.ts` & `app.module.ts`.
+  - API: `apps/api/src/modules/public-share/{public-share.dto.ts,public-share.service.ts,public-share.controller.ts,public-share.module.ts}` (`OWNER`-only `POST /buildings/:buildingId/public-shares`, `GET /buildings/:buildingId/public-shares`, `DELETE /public-shares/:shareId`; anonymous rate-limited `GET /api/v1/public/shares/:token` with `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`; audit events `public_share.created` / `public_share.revoked`), plus token path redaction in `apps/api/src/common/logging/trace-id.middleware.ts`.
+  - Web: `apps/web/src/lib/public-share.ts`, `apps/web/src/lib/api-client.ts`, `apps/web/src/components/public-share-panel.tsx` (TTL `7`/`30` days, confirmation dialogs, one-time link box, Copy, Web Share API, WhatsApp/Telegram/X, active list & revoke, full `ID`/`EN`), `apps/web/src/components/building-detail-sheet.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`, `apps/web/src/components/public-share-view.tsx`, and `apps/web/src/app/share/[token]/page.tsx` (generic `noindex, nofollow` Open Graph metadata).
+  - Tests: `apps/api/test/public-share.spec.ts`, `apps/api/test/public-share.integration.spec.ts`, `apps/api/test/public-share.e2e-spec.ts`, `apps/web/test/public-share.spec.ts`.
+- Commands + actual results:
+  - `pnpm db:migrate` (×2): applied `PublicShareLinks1735261200013`; second run `No migrations are pending` — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 29/29`, `web 25/25`) — **PASS**.
+  - `pnpm --filter @petawarga/api test:integration` (`10` files, `12/12`) — **PASS**.
+  - `pnpm --filter @petawarga/api test:e2e` (`14` files, `32/32`) — **PASS** (fixed `make_interval(days => $5::int)` and `/my-notes` route in E2E fixture).
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` incl. dynamic `/share/[token]`; `next-env.d.ts` restored) & `pnpm --filter @petawarga/web test:e2e:ui` (`1/1` in `4.0s`) — **PASS**.
+  - Playwright QA against prod build (`.../scratch/public-share-qa/`): `RESIDENTIAL` hides panel, `RELIGIOUS` creates link via confirmation modal, anonymous page renders without `contactLabel` PII, `robots=noindex, nofollow`, `ID`/`EN` toggle verified, mobile `360px` overflow `0px`, revoke immediately shows unavailable state; 5 screenshots visually inspected. Synthetic DB rows cleaned (`DELETE 1`, `DELETE 1`).
+- Known limitations: Public endpoint rate limiter is in-memory (single-instance); formal UU PDP / ODbL legal review (`D30`/`D33`) remains mandatory before any public/production rollout.
