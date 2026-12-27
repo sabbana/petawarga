@@ -1,12 +1,14 @@
 import {
   API_PREFIX,
   CSRF_HEADER_NAME,
+  type AcceptInvitationResponseDto,
   type ApiEnvelope,
   type ApiErrorDetail,
   type ApiListEnvelope,
   type AreaBoundary,
   type AreaDto,
   type AreaKind,
+  type AuditEventDto,
   type AuthUserDto,
   type BuildingClassification,
   type BuildingDetailDto,
@@ -14,6 +16,7 @@ import {
   type BuildingProfileDto,
   type BuildingState,
   type BuildingViewportResponseDto,
+  type CreateInvitationResponseDto,
   type CsrfTokenDto,
   type DiscoveryJobDto,
   type FamilyMemberDto,
@@ -24,6 +27,7 @@ import {
   type HousePhotoDto,
   type HouseRecognitionDto,
   type InsightsSummaryDto,
+  type InvitableWorkspaceRole,
   type MappingMethod,
   type OccupancyStatus,
   type PersonDirectoryItemDto,
@@ -32,6 +36,9 @@ import {
   type SearchResponseDto,
   type UpsertBuildingProfileRequest,
   type WorkspaceDto,
+  type WorkspaceInvitationDto,
+  type WorkspaceMemberDto,
+  type WorkspaceVisibility,
 } from '@petawarga/contracts';
 
 let inMemoryCsrfToken: string | null = null;
@@ -187,6 +194,76 @@ export function listWorkspaces(): Promise<WorkspaceDto[]> {
 
 export function createWorkspace(name: string): Promise<WorkspaceDto> {
   return getDetail<WorkspaceDto>('/workspaces', { method: 'POST', body: { name } });
+}
+
+export function updateWorkspace(
+  workspaceId: string,
+  version: number,
+  input: { name?: string; visibility?: WorkspaceVisibility },
+): Promise<WorkspaceDto> {
+  return getDetail<WorkspaceDto>(wsPath(workspaceId, ''), {
+    method: 'PATCH',
+    body: input,
+    ifMatch: version,
+  });
+}
+
+export function listWorkspaceMembers(workspaceId: string): Promise<WorkspaceMemberDto[]> {
+  return getList<WorkspaceMemberDto>(wsPath(workspaceId, '/memberships'));
+}
+
+export function updateWorkspaceMemberRole(
+  workspaceId: string,
+  memberId: string,
+  role: InvitableWorkspaceRole,
+): Promise<WorkspaceMemberDto> {
+  return getDetail<WorkspaceMemberDto>(
+    wsPath(workspaceId, `/memberships/${encodeURIComponent(memberId)}`),
+    { method: 'PATCH', body: { role } },
+  );
+}
+
+export async function revokeWorkspaceMember(workspaceId: string, memberId: string): Promise<void> {
+  await apiRequest<unknown>(wsPath(workspaceId, `/memberships/${encodeURIComponent(memberId)}`), {
+    method: 'DELETE',
+  });
+}
+
+export function listWorkspaceInvitations(
+  workspaceId: string,
+): Promise<WorkspaceInvitationDto[]> {
+  return getList<WorkspaceInvitationDto>(wsPath(workspaceId, '/invitations'));
+}
+
+export function createWorkspaceInvitation(
+  workspaceId: string,
+  input: { role: InvitableWorkspaceRole; inviteeEmail?: string | null; expiresInHours?: number },
+): Promise<CreateInvitationResponseDto> {
+  return getDetail<CreateInvitationResponseDto>(wsPath(workspaceId, '/invitations'), {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function revokeWorkspaceInvitation(
+  workspaceId: string,
+  invitationId: string,
+): Promise<WorkspaceInvitationDto> {
+  return getDetail<WorkspaceInvitationDto>(
+    wsPath(workspaceId, `/invitations/${encodeURIComponent(invitationId)}/revoke`),
+    { method: 'POST' },
+  );
+}
+
+export function acceptInvitation(token: string): Promise<AcceptInvitationResponseDto> {
+  return getDetail<AcceptInvitationResponseDto>('/invitations/accept', {
+    method: 'POST',
+    body: { token },
+  });
+}
+
+export function listAuditEvents(workspaceId: string): Promise<AuditEventDto[]> {
+  return getList<AuditEventDto>(wsPath(workspaceId, '/audit-events'));
 }
 
 export function listAreas(workspaceId: string): Promise<AreaDto[]> {
