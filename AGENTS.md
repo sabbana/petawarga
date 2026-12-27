@@ -20,3 +20,7 @@ Source priority: explicit Product Owner-approved change > approved decision log 
 
 ## Definition of done
 Acceptance cases verified, tenant/permission negative tests passed, lint/types/build/test evidence recorded, affected docs/migrations updated, UI responsive and keyboard accessible, no unreviewed security/privacy issue, review approved. If tooling unavailable, status is blocked or in_review, never done.
+
+## Frontend design contract — PetaWarga
+Before any UI task, read docs/design/DESIGN_SYSTEM.md, SCREEN_SPEC.md, COMPONENT_SPEC.md, UI_QA_CHECKLIST.md, design-tokens.json and tokens.css. Review docs/design/prototype.html at relevant viewport widths when possible. Preserve approved product/business rules, privacy/security, phase gating and API contract above visual examples. Treat prototype as visual reference, not source code. All prototype data and geometry are synthetic; do not copy mock state/lifecycle into production.
+Use map-first layout, semantic design tokens, Inter/system font, reusable shadcn-style primitives and Lucide icons, and actual MapLibre/provider integration as previously approved. Keep role/access/actor checks server-side. Every UI task includes responsive 320/360/390/768/1024/1440, accessibility and async state checks relevant to its scope. Document actual UI evidence and approved deviations in harness/STATUS.md. No arbitrary restyling, generic dashboard template, invented requirements or visual filler. Stop on conflict with approved spec and ask Product Owner.
