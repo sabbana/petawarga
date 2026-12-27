@@ -256,6 +256,22 @@ export class HousesService {
       const nextHouseNumber = normalizeOptionalText(dto.houseNumber, current.house_number);
       const nextAddress = normalizeOptionalText(dto.address, current.address);
       const nextOccupancy = dto.occupancyStatus ?? current.occupancy_status;
+      if (nextOccupancy === 'VACANT') {
+        const activeHoldings = await manager.query<Array<{ id: string }>>(
+          `
+            SELECT id FROM house_holdings
+            WHERE workspace_id = $1 AND house_id = $2 AND end_on IS NULL
+            LIMIT 1
+          `,
+          [workspaceId, houseId],
+        );
+        if (activeHoldings[0]) {
+          throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-OCCUPANCY-VACANT-CONFLICT', {
+            id: 'Rumah tidak dapat ditandai KOSONG selama masih ada keluarga aktif',
+            en: 'Cannot set house to VACANT while active occupancy exists',
+          });
+        }
+      }
 
       const result = await manager.query<[HouseRow[], number]>(
         `

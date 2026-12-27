@@ -179,6 +179,38 @@ export interface HouseDto {
   updatedAt: string;
 }
 
+export type HoldingRelation = 'OWNER' | 'TENANT' | 'OTHER' | 'UNKNOWN';
+
+export interface HouseHoldingDto {
+  id: string;
+  houseId: string;
+  householdId: string;
+  relation: HoldingRelation;
+  startOn: string;
+  endOn: string | null;
+}
+
+export interface FamilyMemberDto {
+  id: string;
+  householdId: string;
+  displayName: string | null;
+  nickname: string | null;
+  relation: string | null;
+  isHead: boolean;
+  version: number;
+}
+
+export interface HouseholdDto {
+  id: string;
+  workspaceId: string;
+  label: string | null;
+  version: number;
+  activeHolding: HouseHoldingDto | null;
+  members: FamilyMemberDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const VIEWPORT_MAX_SPAN_DEG = 0.02; // D23
 export const VIEWPORT_MAX_BUILDINGS = 500; // D23
 export const BUILDING_MAX_VERTICES = 500; // D23

@@ -15,7 +15,11 @@ import {
   type BuildingViewportResponseDto,
   type CsrfTokenDto,
   type DiscoveryJobDto,
+  type FamilyMemberDto,
+  type HoldingRelation,
   type HouseDto,
+  type HouseHoldingDto,
+  type HouseholdDto,
   type MappingMethod,
   type OccupancyStatus,
   type WorkspaceDto,
@@ -440,4 +444,111 @@ export async function updateHouse(
   );
   const body = await parseJsonOrThrow<ApiEnvelope<HouseDto>>(res);
   return body.response_output.detail;
+}
+
+export async function listHouseholdsByHouse(
+  workspaceId: string,
+  houseId: string,
+): Promise<HouseholdDto[]> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/households`,
+    { method: 'GET', credentials: 'include', cache: 'no-store' },
+  );
+  const body = await parseJsonOrThrow<ApiListEnvelope<HouseholdDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function createHousehold(
+  workspaceId: string,
+  houseId: string,
+  input: { label?: string | null; relation?: HoldingRelation; startOn?: string },
+): Promise<HouseholdDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/households`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseholdDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function endHouseholdOccupancy(
+  workspaceId: string,
+  householdId: string,
+  endOn?: string,
+): Promise<HouseHoldingDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/households/${encodeURIComponent(householdId)}/end-occupancy`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(endOn ? { endOn } : {}),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseHoldingDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function createFamilyMember(
+  workspaceId: string,
+  householdId: string,
+  input: {
+    displayName?: string | null;
+    nickname?: string | null;
+    relation?: string | null;
+    isHead?: boolean;
+  },
+): Promise<FamilyMemberDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/households/${encodeURIComponent(householdId)}/members`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<FamilyMemberDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function archiveFamilyMember(
+  workspaceId: string,
+  memberId: string,
+  version: number,
+): Promise<void> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(memberId)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'If-Match': `"${version}"`,
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+    },
+  );
+  await parseJsonOrThrow<ApiEnvelope<{ id: string; archived: true }>>(res);
 }

@@ -1,20 +1,30 @@
 'use client';
 
 import type { BuildingGeometry, BuildingViewportItemDto } from '@petawarga/contracts';
-import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { TerraDraw, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
+import type { DeviceLocation } from '@/lib/device-location';
 import type { BasemapProviderConfig } from '@/lib/map-providers';
 
 export type DrawToolMode = 'select' | 'polygon' | 'point';
+
+export interface MapCenterTarget {
+  lon: number;
+  lat: number;
+  requestId: number;
+  animate?: boolean;
+}
 
 interface NeighborhoodMapProps {
   basemap: BasemapProviderConfig;
   buildings: BuildingViewportItemDto[];
   drawMode: DrawToolMode;
   selectedBuildingId: string | null;
+  centerTarget?: MapCenterTarget | null;
+  userLocation?: DeviceLocation | null;
   onViewportChange: (bbox: string) => void;
   onSelectBuilding: (buildingId: string) => void;
   onGeometryCreated: (geometry: BuildingGeometry, method: 'MANUAL_POLYGON' | 'MANUAL_MARKER') => void;
@@ -74,6 +84,8 @@ export default function NeighborhoodMap({
   buildings,
   drawMode,
   selectedBuildingId,
+  centerTarget,
+  userLocation,
   onViewportChange,
   onSelectBuilding,
   onGeometryCreated,
@@ -81,6 +93,10 @@ export default function NeighborhoodMap({
 }: NeighborhoodMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const maplibreRef = useRef<typeof import('maplibre-gl') | null>(null);
+  const userMarkerRef = useRef<Marker | null>(null);
+  const userInteractedRef = useRef(false);
+  const lastAppliedTargetIdRef = useRef<number | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
@@ -95,8 +111,10 @@ export default function NeighborhoodMap({
 
   const buildingsRef = useRef(buildings);
   const selectedIdRef = useRef(selectedBuildingId);
+  const centerTargetRef = useRef(centerTarget);
   buildingsRef.current = buildings;
   selectedIdRef.current = selectedBuildingId;
+  centerTargetRef.current = centerTarget;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -111,18 +129,34 @@ export default function NeighborhoodMap({
     async function init(): Promise<void> {
       const maplibre = await import('maplibre-gl');
       if (cancelled || !containerRef.current) return;
+      maplibreRef.current = maplibre;
 
       // MapLibre GL v6 loads maplibre-gl-worker.mjs via import.meta.url, which breaks under Turbopack.
       maplibre.setWorkerUrl('/maplibre-gl-worker.mjs');
 
+      const initialTarget = centerTargetRef.current;
+      const initialCenter: [number, number] = initialTarget
+        ? [initialTarget.lon, initialTarget.lat]
+        : DEFAULT_CENTER;
+      if (initialTarget) {
+        lastAppliedTargetIdRef.current = initialTarget.requestId;
+      }
+
       const map = new maplibre.Map({
         container: containerRef.current,
         style: basemap.styleUrl,
-        center: DEFAULT_CENTER,
+        center: initialCenter,
         zoom: DEFAULT_ZOOM,
         attributionControl: false,
       });
       mapRef.current = map;
+
+      const markInteracted = (): void => {
+        userInteractedRef.current = true;
+      };
+      map.on('dragstart', markInteracted);
+      map.on('wheel', markInteracted);
+      map.on('touchstart', markInteracted);
 
       const emitBounds = (): void => {
         const b = map.getBounds();
@@ -263,11 +297,60 @@ export default function NeighborhoodMap({
         // Ignore teardown errors if style unloaded early.
       }
       drawRef.current = null;
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       mapRef.current?.remove();
       mapRef.current = null;
+      maplibreRef.current = null;
       setMapReady(false);
     };
   }, [basemap.styleUrl]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !centerTarget) return;
+    if (lastAppliedTargetIdRef.current === centerTarget.requestId) return;
+    // Skip automatic initial centering if the user has already started panning.
+    if (!centerTarget.animate && userInteractedRef.current) return;
+
+    lastAppliedTargetIdRef.current = centerTarget.requestId;
+    const map = mapRef.current;
+    if (centerTarget.animate) {
+      map.flyTo({ center: [centerTarget.lon, centerTarget.lat], zoom: DEFAULT_ZOOM });
+    } else {
+      map.jumpTo({ center: [centerTarget.lon, centerTarget.lat], zoom: DEFAULT_ZOOM });
+    }
+    const b = map.getBounds();
+    onViewportRef.current(
+      clampBboxToMaxSpan(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()),
+    );
+  }, [centerTarget, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !maplibreRef.current) return;
+    if (!userLocation) {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      return;
+    }
+
+    if (!userMarkerRef.current) {
+      const dot = document.createElement('div');
+      dot.className = 'h-4 w-4 rounded-full border-2 border-white bg-blue-600 shadow-md';
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', 'Lokasi perangkat Anda saat ini');
+      userMarkerRef.current = new maplibreRef.current.Marker({ element: dot })
+        .setLngLat([userLocation.lon, userLocation.lat])
+        .addTo(mapRef.current);
+    } else {
+      userMarkerRef.current.setLngLat([userLocation.lon, userLocation.lat]);
+    }
+
+    const title =
+      userLocation.accuracyMeters !== null
+        ? `Lokasi Anda saat ini (±${userLocation.accuracyMeters} m)`
+        : 'Lokasi Anda saat ini';
+    userMarkerRef.current.getElement().setAttribute('title', title);
+  }, [mapReady, userLocation]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;

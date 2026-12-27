@@ -191,10 +191,23 @@
       ],
       "title": "Household occupancy & family",
       "acceptance": "multiple families, move transactional/no overlap, max one head, no mandatory IDs",
-      "status": "in_progress",
+      "status": "done",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-07-households (base main e1688db, incl. map UX commits 8b2c2e6, 22f9347, a5d01e9); no tracked .env or secrets",
+        "Migration Households1735261200007 (btree_gist, excl_house_holdings_no_overlap, uq_house_holdings_active_household, uq_family_members_single_active_head) applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 14/14, web 9/9) passed",
+        "pnpm test:integration passed (7 files, 9/9)",
+        "pnpm test:e2e passed (7 files, 24/24: multiple households, atomic move preserving history, VACANT & archive blocked with active occupancy, single active head, nullable names, soft-archive member, tenant isolation 404, prior suites)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web 6 routes)"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-08."
+      }
     },
     {
       "id": "PW-08",
@@ -203,7 +216,7 @@
       ],
       "title": "Private notes and personal recognition",
       "acceptance": "actor-only data incl owner, home uniqueness, vacant conflict, scoped counts and 0% empty",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

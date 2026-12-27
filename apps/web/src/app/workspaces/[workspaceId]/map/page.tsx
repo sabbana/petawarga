@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BuildingDetailSheet from '@/components/building-detail-sheet';
-import type { DrawToolMode } from '@/components/neighborhood-map';
+import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
 import {
   ApiClientError,
   createManualBuilding,
@@ -24,6 +24,11 @@ import {
   retryDiscoveryJob,
   startDiscoveryJob,
 } from '@/lib/api-client';
+import {
+  computeBboxAround,
+  type DeviceLocation,
+  requestDeviceLocation,
+} from '@/lib/device-location';
 import { type BasemapKind, getBasemapProviders } from '@/lib/map-providers';
 
 const NeighborhoodMap = dynamic(() => import('@/components/neighborhood-map'), {
@@ -54,9 +59,14 @@ export default function MapPage() {
   const workspaceId = params.workspaceId;
 
   const providers = useMemo(
-    () => getBasemapProviders(process.env.NEXT_PUBLIC_ESRI_API_KEY),
+    () =>
+      getBasemapProviders(process.env.NEXT_PUBLIC_ESRI_API_KEY, {
+        streetStyleUrl: process.env.NEXT_PUBLIC_MAP_STREET_STYLE_URL,
+        streetAttribution: process.env.NEXT_PUBLIC_MAP_STREET_ATTRIBUTION,
+      }),
     [],
   );
+  const satelliteEnabled = providers.some((p) => p.kind === 'satellite' && p.enabled);
   const [basemapKind, setBasemapKind] = useState<BasemapKind>('street');
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
   const [webGlMissing, setWebGlMissing] = useState(false);
@@ -79,7 +89,64 @@ export default function MapPage() {
   const [jobs, setJobs] = useState<DiscoveryJobDto[]>([]);
   const [discovering, setDiscovering] = useState(false);
 
+  const [userLocation, setUserLocation] = useState<DeviceLocation | null>(null);
+  const [centerTarget, setCenterTarget] = useState<MapCenterTarget | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
+
   const abortRef = useRef<AbortController | null>(null);
+  const locationRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const locateDevice = useCallback(
+    async (options: { animate: boolean; fillManualInputs?: boolean }): Promise<void> => {
+      setLocating(true);
+      const result = await requestDeviceLocation({
+        enableHighAccuracy: true,
+        timeout: 10_000,
+        maximumAge: options.animate ? 0 : 60_000,
+      });
+      if (!mountedRef.current) return;
+      setLocating(false);
+
+      if (!result.ok) {
+        setLocationNotice(result.message);
+        return;
+      }
+
+      const { location } = result;
+      setUserLocation(location);
+      locationRequestIdRef.current += 1;
+      setCenterTarget({
+        lon: location.lon,
+        lat: location.lat,
+        requestId: locationRequestIdRef.current,
+        animate: options.animate,
+      });
+      setBbox(computeBboxAround(location.lon, location.lat));
+      if (options.fillManualInputs) {
+        setManualLon(location.lon.toFixed(6));
+        setManualLat(location.lat.toFixed(6));
+      }
+      const accuracyLabel =
+        location.accuracyMeters !== null ? ` (±${location.accuracyMeters} m)` : '';
+      setLocationNotice(
+        `Peta dipusatkan ke lokasi perangkat saat ini${accuracyLabel}. Tidak disimpan ke server.`,
+      );
+    },
+    [],
+  );
+
+  useEffect(() => {
+    void locateDevice({ animate: false, fillManualInputs: false });
+  }, [locateDevice]);
 
   const activeBasemap =
     providers.find((p) => p.kind === basemapKind && p.enabled) ?? providers[0]!;
@@ -316,6 +383,22 @@ export default function MapPage() {
         ))}
       </div>
 
+      {!satelliteEnabled && (
+        <p className="mt-2 text-xs text-slate-600">
+          Layer Satelit nonaktif (isi <code>NEXT_PUBLIC_ESRI_API_KEY</code> di <code>.env</code>).
+          Cek umur citra satelit area Anda di{' '}
+          <a
+            href="https://livingatlas.arcgis.com/wayback/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-green-700 underline"
+          >
+            Esri World Imagery Wayback
+          </a>
+          .
+        </p>
+      )}
+
       {viewMode === 'map' && !webGlMissing && (
         <div className="mt-3 flex flex-wrap gap-2" aria-label="Alat gambar peta">
           {(
@@ -338,6 +421,16 @@ export default function MapPage() {
               {tool.label}
             </button>
           ))}
+          <button
+            type="button"
+            disabled={locating}
+            onClick={() => {
+              void locateDevice({ animate: true, fillManualInputs: false });
+            }}
+            className="min-h-[44px] rounded-lg border border-blue-700 bg-blue-50 px-4 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+          >
+            {locating ? 'Mencari Lokasi...' : 'Lokasi Saya'}
+          </button>
           <button
             type="button"
             disabled={!selectedArea?.boundary || discovering}
@@ -377,6 +470,15 @@ export default function MapPage() {
               Ulangi
             </button>
           )}
+        </div>
+      )}
+
+      {locationNotice && (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900"
+        >
+          {locationNotice}
         </div>
       )}
 
@@ -423,6 +525,8 @@ export default function MapPage() {
             buildings={buildings}
             drawMode={drawMode}
             selectedBuildingId={selectedBuildingId}
+            centerTarget={centerTarget}
+            userLocation={userLocation}
             onViewportChange={setBbox}
             onSelectBuilding={setSelectedBuildingId}
             onGeometryCreated={(geom, method) => {
@@ -465,10 +569,20 @@ export default function MapPage() {
                   className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 font-mono text-sm"
                 />
               </div>
-              <div className="flex items-end">
+              <div className="flex items-end gap-2">
+                <button
+                  type="button"
+                  disabled={locating}
+                  onClick={() => {
+                    void locateDevice({ animate: false, fillManualInputs: true });
+                  }}
+                  className="min-h-[44px] rounded-lg border border-blue-700 bg-blue-50 px-3 text-xs font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+                >
+                  {locating ? 'Mencari...' : 'Lokasi Saya'}
+                </button>
                 <button
                   type="submit"
-                  className="min-h-[44px] w-full rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800"
+                  className="min-h-[44px] flex-1 rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800"
                 >
                   Simpan Penanda
                 </button>
