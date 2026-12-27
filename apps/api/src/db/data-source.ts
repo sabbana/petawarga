@@ -4,6 +4,7 @@ import { validateEnv } from '../common/config/env';
 import { EnablePostgis1735261200001 } from './migrations/0001-enable-postgis';
 import { AuthWorkspace1735261200002 } from './migrations/0002-auth-workspace';
 import { Areas1735261200003 } from './migrations/0003-areas';
+import { Buildings1735261200004 } from './migrations/0004-buildings';
 
 const config = validateEnv(process.env);
 
@@ -12,7 +13,12 @@ const AppDataSource = new DataSource({
   url: config.databaseUrl,
   synchronize: false,
   logging: false,
-  migrations: [EnablePostgis1735261200001, AuthWorkspace1735261200002, Areas1735261200003],
+  migrations: [
+    EnablePostgis1735261200001,
+    AuthWorkspace1735261200002,
+    Areas1735261200003,
+    Buildings1735261200004,
+  ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,
   extra: {

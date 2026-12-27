@@ -156,12 +156,20 @@ export default function WorkspacesPage() {
                   {ws.visibility} · {ws.role} · v{ws.version}
                 </p>
               </div>
-              <Link
-                href={`/workspaces/${ws.id}/areas`}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
-              >
-                Kelola Area
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/workspaces/${ws.id}/map`}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800"
+                >
+                  Buka Peta
+                </Link>
+                <Link
+                  href={`/workspaces/${ws.id}/areas`}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                >
+                  Kelola Area
+                </Link>
+              </div>
             </article>
           ))
         )}

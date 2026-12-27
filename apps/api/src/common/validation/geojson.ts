@@ -1,9 +1,14 @@
 import {
   AREA_MAX_VERTICES,
+  BUILDING_MAX_VERTICES,
   type AreaBoundary,
+  type BuildingGeometry,
   type GeoJsonMultiPolygon,
+  type GeoJsonPoint,
   type GeoJsonPolygon,
   type GeoJsonPosition,
+  type MappingMethod,
+  VIEWPORT_MAX_SPAN_DEG,
 } from '@petawarga/contracts';
 
 export interface GeometryValidationResult {
@@ -131,4 +136,76 @@ export function stripAltitudeTo2D(boundary: AreaBoundary): AreaBoundary {
     type: 'MultiPolygon',
     coordinates: boundary.coordinates.map((poly) => poly.map((ring) => ring.map(stripPos))),
   };
+}
+
+export function stripBuildingGeometryTo2D(geometry: BuildingGeometry): BuildingGeometry {
+  if (geometry.type === 'Point') {
+    return {
+      type: 'Point',
+      coordinates: [geometry.coordinates[0], geometry.coordinates[1]],
+    };
+  }
+  return stripAltitudeTo2D(geometry);
+}
+
+export function validatePointGeoJson(input: unknown): GeometryValidationResult {
+  if (typeof input !== 'object' || input === null) {
+    return { valid: false, error: 'Geometry must be a GeoJSON Point object' };
+  }
+  const candidate = input as Partial<GeoJsonPoint>;
+  if (candidate.type !== 'Point' || !isValidPosition(candidate.coordinates)) {
+    return {
+      valid: false,
+      error: 'Point geometry must have finite WGS84 [longitude, latitude] coordinates',
+    };
+  }
+  return { valid: true, vertexCount: 1 };
+}
+
+export function validateBuildingGeometryForMethod(
+  mappingMethod: MappingMethod,
+  geometry: unknown,
+): GeometryValidationResult {
+  if (mappingMethod === 'MANUAL_MARKER') {
+    return validatePointGeoJson(geometry);
+  }
+  return validateAreaBoundaryGeoJson(geometry, BUILDING_MAX_VERTICES);
+}
+
+export interface ParsedBbox {
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
+}
+
+export function parseAndValidateBbox(
+  raw: string | undefined,
+  maxSpanDeg = VIEWPORT_MAX_SPAN_DEG,
+): { ok: true; bbox: ParsedBbox } | { ok: false; error: string } {
+  if (!raw || raw.trim() === '') {
+    return { ok: false, error: 'bbox query parameter is required (minLon,minLat,maxLon,maxLat)' };
+  }
+  const parts = raw.split(',').map((item) => item.trim());
+  if (parts.length !== 4) {
+    return { ok: false, error: 'bbox must contain 4 comma-separated numbers' };
+  }
+  const nums = parts.map((p) => Number(p));
+  if (nums.some((n) => !Number.isFinite(n))) {
+    return { ok: false, error: 'bbox coordinates must be finite numbers' };
+  }
+  const [minLon, minLat, maxLon, maxLat] = nums as [number, number, number, number];
+  if (minLon < -180 || maxLon > 180 || minLat < -90 || maxLat > 90) {
+    return { ok: false, error: 'bbox coordinates out of WGS84 bounds' };
+  }
+  if (minLon >= maxLon || minLat >= maxLat) {
+    return { ok: false, error: 'bbox min values must be strictly less than max values' };
+  }
+  if (maxLon - minLon > maxSpanDeg || maxLat - minLat > maxSpanDeg) {
+    return {
+      ok: false,
+      error: `bbox span exceeds maximum allowed ${maxSpanDeg}° per axis`,
+    };
+  }
+  return { ok: true, bbox: { minLon, minLat, maxLon, maxLat } };
 }

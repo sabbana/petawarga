@@ -6,7 +6,9 @@ import { TraceIdMiddleware } from './common/logging/trace-id.middleware';
 import { EnablePostgis1735261200001 } from './db/migrations/0001-enable-postgis';
 import { AuthWorkspace1735261200002 } from './db/migrations/0002-auth-workspace';
 import { Areas1735261200003 } from './db/migrations/0003-areas';
+import { Buildings1735261200004 } from './db/migrations/0004-buildings';
 import { AreasModule } from './modules/areas/areas.module';
+import { BuildingsModule } from './modules/buildings/buildings.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SessionEntity } from './modules/auth/entities/session.entity';
 import { UserEntity } from './modules/auth/entities/user.entity';
@@ -25,7 +27,12 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
         url: config.databaseUrl,
         synchronize: false,
         entities: [UserEntity, SessionEntity, WorkspaceEntity, WorkspaceMemberEntity],
-        migrations: [EnablePostgis1735261200001, AuthWorkspace1735261200002, Areas1735261200003],
+        migrations: [
+          EnablePostgis1735261200001,
+          AuthWorkspace1735261200002,
+          Areas1735261200003,
+          Buildings1735261200004,
+        ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
         extra: {
@@ -37,6 +44,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     AuthModule,
     WorkspaceModule,
     AreasModule,
+    BuildingsModule,
   ],
 })
 export class AppModule implements NestModule {

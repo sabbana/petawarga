@@ -1,0 +1,408 @@
+'use client';
+
+import type {
+  AreaDto,
+  BuildingClassification,
+  BuildingGeometry,
+  BuildingViewportItemDto,
+} from '@petawarga/contracts';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DrawToolMode } from '@/components/neighborhood-map';
+import {
+  ApiClientError,
+  createManualBuilding,
+  listAreas,
+  listBuildingsViewport,
+} from '@/lib/api-client';
+import { type BasemapKind, getBasemapProviders } from '@/lib/map-providers';
+
+const NeighborhoodMap = dynamic(() => import('@/components/neighborhood-map'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[60vh] min-h-[360px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600">
+      Memuat peta...
+    </div>
+  ),
+});
+
+const CLASSIFICATIONS: Array<{ value: BuildingClassification; label: string }> = [
+  { value: 'UNKNOWN', label: 'Belum Diketahui' },
+  { value: 'RESIDENTIAL', label: 'Rumah Tinggal' },
+  { value: 'COMMERCIAL', label: 'Komersial / Toko' },
+  { value: 'RELIGIOUS', label: 'Tempat Ibadah' },
+  { value: 'PUBLIC_FACILITY', label: 'Fasilitas Umum' },
+  { value: 'EDUCATION', label: 'Pendidikan' },
+  { value: 'STORAGE', label: 'Gudang' },
+  { value: 'OTHER', label: 'Lainnya' },
+];
+
+const DEFAULT_BBOX = '109.992000,-7.008000,110.008000,-6.992000';
+
+export default function MapPage() {
+  const params = useParams<{ workspaceId: string }>();
+  const router = useRouter();
+  const workspaceId = params.workspaceId;
+
+  const providers = useMemo(
+    () => getBasemapProviders(process.env.NEXT_PUBLIC_ESRI_API_KEY),
+    [],
+  );
+  const [basemapKind, setBasemapKind] = useState<BasemapKind>('street');
+  const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
+  const [webGlMissing, setWebGlMissing] = useState(false);
+
+  const [areas, setAreas] = useState<AreaDto[]>([]);
+  const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
+  const [truncated, setTruncated] = useState(false);
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null);
+  const [drawMode, setDrawMode] = useState<DrawToolMode>('select');
+  const [classification, setClassification] = useState<BuildingClassification>('RESIDENTIAL');
+  const [selectedAreaId, setSelectedAreaId] = useState('');
+  const [label, setLabel] = useState('');
+  const [bbox, setBbox] = useState(DEFAULT_BBOX);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [manualLon, setManualLon] = useState('110.000000');
+  const [manualLat, setManualLat] = useState('-7.000000');
+
+  const abortRef = useRef<AbortController | null>(null);
+
+  const activeBasemap =
+    providers.find((p) => p.kind === basemapKind && p.enabled) ?? providers[0]!;
+
+  useEffect(() => {
+    void listAreas(workspaceId)
+      .then(setAreas)
+      .catch(() => {
+        // Non-blocking for map viewport loading.
+      });
+  }, [workspaceId]);
+
+  const fetchViewport = useCallback(
+    async (targetBbox: string): Promise<void> => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      try {
+        const res = await listBuildingsViewport(workspaceId, targetBbox, {
+          areaId: selectedAreaId || undefined,
+          signal: controller.signal,
+        });
+        setBuildings(res.items);
+        setTruncated(res.truncated);
+        setError(null);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        if (err instanceof ApiClientError && err.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        setError(err instanceof ApiClientError ? err.message : 'Gagal memuat bangunan.');
+      }
+    },
+    [router, selectedAreaId, workspaceId],
+  );
+
+  useEffect(() => {
+    void fetchViewport(bbox);
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [bbox, fetchViewport]);
+
+  async function handleGeometryCreated(
+    geometry: BuildingGeometry,
+    method: 'MANUAL_POLYGON' | 'MANUAL_MARKER',
+  ): Promise<void> {
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await createManualBuilding(workspaceId, {
+        areaId: selectedAreaId || null,
+        classification,
+        mappingMethod: method,
+        geometry,
+        label: label.trim() || null,
+      });
+      setLabel('');
+      setDrawMode('select');
+      setSelectedBuildingId(created.id);
+      setNotice('Bangunan berhasil disimpan.');
+      await fetchViewport(bbox);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan bangunan.');
+    }
+  }
+
+  async function handleManualMarkerSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const lon = Number(manualLon);
+    const lat = Number(manualLat);
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
+      setError('Koordinat harus berupa angka valid.');
+      return;
+    }
+    await handleGeometryCreated({ type: 'Point', coordinates: [lon, lat] }, 'MANUAL_MARKER');
+  }
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link href="/workspaces" className="text-sm font-medium text-green-700 hover:underline">
+            ← Kembali ke Ruang Kerja
+          </Link>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+            Peta Lingkungan
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tampilan peta atau daftar">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'map' && !webGlMissing}
+            disabled={webGlMissing}
+            onClick={() => setViewMode('map')}
+            className={`min-h-[44px] rounded-lg px-4 text-sm font-medium ${
+              viewMode === 'map' && !webGlMissing
+                ? 'bg-green-700 text-white'
+                : 'border border-slate-300 bg-white text-slate-700'
+            }`}
+          >
+            Peta
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'list' || webGlMissing}
+            onClick={() => setViewMode('list')}
+            className={`min-h-[44px] rounded-lg px-4 text-sm font-medium ${
+              viewMode === 'list' || webGlMissing
+                ? 'bg-green-700 text-white'
+                : 'border border-slate-300 bg-white text-slate-700'
+            }`}
+          >
+            Daftar
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
+        <select
+          aria-label="Filter area"
+          value={selectedAreaId}
+          onChange={(e) => setSelectedAreaId(e.target.value)}
+          className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+        >
+          <option value="">Semua area</option>
+          {areas.map((area) => (
+            <option key={area.id} value={area.id}>
+              {area.name} ({area.kind})
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Klasifikasi bangunan baru"
+          value={classification}
+          onChange={(e) => setClassification(e.target.value as BuildingClassification)}
+          className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+        >
+          {CLASSIFICATIONS.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="text"
+          aria-label="Label bangunan opsional"
+          placeholder="Label opsional"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          className="min-h-[44px] flex-1 min-w-[140px] rounded-lg border border-slate-300 px-3 text-sm text-slate-900"
+        />
+
+        {providers.map((p) => (
+          <button
+            key={p.kind}
+            type="button"
+            disabled={!p.enabled}
+            onClick={() => setBasemapKind(p.kind)}
+            title={!p.enabled ? 'API key satelit belum dikonfigurasi' : undefined}
+            className={`min-h-[44px] rounded-lg px-3 text-sm font-medium ${
+              activeBasemap.kind === p.kind
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 disabled:opacity-50'
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      {viewMode === 'map' && !webGlMissing && (
+        <div className="mt-3 flex flex-wrap gap-2" aria-label="Alat gambar peta">
+          {(
+            [
+              { id: 'select', label: 'Pilih' },
+              { id: 'polygon', label: 'Gambar Poligon' },
+              { id: 'point', label: 'Taruh Penanda' },
+            ] as Array<{ id: DrawToolMode; label: string }>
+          ).map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              onClick={() => setDrawMode(tool.id)}
+              className={`min-h-[44px] rounded-lg px-4 text-sm font-medium ${
+                drawMode === tool.id
+                  ? 'bg-green-700 text-white'
+                  : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              {tool.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {webGlMissing && (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          WebGL tidak tersedia di perangkat ini. Menggunakan tampilan daftar sebagai alternatif.
+        </div>
+      )}
+
+      {truncated && (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          Menampilkan 500 bangunan pertama di viewport ini. Perbesar peta untuk melihat seluruhnya.
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+        >
+          {notice}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+        >
+          {error}
+        </div>
+      )}
+
+      <div className="mt-4">
+        {viewMode === 'map' && !webGlMissing ? (
+          <NeighborhoodMap
+            basemap={activeBasemap}
+            buildings={buildings}
+            drawMode={drawMode}
+            selectedBuildingId={selectedBuildingId}
+            onViewportChange={setBbox}
+            onSelectBuilding={setSelectedBuildingId}
+            onGeometryCreated={(geom, method) => {
+              void handleGeometryCreated(geom, method);
+            }}
+            onWebGlUnavailable={() => {
+              setWebGlMissing(true);
+              setViewMode('list');
+            }}
+          />
+        ) : (
+          <section className="space-y-4" aria-label="Alternatif daftar bangunan">
+            <form
+              onSubmit={handleManualMarkerSubmit}
+              className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3"
+            >
+              <div>
+                <label htmlFor="manual-lon" className="block text-xs font-medium text-slate-700">
+                  Longitude
+                </label>
+                <input
+                  id="manual-lon"
+                  type="text"
+                  required
+                  value={manualLon}
+                  onChange={(e) => setManualLon(e.target.value)}
+                  className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 font-mono text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="manual-lat" className="block text-xs font-medium text-slate-700">
+                  Latitude
+                </label>
+                <input
+                  id="manual-lat"
+                  type="text"
+                  required
+                  value={manualLat}
+                  onChange={(e) => setManualLat(e.target.value)}
+                  className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 font-mono text-sm"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  className="min-h-[44px] w-full rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800"
+                >
+                  Simpan Penanda
+                </button>
+              </div>
+            </form>
+
+            {buildings.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
+                Belum ada bangunan di viewport ini.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {buildings.map((item) => (
+                  <button
+                    key={item.buildingId}
+                    type="button"
+                    onClick={() => setSelectedBuildingId(item.buildingId)}
+                    className={`flex w-full items-center justify-between rounded-xl border p-4 text-left ${
+                      selectedBuildingId === item.buildingId
+                        ? 'border-green-700 bg-green-50'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div>
+                      <p className="font-mono text-xs text-slate-500">{item.buildingId}</p>
+                      <p className="text-sm font-medium text-slate-900">
+                        {item.classification} · {item.state}
+                      </p>
+                    </div>
+                    <span className="text-xs text-slate-600">
+                      {item.mappingMethod} · v{item.version}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

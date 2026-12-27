@@ -1,11 +1,11 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00` (`done`), `PW-01` (`done`), `PW-02` (`done`). `PW-03` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Area Hierarchy & Boundaries (`PW-03`).
-- Current task: PW-03 (`in_review`).
-- Next gate: Review `feat/pw-03-areas`, merge to `main`, and approve `PW-04` (`docs/superpowers/plans/2026-12-27-pw04-map-buildings.md`).
-- Branch/commit: `feat/pw-03-areas` (base `main` commit `bc7ffe8`).
-- Tests: `PW-03` unit (13/13), integration (5/5), API E2E (14/14), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
-- Blockers: None for `PW-03`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
+Baseline 2026-12-27. `PW-00`–`PW-03` (`done`). `PW-04` implemented and verified (`in_review`).
+- Current phase: Phase 1 — Map UI, Viewport & Manual Geometry (`PW-04`).
+- Current task: PW-04 (`in_review`).
+- Next gate: Review `feat/pw-04-map-buildings`, merge to `main`, and approve `PW-05` (`docs/superpowers/plans/2026-12-27-pw05-discovery.md`).
+- Branch/commit: `feat/pw-04-map-buildings` (base `main` commit `9d66c61`).
+- Tests: `PW-04` unit (contracts 1/1, api 13/13, web 3/3), integration (6/6), API E2E (17/17), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
+- Blockers: None for `PW-04`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
 ## Update template (append for each task)
@@ -151,3 +151,37 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-03-areas` reviewed and merged to `main`.
 - Status: `done` (zero blocking defects).
 - Next task: `PW-04` (`in_progress`) on branch `feat/pw-04-map-buildings`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-04
+- Branch / commit: `feat/pw-04-map-buildings` (base `main` `9d66c61`).
+- Status: `in_review`
+- Scope / BR + P IDs: `P04`, `BR-02`, `BR-03`, `BR-07`, `BR-16`, `D02`, `D11`, `D19`, `D23`, `D24`, `D26`.
+- Files and migrations:
+  - `apps/web/package.json` (`maplibre-gl@6.23.1`, `terra-draw@1.42.1`, `terra-draw-maplibre-gl-adapter@1.5.0`), `pnpm-workspace.yaml` (pnpm auto-added `terra-draw@1.42.1` to `minimumReleaseAgeExclude`), `pnpm-lock.yaml`.
+  - `packages/contracts/src/index.ts` (building state/classification/method/overlap types, viewport & detail DTOs, caps `VIEWPORT_MAX_SPAN_DEG=0.02`, `VIEWPORT_MAX_BUILDINGS=500`, `BUILDING_MAX_VERTICES=500`).
+  - `apps/api/src/common/validation/geojson.ts` (`validatePointGeoJson`, `validateBuildingGeometryForMethod`, `parseAndValidateBbox`).
+  - `apps/api/src/db/migrations/0004-buildings.ts` (`buildings` table, `Geometry(Geometry, 4326)`, GiST index, composite `area_id` FK, `overlap_status` seam, method/geometry-type `CHECK`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/buildings/{buildings.dto.ts,buildings.service.ts,buildings.controller.ts,buildings.module.ts}` (`GET /buildings?bbox=...`, `POST /buildings`, `GET/PATCH /buildings/:id` with `If-Match` `409` and same-ID marker -> polygon upgrade).
+  - `apps/web/src/lib/{map-providers.ts,api-client.ts}`, `apps/web/src/components/neighborhood-map.tsx` (dynamic `ssr: false` MapLibre GL JS + Terra Draw, debounced viewport fetch + `AbortController`, visible attribution, WebGL fallback), `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`, `apps/web/src/app/workspaces/page.tsx`.
+  - Tests: `apps/api/test/{buildings-validation.spec.ts,buildings.integration.spec.ts,buildings.e2e-spec.ts}`, `apps/web/test/map-providers.spec.ts`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw05-discovery.md`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` applied `Buildings1735261200004`; repeat run -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 13/13, `web` 3/3) — **PASS**.
+  - `pnpm test:integration` (`6/6`: buildings method/geom check + cross-workspace area FK + GiST index, areas, auth/workspace, PostGIS) — **PASS**.
+  - `pnpm test:e2e` (`17/17`: marker/polygon mismatch 422, marker -> polygon same-ID upgrade, `If-Match` 409, bbox cap 422, `>500` `truncated: true`, foreign `areaId`/`buildingId` 404, areas, auth/workspace, health) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` including dynamic `/workspaces/[workspaceId]/map`) — **PASS**.
+- Manual QA / screenshots (synthetic): Next.js build verified with `ssr: false` dynamic import; interactive browser Playwright map drawing/mobile 360px QA not yet run.
+- Known limitations / unrun checks:
+  - Esri satellite toggle requires `NEXT_PUBLIC_ESRI_API_KEY`; gracefully disabled with street-only OpenFreeMap fallback when absent.
+  - Default map center uses synthetic non-residential `[110.0, -7.0]`; authorized RT 013 center/coverage still deferred.
+  - Remote GitHub Actions CI still unrun (no Git remote).
+- Decision changes / approver: Note pnpm v12 added `terra-draw@1.42.1` to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` (flag for reviewer awareness).
+- Review outcome / next task: `in_review` — STOP before `PW-05`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw05-discovery.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-04 Review Approval
+- Branch / commit: `feat/pw-04-map-buildings` reviewed and merged to `main`.
+- Status: `done` (zero blocking defects; `terra-draw@1.42.1` `minimumReleaseAgeExclude` noted).
+- Next task: `PW-05` (`in_progress`) on branch `feat/pw-05-discovery`.
