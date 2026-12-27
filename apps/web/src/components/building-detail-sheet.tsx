@@ -203,15 +203,16 @@ export default function BuildingDetailSheet({
         </button>
       </div>
 
-      {house && (
+      {building.houseId && (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-            <span className="text-xs font-medium text-slate-700">Status Hunian:</span>
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            <span className="text-xs font-medium text-foreground">Status Hunian:</span>
             <select
               aria-label="Status hunian rumah"
+              disabled={!house}
               value={occupancy}
               onChange={(e) => setOccupancy(e.target.value as OccupancyStatus)}
-              className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-xs"
+              className="min-h-[44px] rounded-[8px] border border-border bg-background px-2 text-xs text-foreground sm:min-h-[36px]"
             >
               <option value="UNKNOWN">Belum Diketahui</option>
               <option value="OCCUPIED">Dihuni</option>
@@ -219,20 +220,20 @@ export default function BuildingDetailSheet({
             </select>
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || !house}
               onClick={() => {
                 void handleSaveOccupancy();
               }}
-              className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800"
+              className="min-h-[44px] rounded-[8px] border border-border bg-surface px-3 text-xs font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]"
             >
               Simpan Status
             </button>
           </div>
-          <HouseholdsPanel workspaceId={workspaceId} houseId={house.id} />
-          <PhotosPanel workspaceId={workspaceId} houseId={house.id} />
+          <HouseholdsPanel workspaceId={workspaceId} houseId={building.houseId} />
+          <PhotosPanel workspaceId={workspaceId} houseId={building.houseId} />
           <RecognitionNotesPanel
             workspaceId={workspaceId}
-            houseId={house.id}
+            houseId={building.houseId}
             onRecognitionSaved={onRecognitionChanged}
           />
         </>

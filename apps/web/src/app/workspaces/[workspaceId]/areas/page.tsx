@@ -1,9 +1,9 @@
 'use client';
 
 import type { AreaBoundary, AreaDto, AreaKind } from '@petawarga/contracts';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import AppShell from '@/components/layout/app-shell';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
 import { formatAreaKind } from '@/lib/labels';
 
@@ -130,15 +130,13 @@ export default function AreasPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/workspaces" className="text-sm font-medium text-green-700 hover:underline">
-            ← Kembali ke Ruang Kerja
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Hierarki &amp; Batas Area
-          </h1>
+    <AppShell workspaceId={workspaceId}>
+      <main className="mx-auto max-w-3xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
+              Hierarki &amp; Batas Area
+            </h1>
           <p className="mt-1 text-sm text-slate-600">
             Kelompokkan rumah per Desa, Dusun, RW, atau RT. Batas peta bersifat opsional.
           </p>
@@ -303,5 +301,6 @@ export default function AreasPage() {
         )}
       </section>
     </main>
+    </AppShell>
   );
 }

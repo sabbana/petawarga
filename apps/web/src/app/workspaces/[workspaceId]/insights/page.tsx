@@ -4,6 +4,8 @@ import type { AreaDto, InsightsSummaryDto } from '@petawarga/contracts';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import AppShell from '@/components/layout/app-shell';
+import { AsyncState } from '@/components/ui/async-state';
 import { ApiClientError, getInsightsSummary, listAreas } from '@/lib/api-client';
 
 export default function InsightsPage() {
@@ -29,8 +31,7 @@ export default function InsightsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getInsightsSummary(workspaceId, selectedAreaId || undefined);
-      setSummary(data);
+      setSummary(await getInsightsSummary(workspaceId, selectedAreaId || undefined));
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
         router.replace('/login');
@@ -47,134 +48,115 @@ export default function InsightsPage() {
   }, [loadSummary]);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/workspaces" className="text-sm font-medium text-green-700 hover:underline">
-            ← Kembali ke Ruang Kerja
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Ringkasan Lingkungan
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
-            Kandidat dan rumah yang diarsipkan tidak dihitung dalam persentase perkenalan.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+    <AppShell workspaceId={workspaceId}>
+      <main className="mx-auto max-w-3xl space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
+              Ringkasan Lingkungan
+            </h1>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              Kandidat dan rumah yang diarsipkan tidak dihitung dalam persentase perkenalan.
+            </p>
+          </div>
           <Link
             href={`/workspaces/${workspaceId}/map`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800"
+            className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 sm:min-h-[36px]"
           >
-            Buka Peta
-          </Link>
-          <Link
-            href={`/workspaces/${workspaceId}/areas`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
-          >
-            Kelola Area
+            Buka peta
           </Link>
         </div>
-      </div>
 
-      <div className="mt-4">
-        <label htmlFor="insights-area-filter" className="block text-xs font-medium text-slate-700">
-          Filter Area
-        </label>
-        <select
-          id="insights-area-filter"
-          value={selectedAreaId}
-          onChange={(e) => setSelectedAreaId(e.target.value)}
-          className="mt-1 min-h-[44px] w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-        >
-          <option value="">Semua area</option>
-          {areas.map((area) => (
-            <option key={area.id} value={area.id}>
-              {area.name} ({area.kind})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
-
-      {loading && !summary ? (
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
-          Memuat ringkasan...
-        </div>
-      ) : summary ? (
-        <div className="mt-6 space-y-4">
-          <section
-            aria-label="Progres perkenalan pribadi"
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+        <div>
+          <label
+            htmlFor="insights-area-filter"
+            className="block text-[12px] font-medium text-muted-foreground"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Perkenalan Pribadi (Anda)</h2>
-              <span className="text-2xl font-bold text-green-700">{summary.knownPercent}%</span>
-            </div>
-            <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-green-700 transition-all"
-                style={{ width: `${Math.min(100, Math.max(0, summary.knownPercent))}%` }}
-                aria-hidden="true"
-              />
-            </div>
-            <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-lg bg-green-50 p-3">
-                <dt className="text-xs text-green-800">Sudah Kenal</dt>
-                <dd className="mt-1 text-lg font-semibold text-green-900">{summary.knownCount}</dd>
-              </div>
-              <div className="rounded-lg bg-amber-50 p-3">
-                <dt className="text-xs text-amber-800">Sebagian</dt>
-                <dd className="mt-1 text-lg font-semibold text-amber-900">
-                  {summary.partialCount}
-                </dd>
-              </div>
-              <div className="rounded-lg bg-slate-100 p-3">
-                <dt className="text-xs text-slate-700">Belum Kenal</dt>
-                <dd className="mt-1 text-lg font-semibold text-slate-900">
+            Filter area
+          </label>
+          <select
+            id="insights-area-filter"
+            value={selectedAreaId}
+            onChange={(e) => setSelectedAreaId(e.target.value)}
+            className="mt-1 min-h-[44px] w-full max-w-xs rounded-[8px] border border-border bg-surface px-3 text-[13px] text-foreground sm:min-h-[36px]"
+          >
+            <option value="">Semua area</option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {loading && !summary ? (
+          <AsyncState kind="loading" title="Memuat ringkasan..." />
+        ) : error ? (
+          <AsyncState kind="error" title="Gagal memuat ringkasan" description={error} />
+        ) : summary ? (
+          <>
+            {/* Three compact cards per SCREEN_SPEC S06 */}
+            <section
+              aria-label="Ringkasan perkenalan utama"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            >
+              <article className="rounded-[10px] border border-border bg-surface p-4">
+                <p className="text-[12px] text-muted-foreground">Rumah terdaftar</p>
+                <p className="mt-1 text-[24px] font-semibold tabular-nums text-foreground">
+                  {summary.registeredHouses}
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  {summary.totalActiveHouseholds} keluarga aktif
+                </p>
+              </article>
+              <article className="rounded-[10px] border border-border bg-surface p-4">
+                <p className="text-[12px] text-muted-foreground">Sudah dikenal</p>
+                <p className="mt-1 text-[24px] font-semibold tabular-nums text-accent">
+                  {summary.knownCount}
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  {summary.knownPercent}% dari rumah aktif
+                </p>
+              </article>
+              <article className="rounded-[10px] border border-border bg-surface p-4">
+                <p className="text-[12px] text-muted-foreground">Belum dikenal</p>
+                <p className="mt-1 text-[24px] font-semibold tabular-nums text-foreground">
                   {summary.unknownRecognitionCount}
-                </dd>
-              </div>
-            </dl>
-          </section>
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  {summary.partialCount} dikenal sebagian
+                </p>
+              </article>
+            </section>
 
-          <section
-            aria-label="Statistik rumah dan hunian"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-          >
-            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-600">Rumah Terdaftar</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">
-                {summary.registeredHouses}
+            <section
+              aria-label="Distribusi perkenalan pribadi"
+              className="rounded-[10px] border border-border bg-surface p-4 sm:p-5"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-[14px] font-semibold text-foreground">
+                  Progres perkenalan (hanya Anda)
+                </h2>
+                <span className="text-[20px] font-semibold tabular-nums text-accent">
+                  {summary.knownPercent}%
+                </span>
+              </div>
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-background">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, summary.knownPercent))}%` }}
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="mt-3 text-[12px] text-muted-foreground">
+                Hunian: {summary.occupiedHouses} dihuni · {summary.vacantHouses} kosong ·{' '}
+                {summary.unknownOccupancyHouses} belum diketahui · Kandidat terpisah:{' '}
+                {summary.candidateCount}
               </p>
-            </article>
-            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-600">Keluarga Aktif</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">
-                {summary.totalActiveHouseholds}
-              </p>
-            </article>
-            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-600">Dihuni / Kosong</p>
-              <p className="mt-1 text-lg font-semibold text-slate-900">
-                {summary.occupiedHouses} / {summary.vacantHouses}
-              </p>
-            </article>
-            <article className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
-              <p className="text-xs text-slate-600">Kandidat (terpisah)</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-700">{summary.candidateCount}</p>
-            </article>
-          </section>
-        </div>
-      ) : null}
-    </main>
+            </section>
+          </>
+        ) : null}
+      </main>
+    </AppShell>
   );
 }

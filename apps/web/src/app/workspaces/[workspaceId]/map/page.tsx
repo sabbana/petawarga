@@ -10,12 +10,23 @@ import type {
   RecognitionInsightsDto,
   SearchResultItemDto,
 } from '@petawarga/contracts';
+import {
+  Layers,
+  List,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  MousePointer2,
+  Pentagon,
+  Scan,
+  Search,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import BuildingDetailSheet from '@/components/building-detail-sheet';
+import AppShell from '@/components/layout/app-shell';
 import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
+import { StatusBadge } from '@/components/ui/badge';
 import {
   ApiClientError,
   createManualBuilding,
@@ -28,6 +39,7 @@ import {
   searchWorkspace,
   startDiscoveryJob,
 } from '@/lib/api-client';
+import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 import {
   computeBboxAround,
   type DeviceLocation,
@@ -40,26 +52,34 @@ import {
   formatMappingMethod,
   formatRecognition,
   formatSearchKind,
-  stateBadgeClass,
 } from '@/lib/labels';
 import { type BasemapKind, getBasemapProviders } from '@/lib/map-providers';
 
 const NeighborhoodMap = dynamic(() => import('@/components/neighborhood-map'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[60vh] min-h-[360px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600">
+    <div className="flex h-[58vh] min-h-[350px] items-center justify-center rounded-[10px] border border-border bg-surface text-[13px] text-muted-foreground min-[791px]:h-[calc(100vh-225px)]">
       Memuat peta...
     </div>
   ),
 });
 
+const BuildingDetailSheet = dynamic(() => import('@/components/building-detail-sheet'), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-[10px] border border-border bg-surface p-4 text-[13px] text-muted-foreground">
+      Memuat detail...
+    </div>
+  ),
+});
+
 const CLASSIFICATIONS: Array<{ value: BuildingClassification; label: string }> = [
-  { value: 'UNKNOWN', label: 'Belum Diketahui' },
-  { value: 'RESIDENTIAL', label: 'Rumah Tinggal' },
-  { value: 'COMMERCIAL', label: 'Komersial / Toko' },
-  { value: 'RELIGIOUS', label: 'Tempat Ibadah' },
-  { value: 'PUBLIC_FACILITY', label: 'Fasilitas Umum' },
-  { value: 'EDUCATION', label: 'Pendidikan' },
+  { value: 'UNKNOWN', label: 'Belum diketahui' },
+  { value: 'RESIDENTIAL', label: 'Rumah tinggal' },
+  { value: 'COMMERCIAL', label: 'Toko / usaha' },
+  { value: 'RELIGIOUS', label: 'Tempat ibadah' },
+  { value: 'PUBLIC_FACILITY', label: 'Fasilitas umum' },
+  { value: 'EDUCATION', label: 'Sekolah / pendidikan' },
   { value: 'STORAGE', label: 'Gudang' },
   { value: 'OTHER', label: 'Lainnya' },
 ];
@@ -68,8 +88,10 @@ const DEFAULT_BBOX = '109.992000,-7.008000,110.008000,-6.992000';
 
 export default function MapPage() {
   const params = useParams<{ workspaceId: string }>();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const workspaceId = params.workspaceId;
+  const initialBuildingId = searchParams.get('buildingId');
 
   const providers = useMemo(
     () =>
@@ -87,7 +109,7 @@ export default function MapPage() {
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [truncated, setTruncated] = useState(false);
-  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null);
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
   const [drawMode, setDrawMode] = useState<DrawToolMode>('select');
   const [classification, setClassification] = useState<BuildingClassification>('RESIDENTIAL');
@@ -154,45 +176,45 @@ export default function MapPage() {
       }
       const accuracyLabel =
         location.accuracyMeters !== null ? ` (±${location.accuracyMeters} m)` : '';
-      setLocationNotice(
-        `Peta dipusatkan ke lokasi perangkat saat ini${accuracyLabel}. Tidak disimpan ke server.`,
-      );
+      setLocationNotice(`Peta dipusatkan ke lokasi perangkat${accuracyLabel} (tidak disimpan).`);
     },
     [],
   );
 
   useEffect(() => {
-    void locateDevice({ animate: false, fillManualInputs: false });
-  }, [locateDevice]);
+    if (!initialBuildingId) {
+      void locateDevice({ animate: false, fillManualInputs: false });
+    }
+  }, [initialBuildingId, locateDevice]);
 
   const activeBasemap =
     providers.find((p) => p.kind === basemapKind && p.enabled) ?? providers[0]!;
 
+  // Parallel initial metadata fetch (no waterfall).
   useEffect(() => {
-    void listAreas(workspaceId)
-      .then(setAreas)
-      .catch(() => {
-        // Non-blocking for map viewport loading.
-      });
-    void listDiscoveryJobs(workspaceId)
-      .then(setJobs)
-      .catch(() => {
-        // Non-blocking.
-      });
-  }, [workspaceId]);
+    let active = true;
+    void Promise.allSettled([
+      listAreas(workspaceId),
+      listDiscoveryJobs(workspaceId),
+      getRecognitionInsights(workspaceId, selectedAreaId || undefined),
+    ]).then(([areasRes, jobsRes, insightsRes]) => {
+      if (!active) return;
+      if (areasRes.status === 'fulfilled') setAreas(areasRes.value);
+      if (jobsRes.status === 'fulfilled') setJobs(jobsRes.value);
+      if (insightsRes.status === 'fulfilled') setInsights(insightsRes.value);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedAreaId, workspaceId]);
 
   const loadInsights = useCallback(async (): Promise<void> => {
     try {
-      const data = await getRecognitionInsights(workspaceId, selectedAreaId || undefined);
-      setInsights(data);
+      setInsights(await getRecognitionInsights(workspaceId, selectedAreaId || undefined));
     } catch {
       // Non-blocking for map interaction.
     }
   }, [selectedAreaId, workspaceId]);
-
-  useEffect(() => {
-    void loadInsights();
-  }, [loadInsights]);
 
   const selectedArea = areas.find((a) => a.id === selectedAreaId);
   const latestJob = jobs[0];
@@ -212,9 +234,7 @@ export default function MapPage() {
         setTruncated(res.truncated);
         setError(null);
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
-          return;
-        }
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         if (err instanceof ApiClientError && err.status === 401) {
           router.replace('/login');
           return;
@@ -240,7 +260,14 @@ export default function MapPage() {
     let active = true;
     void getBuildingDetail(workspaceId, selectedBuildingId)
       .then((detail) => {
-        if (active) setSelectedDetail(detail);
+        if (!active) return;
+        setSelectedDetail(detail);
+        if (initialBuildingId && detail.id === initialBuildingId && detail.geometry.type === 'Point') {
+          const [lon, lat] = detail.geometry.coordinates;
+          locationRequestIdRef.current += 1;
+          setCenterTarget({ lon, lat, requestId: locationRequestIdRef.current, animate: false });
+          setBbox(computeBboxAround(lon, lat));
+        }
       })
       .catch(() => {
         if (active) setSelectedDetail(null);
@@ -248,7 +275,7 @@ export default function MapPage() {
     return () => {
       active = false;
     };
-  }, [selectedBuildingId, workspaceId]);
+  }, [initialBuildingId, selectedBuildingId, workspaceId]);
 
   async function handleSearchSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -262,9 +289,7 @@ export default function MapPage() {
     try {
       const res = await searchWorkspace(workspaceId, trimmed, selectedAreaId || undefined);
       setSearchResults(res.items);
-      if (res.items.length === 0) {
-        setNotice(`Tidak ada hasil untuk "${trimmed}".`);
-      }
+      if (res.items.length === 0) setNotice(`Tidak ada hasil untuk "${trimmed}".`);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Gagal mencari data.');
     } finally {
@@ -277,12 +302,7 @@ export default function MapPage() {
     if (item.center) {
       const [lon, lat] = item.center;
       locationRequestIdRef.current += 1;
-      setCenterTarget({
-        lon,
-        lat,
-        requestId: locationRequestIdRef.current,
-        animate: true,
-      });
+      setCenterTarget({ lon, lat, requestId: locationRequestIdRef.current, animate: true });
       setBbox(computeBboxAround(lon, lat));
     }
     setSearchResults([]);
@@ -296,12 +316,11 @@ export default function MapPage() {
     try {
       const job = await startDiscoveryJob(workspaceId, selectedAreaId);
       setJobs((prev) => [job, ...prev.filter((j) => j.jobId !== job.jobId)]);
-      setNotice(`Job discovery (${job.status}) dikirim.`);
-      const refreshed = await listDiscoveryJobs(workspaceId);
-      setJobs(refreshed);
+      setNotice(`Job pemindaian (${job.status}) dikirim.`);
+      setJobs(await listDiscoveryJobs(workspaceId));
       await fetchViewport(bbox);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal memulai discovery bangunan.');
+      setError(err instanceof ApiClientError ? err.message : 'Gagal memulai pemindaian bangunan.');
     } finally {
       setDiscovering(false);
     }
@@ -314,7 +333,7 @@ export default function MapPage() {
       setJobs(await listDiscoveryJobs(workspaceId));
       await fetchViewport(bbox);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengulang job discovery.');
+      setError(err instanceof ApiClientError ? err.message : 'Gagal mengulang job pemindaian.');
     }
   }
 
@@ -336,7 +355,7 @@ export default function MapPage() {
       setDrawMode('select');
       setSelectedBuildingId(created.id);
       setNotice('Bangunan berhasil disimpan.');
-      await fetchViewport(bbox);
+      await Promise.all([fetchViewport(bbox), loadInsights()]);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan bangunan.');
     }
@@ -354,492 +373,510 @@ export default function MapPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/workspaces" className="text-sm font-medium text-green-700 hover:underline">
-            ← Kembali ke Ruang Kerja
-          </Link>
-          <Link
-            href={`/workspaces/${workspaceId}/insights`}
-            className="ml-4 text-sm font-medium text-slate-700 hover:underline"
-          >
-            Ringkasan →
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+    <AppShell workspaceId={workspaceId} fullBleed>
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
+        <div className="min-w-0">
+          <h1 className="text-[20px] leading-[26px] font-semibold tracking-tight text-foreground min-[791px]:text-[22px]">
             Peta Lingkungan
           </h1>
-        </div>
-
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tampilan peta atau daftar">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'map' && !webGlMissing}
-            disabled={webGlMissing}
-            onClick={() => setViewMode('map')}
-            className={`min-h-[44px] rounded-lg px-4 text-sm font-medium ${
-              viewMode === 'map' && !webGlMissing
-                ? 'bg-green-700 text-white'
-                : 'border border-slate-300 bg-white text-slate-700'
-            }`}
-          >
-            Peta
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'list' || webGlMissing}
-            onClick={() => setViewMode('list')}
-            className={`min-h-[44px] rounded-lg px-4 text-sm font-medium ${
-              viewMode === 'list' || webGlMissing
-                ? 'bg-green-700 text-white'
-                : 'border border-slate-300 bg-white text-slate-700'
-            }`}
-          >
-            Daftar
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
-        <select
-          aria-label="Filter area"
-          value={selectedAreaId}
-          onChange={(e) => setSelectedAreaId(e.target.value)}
-          className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-        >
-          <option value="">Semua area</option>
-          {areas.map((area) => (
-            <option key={area.id} value={area.id}>
-              {area.name} ({formatAreaKind(area.kind)})
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Klasifikasi bangunan baru"
-          value={classification}
-          onChange={(e) => setClassification(e.target.value as BuildingClassification)}
-          className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-        >
-          {CLASSIFICATIONS.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="text"
-          aria-label="Label bangunan opsional"
-          placeholder="Label opsional"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          className="min-h-[44px] flex-1 min-w-[140px] rounded-lg border border-slate-300 px-3 text-sm text-slate-900"
-        />
-
-        {providers.map((p) => (
-          <button
-            key={p.kind}
-            type="button"
-            disabled={!p.enabled}
-            onClick={() => setBasemapKind(p.kind)}
-            title={!p.enabled ? 'API key satelit belum dikonfigurasi' : undefined}
-            className={`min-h-[44px] rounded-lg px-3 text-sm font-medium ${
-              activeBasemap.kind === p.kind
-                ? 'bg-slate-900 text-white'
-                : 'border border-slate-300 bg-white text-slate-700 disabled:opacity-50'
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      {!satelliteEnabled && (
-        <p className="mt-2 text-xs text-slate-600">
-          Layer Satelit nonaktif (isi <code>NEXT_PUBLIC_ESRI_API_KEY</code> di <code>.env</code>).
-          Cek umur citra satelit area Anda di{' '}
-          <a
-            href="https://livingatlas.arcgis.com/wayback/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-green-700 underline"
-          >
-            Esri World Imagery Wayback
-          </a>
-          .
-        </p>
-      )}
-
-      {viewMode === 'map' && !webGlMissing && (
-        <div className="mt-3 flex flex-wrap gap-2" aria-label="Alat gambar peta">
-          {(
-            [
-              { id: 'select', label: 'Pilih' },
-              { id: 'polygon', label: 'Gambar Poligon' },
-              { id: 'point', label: 'Taruh Penanda' },
-            ] as Array<{ id: DrawToolMode; label: string }>
-          ).map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              onClick={() => setDrawMode(tool.id)}
-              className={`min-h-[44px] rounded-lg px-4 text-sm font-medium ${
-                drawMode === tool.id
-                  ? 'bg-green-700 text-white'
-                  : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              {tool.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            disabled={locating}
-            onClick={() => {
-              void locateDevice({ animate: true, fillManualInputs: false });
-            }}
-            className="min-h-[44px] rounded-lg border border-blue-700 bg-blue-50 px-4 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
-          >
-            {locating ? 'Mencari Lokasi...' : 'Lokasi Saya'}
-          </button>
-          <button
-            type="button"
-            disabled={!selectedArea?.boundary || discovering}
-            onClick={() => {
-              void handleStartDiscovery();
-            }}
-            title={
-              !selectedArea?.boundary
-                ? 'Pilih area yang memiliki batas poligon terlebih dahulu'
-                : undefined
-            }
-            className="min-h-[44px] rounded-lg border border-green-700 bg-green-50 px-4 text-sm font-medium text-green-800 hover:bg-green-100 disabled:opacity-50"
-          >
-            {discovering ? 'Memindai...' : 'Temukan Bangunan'}
-          </button>
-        </div>
-      )}
-
-      {viewMode === 'map' && !webGlMissing && drawMode !== 'select' && (
-        <div
-          role="status"
-          className="mt-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900"
-        >
-          {drawMode === 'polygon'
-            ? 'Mode Gambar Poligon: ketuk titik-titik sudut bangunan pada peta, lalu ketuk titik pertama atau klik ganda untuk menyelesaikan.'
-            : 'Mode Taruh Penanda: ketuk satu titik di posisi rumah/bangunan pada peta.'}
-        </div>
-      )}
-
-      <form
-        onSubmit={(e) => {
-          void handleSearchSubmit(e);
-        }}
-        className="mt-3 flex flex-wrap gap-2"
-        role="search"
-        aria-label="Cari rumah, keluarga, atau catatan pribadi"
-      >
-        <input
-          type="search"
-          aria-label="Cari rumah, anggota, atau catatan pribadi"
-          placeholder="Cari rumah, nomor, keluarga, atau catatan Anda..."
-          value={searchQuery}
-          onChange={(e) => {
-            setSearchQuery(e.target.value);
-            if (!e.target.value.trim()) setSearchResults([]);
-          }}
-          className="min-h-[44px] flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-        />
-        <button
-          type="submit"
-          disabled={searching}
-          className="min-h-[44px] rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-50"
-        >
-          {searching ? 'Mencari...' : 'Cari'}
-        </button>
-      </form>
-
-      {searchResults.length > 0 && (
-        <ul
-          aria-label="Hasil pencarian"
-          className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white"
-        >
-          {searchResults.map((item) => (
-            <li key={`${item.kind}:${item.id}`}>
-              <button
-                type="button"
-                onClick={() => handleSelectSearchResult(item)}
-                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-slate-50"
-              >
-                <span>
-                  <strong className="text-slate-900">{item.title}</strong>
-                  {item.subtitle ? (
-                    <span className="ml-2 text-xs text-slate-500">{item.subtitle}</span>
-                  ) : null}
-                </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                  {formatSearchKind(item.kind)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {insights && (
-        <div
-          role="status"
-          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
-        >
-          <span>
-            Rumah aktif: <strong>{insights.totalHouses}</strong>
-          </span>
-          <span>
-            Kenal: <strong>{insights.knownCount}</strong> ({insights.knownPercent}%)
-          </span>
-          <span>
-            Sebagian: <strong>{insights.partialCount}</strong>
-          </span>
-          <span>
-            Belum kenal: <strong>{insights.unknownCount}</strong>
-          </span>
-        </div>
-      )}
-
-      {latestJob && (
-        <div
-          role="status"
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
-        >
-          <span>
-            Discovery terakhir: <strong>{latestJob.status}</strong> · {latestJob.processedCount}{' '}
-            kandidat ({latestJob.pagesProcessed} hal.)
-            {latestJob.errorCode ? ` · ${latestJob.errorCode}` : ''}
-          </span>
-          {latestJob.status === 'FAILED' && (
-            <button
-              type="button"
-              onClick={() => {
-                void handleRetryJob(latestJob.jobId);
-              }}
-              className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Ulangi
-            </button>
+          {insights && (
+            <p className="text-[12px] text-muted-foreground">
+              {insights.totalHouses} rumah terdaftar · {insights.knownCount} dikenal (
+              {insights.knownPercent}%) · {insights.unknownCount} belum dikenal
+            </p>
           )}
         </div>
-      )}
 
-      {locationNotice && (
-        <div
-          role="status"
-          className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900"
-        >
-          {locationNotice}
-        </div>
-      )}
-
-      {webGlMissing && (
-        <div
-          role="status"
-          className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-        >
-          WebGL tidak tersedia di perangkat ini. Menggunakan tampilan daftar sebagai alternatif.
-        </div>
-      )}
-
-      {truncated && (
-        <div
-          role="status"
-          className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-        >
-          Menampilkan 500 bangunan pertama di viewport ini. Perbesar peta untuk melihat seluruhnya.
-        </div>
-      )}
-
-      {notice && (
-        <div
-          role="status"
-          className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
-        >
-          {notice}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
-
-      <div className="mt-4">
-        {viewMode === 'map' && !webGlMissing ? (
-          <>
-            <NeighborhoodMap
-              basemap={activeBasemap}
-              buildings={buildings}
-              drawMode={drawMode}
-              selectedBuildingId={selectedBuildingId}
-              centerTarget={centerTarget}
-              userLocation={userLocation}
-              onViewportChange={setBbox}
-              onSelectBuilding={setSelectedBuildingId}
-              onGeometryCreated={(geom, method) => {
-                void handleGeometryCreated(geom, method);
-              }}
-              onWebGlUnavailable={() => {
-                setWebGlMissing(true);
-                setViewMode('list');
-              }}
-            />
-            <ul
-              aria-label="Keterangan warna peta"
-              className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex rounded-[8px] border border-border bg-background p-0.5"
+            role="tablist"
+            aria-label="Tampilan peta atau daftar"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'map' && !webGlMissing}
+              disabled={webGlMissing}
+              onClick={() => setViewMode('map')}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium min-[791px]:min-h-[32px] ${
+                viewMode === 'map' && !webGlMissing
+                  ? 'bg-surface text-foreground shadow-sm'
+                  : 'text-muted-foreground'
+              }`}
             >
-              <li className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-green-700" aria-hidden="true" />
-                Sudah Kenal
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-amber-500" aria-hidden="true" />
-                Kenal Sebagian
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-slate-500" aria-hidden="true" />
-                Belum Kenal
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span
-                  className="inline-block h-3 w-3 rounded-sm border border-dashed border-slate-500 bg-slate-200"
-                  aria-hidden="true"
-                />
-                Kandidat Otomatis
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-blue-600" aria-hidden="true" />
-                Rumah Saya
-              </li>
-            </ul>
-          </>
-        ) : (
-          <section className="space-y-4" aria-label="Alternatif daftar bangunan">
-            <form
-              onSubmit={handleManualMarkerSubmit}
-              className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3"
+              <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Peta
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'list' || webGlMissing}
+              onClick={() => setViewMode('list')}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium min-[791px]:min-h-[32px] ${
+                viewMode === 'list' || webGlMissing
+                  ? 'bg-surface text-foreground shadow-sm'
+                  : 'text-muted-foreground'
+              }`}
             >
-              <div>
-                <label htmlFor="manual-lon" className="block text-xs font-medium text-slate-700">
-                  Longitude
-                </label>
-                <input
-                  id="manual-lon"
-                  type="text"
-                  required
-                  value={manualLon}
-                  onChange={(e) => setManualLon(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 font-mono text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="manual-lat" className="block text-xs font-medium text-slate-700">
-                  Latitude
-                </label>
-                <input
-                  id="manual-lat"
-                  type="text"
-                  required
-                  value={manualLat}
-                  onChange={(e) => setManualLat(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 font-mono text-sm"
-                />
-              </div>
-              <div className="flex items-end gap-2">
+              <List className="h-3.5 w-3.5" aria-hidden="true" />
+              Daftar
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('map');
+              setDrawMode('point');
+            }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground hover:opacity-90 min-[791px]:min-h-[36px]"
+          >
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+            Tambah rumah
+          </button>
+        </div>
+      </div>
+
+      {/* Toolbar */}
+      <div className="space-y-2 border-b border-border bg-surface px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <form
+            onSubmit={(e) => {
+              void handleSearchSubmit(e);
+            }}
+            className="relative flex min-w-[200px] flex-1 gap-1.5"
+            role="search"
+            aria-label="Cari rumah, keluarga, atau catatan pribadi"
+          >
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Cari rumah, anggota, atau catatan pribadi"
+                placeholder="Cari rumah, warga, atau catatan..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (!e.target.value.trim()) setSearchResults([]);
+                }}
+                className="min-h-[44px] w-full rounded-[8px] border border-border bg-background pr-3 pl-8 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={searching}
+              className="min-h-[44px] rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px]"
+            >
+              {searching ? '...' : 'Cari'}
+            </button>
+          </form>
+
+          <select
+            aria-label="Filter area"
+            value={selectedAreaId}
+            onChange={(e) => setSelectedAreaId(e.target.value)}
+            className="min-h-[44px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+          >
+            <option value="">Semua area</option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name} ({formatAreaKind(area.kind)})
+              </option>
+            ))}
+          </select>
+
+          <div className="flex flex-wrap gap-1.5" aria-label="Lapisan peta">
+            {providers.map((p) => (
+              <button
+                key={p.kind}
+                type="button"
+                disabled={!p.enabled}
+                onClick={() => setBasemapKind(p.kind)}
+                title={!p.enabled ? 'API key satelit belum dikonfigurasi' : undefined}
+                className={`inline-flex min-h-[44px] items-center gap-1 rounded-[8px] border px-2.5 text-[13px] font-medium min-[791px]:min-h-[36px] ${
+                  activeBasemap.kind === p.kind
+                    ? 'border-accent bg-accent-surface text-accent'
+                    : 'border-border bg-background text-muted-foreground disabled:opacity-50'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {viewMode === 'map' && !webGlMissing && (
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Alat gambar peta">
+            {(
+              [
+                { id: 'select', label: 'Pilih', icon: MousePointer2 },
+                { id: 'polygon', label: 'Poligon', icon: Pentagon },
+                { id: 'point', label: 'Penanda', icon: MapPin },
+              ] as Array<{ id: DrawToolMode; label: string; icon: typeof MousePointer2 }>
+            ).map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => setDrawMode(tool.id)}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium min-[791px]:min-h-[36px] ${
+                    drawMode === tool.id
+                      ? 'border-accent bg-accent-surface text-accent font-semibold'
+                      : 'border-border bg-surface text-foreground hover:bg-background'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tool.label}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              disabled={locating}
+              onClick={() => {
+                void locateDevice({ animate: true, fillManualInputs: false });
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-background disabled:opacity-50 min-[791px]:min-h-[36px]"
+            >
+              <LocateFixed className="h-3.5 w-3.5 text-[#3976CA]" aria-hidden="true" />
+              {locating ? 'Mencari...' : 'Lokasi saya'}
+            </button>
+
+            <button
+              type="button"
+              disabled={!selectedArea?.boundary || discovering}
+              onClick={() => {
+                void handleStartDiscovery();
+              }}
+              title={
+                !selectedArea?.boundary
+                  ? 'Pilih area yang memiliki batas poligon terlebih dahulu'
+                  : undefined
+              }
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface disabled:opacity-50 min-[791px]:min-h-[36px]"
+            >
+              <Scan className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              {discovering ? 'Memindai...' : 'Temukan bangunan'}
+            </button>
+
+            {drawMode !== 'select' && (
+              <select
+                aria-label="Klasifikasi bangunan baru"
+                value={classification}
+                onChange={(e) => setClassification(e.target.value as BuildingClassification)}
+                className="min-h-[44px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+              >
+                {CLASSIFICATIONS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
+        {searchResults.length > 0 && (
+          <ul
+            aria-label="Hasil pencarian"
+            className="divide-y divide-border overflow-hidden rounded-[8px] border border-border bg-surface"
+          >
+            {searchResults.map((item) => (
+              <li key={`${item.kind}:${item.id}`}>
                 <button
                   type="button"
-                  disabled={locating}
-                  onClick={() => {
-                    void locateDevice({ animate: false, fillManualInputs: true });
-                  }}
-                  className="min-h-[44px] rounded-lg border border-blue-700 bg-blue-50 px-3 text-xs font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+                  onClick={() => handleSelectSearchResult(item)}
+                  className="flex min-h-[44px] w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-accent-surface/50"
                 >
-                  {locating ? 'Mencari...' : 'Lokasi Saya'}
+                  <span className="truncate">
+                    <strong className="text-foreground">{item.title}</strong>
+                    {item.subtitle ? (
+                      <span className="ml-2 text-[12px] text-muted-foreground">
+                        {item.subtitle}
+                      </span>
+                    ) : null}
+                  </span>
+                  <StatusBadge tone="unknown">{formatSearchKind(item.kind)}</StatusBadge>
                 </button>
-                <button
-                  type="submit"
-                  className="min-h-[44px] flex-1 rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800"
-                >
-                  Simpan Penanda
-                </button>
-              </div>
-            </form>
-
-            {buildings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
-                Belum ada bangunan di viewport ini.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {buildings.map((item) => (
-                  <button
-                    key={item.buildingId}
-                    type="button"
-                    onClick={() => setSelectedBuildingId(item.buildingId)}
-                    className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border p-4 text-left ${
-                      selectedBuildingId === item.buildingId
-                        ? 'border-green-700 bg-green-50'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
-                    }`}
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        {formatClassification(item.classification)}
-                        {item.isHome ? ' · Rumah Saya' : ''}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {formatMappingMethod(item.mappingMethod)}
-                        {item.recognition ? ` · ${formatRecognition(item.recognition)}` : ''}
-                        {item.overlapStatus === 'PARTIAL' ? ' · Sebagian di luar batas' : ''}
-                      </p>
-                    </div>
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${stateBadgeClass(item.state)}`}
-                    >
-                      {formatBuildingState(item.state)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
-      {selectedDetail && (
-        <BuildingDetailSheet
-          key={`${selectedDetail.id}:${selectedDetail.version}`}
-          workspaceId={workspaceId}
-          building={selectedDetail}
-          classifications={CLASSIFICATIONS}
-          onUpdated={(updated, message) => {
-            setNotice(message);
-            setSelectedDetail(updated);
-            if (!updated) setSelectedBuildingId(null);
-            void fetchViewport(bbox);
-            void loadInsights();
-          }}
-          onRecognitionChanged={() => {
-            void fetchViewport(bbox);
-            void loadInsights();
-          }}
-          onClose={() => setSelectedBuildingId(null)}
-        />
-      )}
-    </main>
+      {/* Inline status banners */}
+      <div className="space-y-2 px-4 pt-2 empty:hidden">
+        {viewMode === 'map' && !webGlMissing && drawMode !== 'select' && (
+          <p
+            role="status"
+            className="rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[12px] text-accent"
+          >
+            {drawMode === 'polygon'
+              ? 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
+              : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
+          </p>
+        )}
+        {!satelliteEnabled && (
+          <p className="text-[12px] text-muted-foreground">
+            Satelit nonaktif (isi <code>NEXT_PUBLIC_ESRI_API_KEY</code> di <code>.env</code>). Cek
+            umur citra di{' '}
+            <a
+              href="https://livingatlas.arcgis.com/wayback/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-accent underline"
+            >
+              Esri Wayback
+            </a>
+            .
+          </p>
+        )}
+        {latestJob && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-border bg-surface px-3 py-1.5 text-[12px] text-muted-foreground"
+          >
+            <span>
+              Pemindaian terakhir: <strong className="text-foreground">{latestJob.status}</strong> ·{' '}
+              {latestJob.processedCount} kandidat ({latestJob.pagesProcessed} hal.)
+              {latestJob.errorCode ? ` · ${latestJob.errorCode}` : ''}
+            </span>
+            {latestJob.status === 'FAILED' && (
+              <button
+                type="button"
+                onClick={() => {
+                  void handleRetryJob(latestJob.jobId);
+                }}
+                className="rounded-[6px] border border-border px-2 py-0.5 font-medium text-foreground hover:bg-background"
+              >
+                Ulangi
+              </button>
+            )}
+          </div>
+        )}
+        {locationNotice && (
+          <p
+            role="status"
+            className="rounded-[8px] border border-[#3976CA]/30 bg-[#3976CA]/10 px-3 py-1.5 text-[12px] text-foreground"
+          >
+            {locationNotice}
+          </p>
+        )}
+        {webGlMissing && (
+          <p
+            role="status"
+            className="rounded-[8px] border border-warning/30 bg-warning-surface px-3 py-2 text-[13px] text-foreground"
+          >
+            WebGL tidak tersedia. Menggunakan tampilan daftar.
+          </p>
+        )}
+        {truncated && (
+          <p
+            role="status"
+            className="rounded-[8px] border border-warning/30 bg-warning-surface px-3 py-2 text-[13px] text-foreground"
+          >
+            Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.
+          </p>
+        )}
+        {notice && (
+          <p
+            role="status"
+            className="rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[13px] text-accent"
+          >
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-[8px] border border-destructive/40 bg-surface px-3 py-2 text-[13px] text-destructive"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+
+      {/* Main dominant map + contextual detail panel */}
+      <div className="grid flex-1 gap-3 p-4 min-[791px]:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0">
+          {viewMode === 'map' && !webGlMissing ? (
+            <>
+              <NeighborhoodMap
+                basemap={activeBasemap}
+                buildings={buildings}
+                drawMode={drawMode}
+                selectedBuildingId={selectedBuildingId}
+                centerTarget={centerTarget}
+                userLocation={userLocation}
+                onViewportChange={setBbox}
+                onSelectBuilding={setSelectedBuildingId}
+                onGeometryCreated={(geom, method) => {
+                  void handleGeometryCreated(geom, method);
+                }}
+                onWebGlUnavailable={() => {
+                  setWebGlMissing(true);
+                  setViewMode('list');
+                }}
+              />
+              <ul
+                aria-label="Keterangan warna peta"
+                className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 rounded-[8px] border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground"
+              >
+                {[
+                  { color: MAP_STATUS_COLORS.known, label: 'Sudah dikenal' },
+                  { color: MAP_STATUS_COLORS.partial, label: 'Dikenal sebagian' },
+                  { color: MAP_STATUS_COLORS.unknown, label: 'Belum dikenal' },
+                  { color: MAP_STATUS_COLORS.candidate, label: 'Kandidat', dashed: true },
+                  { color: MAP_STATUS_COLORS.ownHomeOverlay, label: 'Rumah saya' },
+                ].map((item) => (
+                  <li key={item.label} className="flex items-center gap-1.5">
+                    <span
+                      className={`inline-block h-3 w-3 rounded-[3px] ${item.dashed ? 'border border-dashed border-muted-foreground' : ''}`}
+                      style={{ backgroundColor: item.color }}
+                      aria-hidden="true"
+                    />
+                    {item.label}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <section className="space-y-3" aria-label="Alternatif daftar bangunan">
+              <form
+                onSubmit={handleManualMarkerSubmit}
+                className="grid gap-3 rounded-[10px] border border-border bg-surface p-4 sm:grid-cols-3"
+              >
+                <div>
+                  <label
+                    htmlFor="manual-lon"
+                    className="block text-[12px] font-medium text-muted-foreground"
+                  >
+                    Longitude
+                  </label>
+                  <input
+                    id="manual-lon"
+                    type="text"
+                    required
+                    value={manualLon}
+                    onChange={(e) => setManualLon(e.target.value)}
+                    className="mt-1 min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 font-mono text-[14px] text-foreground"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="manual-lat"
+                    className="block text-[12px] font-medium text-muted-foreground"
+                  >
+                    Latitude
+                  </label>
+                  <input
+                    id="manual-lat"
+                    type="text"
+                    required
+                    value={manualLat}
+                    onChange={(e) => setManualLat(e.target.value)}
+                    className="mt-1 min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 font-mono text-[14px] text-foreground"
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  <button
+                    type="button"
+                    disabled={locating}
+                    onClick={() => {
+                      void locateDevice({ animate: false, fillManualInputs: true });
+                    }}
+                    className="min-h-[44px] rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface"
+                  >
+                    Lokasi
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[44px] flex-1 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </form>
+
+              {buildings.length === 0 ? (
+                <div className="rounded-[10px] border border-dashed border-border bg-surface p-6 text-center text-[13px] text-muted-foreground">
+                  Belum ada bangunan di viewport ini.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {buildings.map((item) => (
+                    <button
+                      key={item.buildingId}
+                      type="button"
+                      onClick={() => setSelectedBuildingId(item.buildingId)}
+                      className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-[10px] border p-3.5 text-left ${
+                        selectedBuildingId === item.buildingId
+                          ? 'border-accent bg-accent-surface/60'
+                          : 'border-border bg-surface hover:bg-background'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-[14px] font-semibold text-foreground">
+                          {formatClassification(item.classification)}
+                          {item.isHome ? ' · Rumah saya' : ''}
+                        </p>
+                        <p className="text-[12px] text-muted-foreground">
+                          {formatMappingMethod(item.mappingMethod)}
+                          {item.recognition ? ` · ${formatRecognition(item.recognition)}` : ''}
+                        </p>
+                      </div>
+                      <StatusBadge tone={item.state === 'REGISTERED' ? 'known' : 'candidate'}>
+                        {formatBuildingState(item.state)}
+                      </StatusBadge>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+
+        {/* Right contextual panel (stacked on mobile) */}
+        <aside aria-label="Panel detail bangunan" className="min-w-0">
+          {selectedDetail ? (
+            <BuildingDetailSheet
+              key={`${selectedDetail.id}:${selectedDetail.version}`}
+              workspaceId={workspaceId}
+              building={selectedDetail}
+              classifications={CLASSIFICATIONS}
+              onUpdated={(updated, message) => {
+                setNotice(message);
+                setSelectedDetail(updated);
+                if (!updated) setSelectedBuildingId(null);
+                void fetchViewport(bbox);
+                void loadInsights();
+              }}
+              onRecognitionChanged={() => {
+                void fetchViewport(bbox);
+                void loadInsights();
+              }}
+              onClose={() => setSelectedBuildingId(null)}
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-border bg-surface px-4 py-8 text-center">
+              <MapPin className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <p className="mt-2 text-[14px] font-semibold text-foreground">Pilih bangunan</p>
+              <p className="mt-1 text-[12px] text-muted-foreground">
+                Ketuk bangunan pada peta atau daftar untuk melihat detail, keluarga, foto, dan
+                catatan pribadi.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
+    </AppShell>
   );
 }

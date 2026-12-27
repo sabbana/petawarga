@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TerraDraw, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { DeviceLocation } from '@/lib/device-location';
+import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 import type { BasemapProviderConfig } from '@/lib/map-providers';
 
 export type DrawToolMode = 'select' | 'polygon' | 'point';
@@ -184,25 +185,25 @@ export default function NeighborhoodMap({
               'fill-color': [
                 'case',
                 ['get', 'selected'],
-                '#14532d',
+                MAP_STATUS_COLORS.selected,
                 ['get', 'isHome'],
-                '#2563eb',
+                MAP_STATUS_COLORS.ownHomeOverlay,
                 ['==', ['get', 'state'], 'CANDIDATE'],
-                '#94a3b8',
+                MAP_STATUS_COLORS.candidate,
                 ['==', ['get', 'recognition'], 'KNOWN'],
-                '#15803d',
+                MAP_STATUS_COLORS.known,
                 ['==', ['get', 'recognition'], 'PARTIAL'],
-                '#d97706',
-                '#64748b',
+                MAP_STATUS_COLORS.partial,
+                MAP_STATUS_COLORS.unknown,
               ],
               'fill-opacity': [
                 'case',
                 ['get', 'selected'],
                 0.42,
                 ['get', 'isHome'],
-                0.32,
+                0.34,
                 ['==', ['get', 'state'], 'CANDIDATE'],
-                0.12,
+                0.16,
                 0.28,
               ],
             },
@@ -218,16 +219,16 @@ export default function NeighborhoodMap({
               'line-color': [
                 'case',
                 ['get', 'selected'],
-                '#14532d',
+                MAP_STATUS_COLORS.selectedStroke,
                 ['get', 'isHome'],
-                '#1d4ed8',
+                MAP_STATUS_COLORS.ownHomeOverlay,
                 ['==', ['get', 'state'], 'CANDIDATE'],
-                '#475569',
+                MAP_STATUS_COLORS.candidate,
                 ['==', ['get', 'recognition'], 'KNOWN'],
-                '#166534',
+                MAP_STATUS_COLORS.known,
                 ['==', ['get', 'recognition'], 'PARTIAL'],
-                '#b45309',
-                '#334155',
+                MAP_STATUS_COLORS.partial,
+                MAP_STATUS_COLORS.unknown,
               ],
               'line-width': ['case', ['get', 'selected'], 3.5, ['get', 'isHome'], 2.5, 1.5],
               'line-dasharray': [2, 1],
@@ -245,17 +246,17 @@ export default function NeighborhoodMap({
               'circle-color': [
                 'case',
                 ['get', 'selected'],
-                '#14532d',
+                MAP_STATUS_COLORS.selected,
                 ['get', 'isHome'],
-                '#2563eb',
+                MAP_STATUS_COLORS.ownHomeOverlay,
                 ['==', ['get', 'recognition'], 'KNOWN'],
-                '#15803d',
+                MAP_STATUS_COLORS.known,
                 ['==', ['get', 'recognition'], 'PARTIAL'],
-                '#d97706',
-                '#475569',
+                MAP_STATUS_COLORS.partial,
+                MAP_STATUS_COLORS.unknown,
               ],
               'circle-stroke-width': 2,
-              'circle-stroke-color': '#ffffff',
+              'circle-stroke-color': MAP_STATUS_COLORS.halo,
             },
           });
         }
@@ -395,9 +396,9 @@ export default function NeighborhoodMap({
   }, [drawMode, mapReady]);
 
   return (
-    <div className="relative h-[60vh] min-h-[360px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+    <div className="relative h-[58vh] min-h-[350px] w-full overflow-hidden rounded-[10px] border border-border bg-background min-[791px]:h-[calc(100vh-225px)]">
       <div ref={containerRef} className="h-full w-full" aria-label="Peta interaktif lingkungan" />
-      <div className="pointer-events-none absolute right-2 bottom-2 max-w-[90%] rounded bg-white/90 px-2 py-1 text-[11px] text-slate-700 shadow-sm">
+      <div className="pointer-events-none absolute right-2 bottom-2 max-w-[90%] rounded-[6px] bg-surface/90 px-2 py-1 text-[11px] text-muted-foreground shadow-sm">
         {basemap.attribution}
       </div>
     </div>
