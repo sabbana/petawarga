@@ -1,0 +1,22 @@
+import 'dotenv/config';
+import { DataSource } from 'typeorm';
+import { validateEnv } from '../common/config/env';
+import { EnablePostgis1735261200001 } from './migrations/0001-enable-postgis';
+
+const config = validateEnv(process.env);
+
+const AppDataSource = new DataSource({
+  type: 'postgres',
+  url: config.databaseUrl,
+  synchronize: false,
+  logging: false,
+  migrations: [EnablePostgis1735261200001],
+  migrationsTableName: 'typeorm_migrations',
+  connectTimeoutMS: config.dbConnectTimeoutMs,
+  extra: {
+    // DDL migrations (e.g. cold CREATE EXTENSION postgis) can exceed the API's 5s statement timeout.
+    statement_timeout: Math.max(config.dbStatementTimeoutMs, 60000),
+  },
+});
+
+export default AppDataSource;

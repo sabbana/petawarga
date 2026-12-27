@@ -18,7 +18,7 @@ Status legend: AGREED = explicit conversation/Product Owner decision; PROPOSED =
 | D13 | No real resident data in fixtures; review permission/consent/retention before production | PROPOSED safety baseline (gate AGREED via D25) |
 | D14 | Household occupancy history separate, active occupancy uniqueness; sharing requires record approval | PROPOSED |
 | D15 | Node.js 26 Active LTS (`26.x`, local `v26.13.1`, EOL 2029-04-30); pinned baseline per `docs/ASSESSMENT.md` §3.2 (`typescript@6.0.3`, `next@16.5.3`, `react@19.3.1`, `@nestjs/*@12.7.6`, `typeorm@1.1.4`, `@nestjs/typeorm@12.0.4`, `pnpm@12.31.0`, `@types/node@26.6.12`, etc.) | AGREED (2026-12-27, Product Owner) |
-| D16 | Local dev DB: native macOS Homebrew `postgresql@17` (`17.12`) + `postgis` (`3.7.1`); CI/Linux uses `postgis/postgis:17-3.7` | AGREED (2026-12-27, Product Owner) |
+| D16 | Local dev DB: native macOS Homebrew `postgresql@18` (`18.7`) + `postgis` (`3.7.1`) — Homebrew's `postgis 3.7.1` bottle targets PG 18/19, not PG 17; CI/Linux uses `postgis/postgis:18-3.7` | AGREED (2026-12-27, Product Owner; PG 18 alignment discovered during PW-01 install) |
 | D17 | Backend API DTO validation uses `class-validator` + `class-transformer`; API module format is **CommonJS (CJS)**; test runner is **Vitest** (unit & integration, web + API) + **Playwright** (E2E UI) | AGREED (2026-12-27, Product Owner) |
 | D18 | Initialize local Git repo (`main` + feature branch per task) and add `.github/pull_request_template.md` | AGREED (2026-12-27, Product Owner) |
 | D19 | Map basemap providers: Dev uses **OpenFreeMap** (street) + optional **Esri World Imagery** (satellite if API key provided); prod gate (`PW-11`) evaluates self-hosted **Protomaps PMTiles** or **MapTiler Flex** | AGREED (2026-12-27, Product Owner) |
@@ -34,7 +34,7 @@ Status legend: AGREED = explicit conversation/Product Owner decision; PROPOSED =
 | Ref | Decision Summary | Approver | Date | Affected Tasks |
 |---|---|---|---|---|
 | OD-01 | Node.js 26 Active LTS + `ASSESSMENT.md` §3.2 pins (`@types/node@26.6.12`, `typescript@6.0.3`, etc.) | Product Owner | 2026-12-27 | PW-01, CI |
-| OD-02 | Native local DB & Homebrew `postgresql@17` + `postgis` (CI keeps `postgis/postgis:17-3.7`) | Product Owner | 2026-12-27 | PW-01, CI |
+| OD-02 | Native local DB & Homebrew `postgresql@18` + `postgis` (`3.7.1`); CI keeps `postgis/postgis:18-3.7` | Product Owner | 2026-12-27 | PW-01, CI |
 | OD-03 | `class-validator` (API DTOs), **CommonJS (CJS)** API module format, **Vitest** (unit/integration) + **Playwright** (E2E UI) | Product Owner | 2026-12-27 | PW-01, all |
 | OD-04 | `git init` locally, `main` + feature branch per task, add `.github/pull_request_template.md` | Product Owner | 2026-12-27 | PW-01 |
 | OD-05 | Dev: OpenFreeMap + optional Esri World Imagery; prod gate `PW-11`: Protomaps self-host / MapTiler Flex | Product Owner | 2026-12-27 | PW-04, PW-11 |
