@@ -59,9 +59,14 @@ export default function MapPage() {
   const workspaceId = params.workspaceId;
 
   const providers = useMemo(
-    () => getBasemapProviders(process.env.NEXT_PUBLIC_ESRI_API_KEY),
+    () =>
+      getBasemapProviders(process.env.NEXT_PUBLIC_ESRI_API_KEY, {
+        streetStyleUrl: process.env.NEXT_PUBLIC_MAP_STREET_STYLE_URL,
+        streetAttribution: process.env.NEXT_PUBLIC_MAP_STREET_ATTRIBUTION,
+      }),
     [],
   );
+  const satelliteEnabled = providers.some((p) => p.kind === 'satellite' && p.enabled);
   const [basemapKind, setBasemapKind] = useState<BasemapKind>('street');
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
   const [webGlMissing, setWebGlMissing] = useState(false);
@@ -377,6 +382,22 @@ export default function MapPage() {
           </button>
         ))}
       </div>
+
+      {!satelliteEnabled && (
+        <p className="mt-2 text-xs text-slate-600">
+          Layer Satelit nonaktif (isi <code>NEXT_PUBLIC_ESRI_API_KEY</code> di <code>.env</code>).
+          Cek umur citra satelit area Anda di{' '}
+          <a
+            href="https://livingatlas.arcgis.com/wayback/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-green-700 underline"
+          >
+            Esri World Imagery Wayback
+          </a>
+          .
+        </p>
+      )}
 
       {viewMode === 'map' && !webGlMissing && (
         <div className="mt-3 flex flex-wrap gap-2" aria-label="Alat gambar peta">
