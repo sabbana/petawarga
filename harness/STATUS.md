@@ -623,4 +623,9 @@ Review outcome / next task:
   - Static grep scan confirmed remaining Indonesian strings in `apps/web/src` are paired with `isEn`/`locale` branches (except default-locale `device-location.ts` messages, which `map/page.tsx` maps by `reason` when `en`, and `manifest.ts` static metadata).
   - Automated Playwright EN leak audit across **14 views** (`/`, Plan mode, `/login`, `/register`, `/privacy`, `/invitations/accept`, `/workspaces`, `/areas`, `/houses`, `/people`, `/insights`, `/settings` in `SHARED` mode, and `/map` with open `RESIDENTIAL` & `COMMERCIAL` detail drawers): **`Total EN leaks: 0`, `Max overflow: 0px`, `Console errors: 0`, `Page errors: 0`**; visually inspected 8 EN screenshots (`.../scratch/full-i18n-qa/`). Synthetic DB rows cleaned (`DELETE 1`, `DELETE 1`).
   - Minor visual note from `map-residential.png` / `map-commercial.png`: caught `nama@email.test` on `login.png` and fixed it in both `login` & `register` (`name@email.test` in EN). Also observed a transient `Invalid server response` toast (correctly localized in EN via `api-client.ts`) during the rapid `audit-en-i18n.mjs` run after `next build` touched `.next/` on the running dev server; no empty API response reproduced in the follow-up probe.
-- Known limitations: `manifest.ts` PWA install metadata and `layout.tsx` SSR initial `<title>`/`description` stay in default Indonesian (`id`); backend `PW-EMPTY-RESPONSE`/server messages only localize when the API envelope includes `response_message.en`.
+- Metadata install PWA di `manifest.ts` dan `<title>`/`description` SSR awal di `layout.tsx` tetap memakai default Bahasa Indonesia (`id`); pesan error API hanya menjadi `EN` bila envelope backend menyediakan `response_message.en`.
+
+### 2026-12-28 / Product Owner Approval / PW-13 Merged to `main`
+- Branch / commit: `feat/pw-13-sharing-policy` merged `--no-ff` into `main`.
+- Status: `done` (approved by Product Owner prior to starting `D34` non-residential public share feature on a separate branch).
+- Note: External Phase 1/2 gates (`D30`, `D32`, `D33`) remain OPEN for real resident/multi-user/production rollout.

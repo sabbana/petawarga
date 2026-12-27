@@ -341,7 +341,7 @@
       ],
       "title": "Field + per-record policy and audit",
       "acceptance": "default deny, consent grant/revoke, actor-only fields, search/count/media protected, policy versioning",
-      "status": "in_review",
+      "status": "done",
       "phase": 2,
       "evidence": [
         "Branch feat/pw-13-sharing-policy (base main 4e451af)",
@@ -358,10 +358,10 @@
         "Full-app ID/EN localization audit across all pages, forms, placeholders, cards, modals, toasts, and api-client error envelopes verified (web lint/typecheck/unit 23/23/build/Playwright smoke 1/1 + 14-view Playwright EN audit: 0 leaks, 0px overflow, 0 errors; 8 EN screenshots inspected)"
       ],
       "review": {
-        "status": "in_review",
-        "reviewer": null,
-        "date": "2026-12-27",
-        "notes": "Ready for Product Owner review before merge to main and PW-14 (Phase 2 release gate)."
+        "status": "approved",
+        "reviewer": "Product Owner",
+        "date": "2026-12-28",
+        "notes": "Approved via PO decision to merge feat/pw-13-sharing-policy to main before starting public non-residential share feature (D34)."
       }
     },
     {
