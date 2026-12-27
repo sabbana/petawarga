@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 import { formatAreaKind } from '@/lib/labels';
 
 const AREA_KINDS: Array<{ value: AreaKind; label: string }> = [
@@ -27,6 +28,7 @@ export default function AreasPage() {
   const workspaceId = params.workspaceId;
 
   const toast = useToast();
+  const { t } = useI18n();
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [gpsReading, setGpsReading] = useState<GpsReading | null>(null);
@@ -132,11 +134,9 @@ export default function AreasPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-              Hierarki &amp; Batas Area
+              {t('areasTitle')}
             </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Kelompokkan rumah per Desa, Dusun, RW, atau RT. Batas peta bersifat opsional.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('areasSubtitle')}</p>
         </div>
         <button
           type="button"

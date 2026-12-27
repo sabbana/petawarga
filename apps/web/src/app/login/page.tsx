@@ -7,9 +7,11 @@ import { type FormEvent, useState } from 'react';
 import PublicHeader from '@/components/marketing/public-header';
 import VillageSceneCard from '@/components/marketing/village-scene-card';
 import { ApiClientError, loginAccount } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -38,7 +40,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background px-0 py-0 sm:px-4 sm:py-6">
       <div className="mx-auto max-w-5xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
-        <PublicHeader rightHref="/" rightLabel="Beranda" />
+        <PublicHeader rightHref="/" rightLabel={t('homeBtn')} />
 
         <main className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
           {/* Left soft sage welcome + interactive village illustration */}
@@ -57,11 +59,9 @@ export default function LoginPage() {
           {/* Right login form */}
           <section className="px-1 py-2 sm:px-3">
             <h1 className="text-[24px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">
-              Masuk ke PetaWarga
+              {t('loginTitle')}
             </h1>
-            <p className="mt-1.5 text-[14px] text-muted-foreground">
-              Lanjutkan perjalanan mengenal tetanggamu.
-            </p>
+            <p className="mt-1.5 text-[14px] text-muted-foreground">{t('loginSubtitle')}</p>
 
             {error && (
               <div

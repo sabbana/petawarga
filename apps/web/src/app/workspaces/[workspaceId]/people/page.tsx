@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ApiClientError, listPeople } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 
 function getInitials(name: string | null): string {
   if (!name) return '?';
@@ -18,6 +19,7 @@ function getInitials(name: string | null): string {
 export default function PeoplePage() {
   const params = useParams<{ workspaceId: string }>();
   const router = useRouter();
+  const { t } = useI18n();
   const workspaceId = params.workspaceId;
 
   const [people, setPeople] = useState<PersonDirectoryItemDto[]>([]);
@@ -63,12 +65,9 @@ export default function PeoplePage() {
     <main className="mx-auto max-w-4xl">
         <div>
           <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-            Warga
+            {t('peopleTitle')}
           </h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Anggota keluarga aktif yang sudah Anda catat. Tidak memerlukan NIK, KK, atau nomor
-            telepon.
-          </p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{t('peopleSubtitle')}</p>
         </div>
 
         <div className="relative mt-4">

@@ -24,7 +24,9 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import AppearanceSettingsSection from '@/components/appearance-settings-section';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
+import { useI18n } from '@/lib/i18n';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
@@ -95,6 +97,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const toast = useToast();
   const workspaceCtx = useWorkspaceContext();
+  const { t } = useI18n();
   const workspaceId = params.workspaceId;
 
   const [workspace, setWorkspace] = useState<WorkspaceDto | null>(null);
@@ -323,20 +326,20 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4">
+      <main className="mx-auto max-w-2xl space-y-4">
         <div>
           <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-            Pengaturan
+            {t('settingsTitle')}
           </h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Ruang kerja, mode berbagi, anggota, dan riwayat keamanan.
-          </p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{t('settingsSubtitle')}</p>
         </div>
 
+        <AppearanceSettingsSection />
+
         {loading ? (
-          <AsyncState kind="loading" title="Memuat pengaturan..." />
+          <AsyncState kind="loading" title={t('settingsLoading')} />
         ) : error ? (
-          <AsyncState kind="error" title="Gagal memuat" description={error} />
+          <AsyncState kind="error" title={t('settingsLoadErrorTitle')} description={error} />
         ) : workspace ? (
           <>
             <section className="rounded-[10px] border border-border bg-surface p-4 sm:p-5">
@@ -344,7 +347,7 @@ export default function SettingsPage() {
                 <div>
                   <h2 className="text-[15px] font-semibold text-foreground">{workspace.name}</h2>
                   <p className="text-[12px] text-muted-foreground">
-                    Peran Anda: {formatRole(workspace.role)}
+                    {t('yourRolePrefix')} {formatRole(workspace.role)}
                   </p>
                 </div>
                 <StatusBadge tone="accent">
@@ -361,12 +364,9 @@ export default function SettingsPage() {
             <section className="rounded-[10px] border border-border bg-surface p-4 sm:p-5">
               <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                 <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
-                Visibilitas ruang kerja
+                {t('visibilityTitle')}
               </h2>
-              <p className="mt-1 text-[13px] text-muted-foreground">
-                Catatan pribadi, status perkenalan, dan lokasi rumah Anda selalu privat dan tidak
-                pernah dibagikan kepada siapa pun, termasuk pemilik ruang kerja.
-              </p>
+              <p className="mt-1 text-[13px] text-muted-foreground">{t('visibilityNote')}</p>
 
               <div className="mt-3 space-y-2">
                 <div

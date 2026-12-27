@@ -3,30 +3,20 @@
 import { ArrowRight, HeartHandshake, Map, MapPinned, ShieldCheck, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 import PublicHeader from './public-header';
 import VillageSceneCard, { type SceneMode } from './village-scene-card';
 
-const FEATURES = [
-  {
-    icon: MapPinned,
-    title: 'Petakan rumah',
-    body: 'Temukan bangunan dan tandai rumah di lingkungan RT-mu.',
-  },
-  {
-    icon: Users,
-    title: 'Kenali keluarga',
-    body: 'Ingat nama tetangga dan anggota keluarga secara bertahap.',
-  },
-  {
-    icon: HeartHandshake,
-    title: 'Tumbuhkan kerukunan',
-    body: 'Bangun hubungan yang lebih akrab, dengan privasi tetap terjaga.',
-  },
-];
-
 export default function LandingView() {
+  const { t } = useI18n();
   const [sceneMode, setSceneMode] = useState<SceneMode>('village');
   const sceneRef = useRef<HTMLDivElement | null>(null);
+
+  const features = [
+    { icon: MapPinned, title: t('featMapTitle'), body: t('featMapBody') },
+    { icon: Users, title: t('featFamilyTitle'), body: t('featFamilyBody') },
+    { icon: HeartHandshake, title: t('featCareTitle'), body: t('featCareBody') },
+  ];
 
   function handleExplorePlan(): void {
     setSceneMode('plan');
@@ -36,23 +26,22 @@ export default function LandingView() {
   return (
     <div className="min-h-screen bg-background px-0 py-0 sm:px-4 sm:py-6">
       <div className="mx-auto max-w-6xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
-        <PublicHeader rightHref="/login" rightLabel="Masuk" showArrow />
+        <PublicHeader rightHref="/login" rightLabel={t('loginBtn')} showArrow />
 
         <main>
           <section className="grid items-center gap-8 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
             <div>
               <p className="inline-flex items-center gap-2.5 text-[13px] font-medium text-muted-foreground">
                 <span className="inline-block h-[1.5px] w-7 bg-border" aria-hidden="true" />
-                Kenali lingkunganmu
+                {t('landingEyebrow')}
               </p>
               <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.03em] text-foreground sm:text-[46px]">
-                Kenal tetangga,
+                {t('landingTitleLine1')}
                 <br />
-                <span className="text-accent">dekatkan warga.</span>
+                <span className="text-accent">{t('landingTitleLine2')}</span>
               </h1>
               <p className="mt-5 max-w-md text-[15px] leading-[1.65] text-muted-foreground">
-                Mulai dari satu rumah. Petakan lingkungan, kenali keluarga tetangga, dan bangun
-                kedekatan di tempat tinggalmu.
+                {t('landingBody')}
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
@@ -60,7 +49,7 @@ export default function LandingView() {
                   href="/register"
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-6 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
                 >
-                  <span>Mulai memetakan</span>
+                  <span>{t('landingCtaPrimary')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <button
@@ -69,16 +58,16 @@ export default function LandingView() {
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] border border-border bg-surface px-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
                 >
                   <Map className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>Jelajahi denah</span>
+                  <span>{t('landingCtaSecondary')}</span>
                 </button>
               </div>
 
               <p className="mt-6 flex items-center gap-2 text-[13px] text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 <span>
-                  Peta pribadi, data hanya untukmu.{' '}
+                  {t('landingPrivacyPrefix')}{' '}
                   <Link href="/privacy" className="font-medium text-accent hover:underline">
-                    Privasi
+                    {t('landingPrivacyLink')}
                   </Link>
                 </span>
               </p>
@@ -91,10 +80,10 @@ export default function LandingView() {
 
           <section
             id="cara-kerja"
-            aria-label="Cara kerja PetaWarga"
+            aria-label={t('howItWorks')}
             className="grid gap-6 border-t border-border bg-surface px-5 py-7 sm:grid-cols-3 sm:px-8"
           >
-            {FEATURES.map((feature) => {
+            {features.map((feature) => {
               const Icon = feature.icon;
               return (
                 <div key={feature.title} className="flex items-start gap-3.5">

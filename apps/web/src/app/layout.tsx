@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { PreferencesProvider } from '@/components/preferences-provider';
 import PwaShell from '@/components/pwa-shell';
 import { ToastProvider } from '@/components/ui/toast';
+import { I18nProvider } from '@/lib/i18n';
 import './globals.css';
 
 const geist = Geist({
@@ -32,14 +34,28 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// Reads only non-sensitive UI preferences (palette, light/dark mode, locale) before first paint to prevent flash.
+const PREFERENCES_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var p=localStorage.getItem('pw_color_theme');if(p==='ocean'||p==='midnight'||p==='clay'||p==='olive')d.setAttribute('data-palette',p);var m=localStorage.getItem('pw_color_mode');if(m==='light'||m==='dark')d.setAttribute('data-theme',m);var l=localStorage.getItem('pw_locale');if(l==='en'||l==='id')d.lang=l;}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" className={`${geist.variable} ${geistMono.variable}`}>
+    <html
+      lang="id"
+      className={`${geist.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFERENCES_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ToastProvider>
-          <PwaShell />
-          {children}
-        </ToastProvider>
+        <PreferencesProvider>
+          <I18nProvider>
+            <ToastProvider>
+              <PwaShell />
+              {children}
+            </ToastProvider>
+          </I18nProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

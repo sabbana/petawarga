@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ApiClientError, listAreas, listHouses } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 
 function formatOccupancy(status: HouseDto['occupancyStatus']): string {
   if (status === 'OCCUPIED') return 'Dihuni';
@@ -18,6 +19,7 @@ function formatOccupancy(status: HouseDto['occupancyStatus']): string {
 export default function HousesPage() {
   const params = useParams<{ workspaceId: string }>();
   const router = useRouter();
+  const { t } = useI18n();
   const workspaceId = params.workspaceId;
 
   const [houses, setHouses] = useState<HouseDto[]>([]);
@@ -73,11 +75,9 @@ export default function HousesPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-              Rumah terdaftar
+              {t('housesTitle')}
             </h1>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Daftar bangunan hunian aktif. Status hunian terpisah dari progres perkenalan Anda.
-            </p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{t('housesSubtitle')}</p>
           </div>
           <Link
             href={`/workspaces/${workspaceId}/map`}

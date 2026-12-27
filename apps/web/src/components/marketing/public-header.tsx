@@ -1,6 +1,9 @@
+'use client';
+
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/ui/brand-logo';
+import { useI18n } from '@/lib/i18n';
 
 interface PublicHeaderProps {
   rightHref: string;
@@ -13,22 +16,54 @@ export default function PublicHeader({
   rightLabel,
   showArrow = false,
 }: PublicHeaderProps) {
+  const { locale, setLocale, t } = useI18n();
+
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3.5 sm:px-8">
       <Link
         href="/"
         className="inline-flex min-h-[44px] items-center"
-        aria-label="PetaWarga Beranda"
+        aria-label="PetaWarga"
       >
         <BrandLogo size="md" />
       </Link>
 
-      <div className="flex items-center gap-3 sm:gap-5">
+      <div className="flex items-center gap-2.5 sm:gap-4">
+        <div
+          role="group"
+          aria-label="Language"
+          className="inline-flex rounded-[8px] border border-border bg-background p-0.5 text-[11px] font-semibold"
+        >
+          <button
+            type="button"
+            onClick={() => setLocale('id')}
+            aria-pressed={locale === 'id'}
+            className={`min-h-[30px] rounded-[6px] px-2 transition-colors ${
+              locale === 'id'
+                ? 'bg-surface text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            ID
+          </button>
+          <button
+            type="button"
+            onClick={() => setLocale('en')}
+            aria-pressed={locale === 'en'}
+            className={`min-h-[30px] rounded-[6px] px-2 transition-colors ${
+              locale === 'en'
+                ? 'bg-surface text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            EN
+          </button>
+        </div>
         <Link
           href="/#cara-kerja"
-          className="inline-flex min-h-[44px] items-center text-[13px] font-medium text-muted-foreground hover:text-foreground"
+          className="hidden min-h-[44px] items-center text-[13px] font-medium text-muted-foreground hover:text-foreground sm:inline-flex"
         >
-          Cara kerja
+          {t('howItWorks')}
         </Link>
         <Link
           href={rightHref}

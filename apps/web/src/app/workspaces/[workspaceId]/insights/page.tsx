@@ -6,11 +6,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { ApiClientError, getInsightsSummary, listAreas } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 import { formatClassification } from '@/lib/labels';
 
 export default function InsightsPage() {
   const params = useParams<{ workspaceId: string }>();
   const router = useRouter();
+  const { t } = useI18n();
   const workspaceId = params.workspaceId;
 
   const [areas, setAreas] = useState<AreaDto[]>([]);
@@ -52,11 +54,9 @@ export default function InsightsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-              Ringkasan Lingkungan
+              {t('insightsTitle')}
             </h1>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Kandidat dan rumah yang diarsipkan tidak dihitung dalam persentase perkenalan.
-            </p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{t('insightsSubtitle')}</p>
           </div>
           <Link
             href={`/workspaces/${workspaceId}/map`}

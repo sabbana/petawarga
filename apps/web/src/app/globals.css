@@ -78,6 +78,162 @@
   --pw-info-foreground: #0D2342;
 }
 
+/* Application color palettes (PO-approved theme selector). Map recognition colors remain unchanged (BR-10). */
+:root[data-palette='ocean'] {
+  --pw-background: #F5F9FA;
+  --pw-surface: #FFFFFF;
+  --pw-foreground: #122F36;
+  --pw-muted-foreground: #5C777E;
+  --pw-border: #DCE7EA;
+  --pw-accent: #0F6B7A;
+  --pw-accent-surface: #E2F1F3;
+  --pw-primary: #0F6B7A;
+  --pw-primary-foreground: #FFFFFF;
+  --pw-focus-ring: #2B8D9E;
+}
+
+:root[data-palette='midnight'] {
+  --pw-background: #F6F8FB;
+  --pw-surface: #FFFFFF;
+  --pw-foreground: #162338;
+  --pw-muted-foreground: #607089;
+  --pw-border: #DFE5EE;
+  --pw-accent: #24477A;
+  --pw-accent-surface: #E6ECF5;
+  --pw-primary: #24477A;
+  --pw-primary-foreground: #FFFFFF;
+  --pw-focus-ring: #4B74AE;
+}
+
+:root[data-palette='clay'] {
+  --pw-background: #FAF6F3;
+  --pw-surface: #FFFFFF;
+  --pw-foreground: #33211B;
+  --pw-muted-foreground: #7B645B;
+  --pw-border: #EAE0DA;
+  --pw-accent: #8C4B32;
+  --pw-accent-surface: #F4E8E2;
+  --pw-primary: #8C4B32;
+  --pw-primary-foreground: #FFFFFF;
+  --pw-focus-ring: #B46C4E;
+}
+
+:root[data-palette='olive'] {
+  --pw-background: #F8F7F0;
+  --pw-surface: #FFFFFF;
+  --pw-foreground: #2D3928;
+  --pw-muted-foreground: #6B7562;
+  --pw-border: #E5E4D6;
+  --pw-accent: #53683F;
+  --pw-accent-surface: #E9EEDF;
+  --pw-primary: #53683F;
+  --pw-primary-foreground: #FFFFFF;
+  --pw-focus-ring: #738C5C;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette='ocean']:not([data-theme='light']) {
+    --pw-background: #121D20;
+    --pw-surface: #19282C;
+    --pw-foreground: #E5F1F3;
+    --pw-muted-foreground: #94B0B6;
+    --pw-border: #2D444A;
+    --pw-accent: #7ED0DE;
+    --pw-accent-surface: #203F46;
+    --pw-primary: #8ED6E2;
+    --pw-primary-foreground: #0D2B31;
+    --pw-focus-ring: #7ED0DE;
+  }
+  :root[data-palette='midnight']:not([data-theme='light']) {
+    --pw-background: #121822;
+    --pw-surface: #192231;
+    --pw-foreground: #E7EDF7;
+    --pw-muted-foreground: #98A7BE;
+    --pw-border: #2E3C52;
+    --pw-accent: #95B8EB;
+    --pw-accent-surface: #23344D;
+    --pw-primary: #9FC0F0;
+    --pw-primary-foreground: #12233B;
+    --pw-focus-ring: #95B8EB;
+  }
+  :root[data-palette='clay']:not([data-theme='light']) {
+    --pw-background: #1C1613;
+    --pw-surface: #261E1A;
+    --pw-foreground: #F4EAE5;
+    --pw-muted-foreground: #B8A39A;
+    --pw-border: #43342E;
+    --pw-accent: #E2A288;
+    --pw-accent-surface: #402A21;
+    --pw-primary: #E7AF98;
+    --pw-primary-foreground: #331B12;
+    --pw-focus-ring: #E2A288;
+  }
+  :root[data-palette='olive']:not([data-theme='light']) {
+    --pw-background: #171A14;
+    --pw-surface: #21251C;
+    --pw-foreground: #EDF0E5;
+    --pw-muted-foreground: #A6AD9A;
+    --pw-border: #3B4233;
+    --pw-accent: #B2CA96;
+    --pw-accent-surface: #303A27;
+    --pw-primary: #BBD1A2;
+    --pw-primary-foreground: #202917;
+    --pw-focus-ring: #B2CA96;
+  }
+}
+
+:root[data-palette='ocean'][data-theme='dark'] {
+  --pw-background: #121D20;
+  --pw-surface: #19282C;
+  --pw-foreground: #E5F1F3;
+  --pw-muted-foreground: #94B0B6;
+  --pw-border: #2D444A;
+  --pw-accent: #7ED0DE;
+  --pw-accent-surface: #203F46;
+  --pw-primary: #8ED6E2;
+  --pw-primary-foreground: #0D2B31;
+  --pw-focus-ring: #7ED0DE;
+}
+
+:root[data-palette='midnight'][data-theme='dark'] {
+  --pw-background: #121822;
+  --pw-surface: #192231;
+  --pw-foreground: #E7EDF7;
+  --pw-muted-foreground: #98A7BE;
+  --pw-border: #2E3C52;
+  --pw-accent: #95B8EB;
+  --pw-accent-surface: #23344D;
+  --pw-primary: #9FC0F0;
+  --pw-primary-foreground: #12233B;
+  --pw-focus-ring: #95B8EB;
+}
+
+:root[data-palette='clay'][data-theme='dark'] {
+  --pw-background: #1C1613;
+  --pw-surface: #261E1A;
+  --pw-foreground: #F4EAE5;
+  --pw-muted-foreground: #B8A39A;
+  --pw-border: #43342E;
+  --pw-accent: #E2A288;
+  --pw-accent-surface: #402A21;
+  --pw-primary: #E7AF98;
+  --pw-primary-foreground: #331B12;
+  --pw-focus-ring: #E2A288;
+}
+
+:root[data-palette='olive'][data-theme='dark'] {
+  --pw-background: #171A14;
+  --pw-surface: #21251C;
+  --pw-foreground: #EDF0E5;
+  --pw-muted-foreground: #A6AD9A;
+  --pw-border: #3B4233;
+  --pw-accent: #B2CA96;
+  --pw-accent-surface: #303A27;
+  --pw-primary: #BBD1A2;
+  --pw-primary-foreground: #202917;
+  --pw-focus-ring: #B2CA96;
+}
+
 @theme inline {
   --color-background: var(--pw-background);
   --color-surface: var(--pw-surface);

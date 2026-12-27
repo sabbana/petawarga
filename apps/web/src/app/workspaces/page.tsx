@@ -28,6 +28,7 @@ import {
   logoutAccount,
 } from '@/lib/api-client';
 import { formatRole, formatWorkspaceVisibility } from '@/lib/labels';
+import { useI18n } from '@/lib/i18n';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -37,6 +38,7 @@ function getInitials(name: string): string {
 export default function WorkspacesPage() {
   const router = useRouter();
   const toast = useToast();
+  const { t } = useI18n();
   const [user, setUser] = useState<AuthUserDto | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
   const [name, setName] = useState('');
@@ -155,7 +157,7 @@ export default function WorkspacesPage() {
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Keluar</span>
+              <span>{t('logoutBtn')}</span>
             </button>
           </div>
         </header>
@@ -165,10 +167,10 @@ export default function WorkspacesPage() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-[24px] leading-[30px] font-bold tracking-[-0.02em] text-foreground sm:text-[28px] sm:leading-[34px]">
-                Ruang kerja
+                {t('workspacesTitle')}
               </h1>
               <p className="mt-1 text-[14px] text-muted-foreground">
-                Kelola peta lingkungan dan ruang kerja Anda.
+                {t('workspacesSubtitle')}
               </p>
             </div>
             <button
@@ -177,7 +179,7 @@ export default function WorkspacesPage() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Buat ruang kerja</span>
+              <span>{t('createWorkspaceBtn')}</span>
             </button>
           </div>
 

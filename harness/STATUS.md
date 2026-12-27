@@ -553,3 +553,20 @@ Review outcome / next task:
 - Verified evidence:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.7s`) — **PASS**.
   - Live Playwright DOM-identity test across all 6 route clicks (`Rumah` → `Warga` → `Progres` → `Area & Batas` → `Pengaturan` → `Peta`): **`same: true, hasName: true`** on **6/6 transitions** (sidebar & workspace card never unmount or reload). Synthetic DB rows cleaned (`DELETE 3`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Application Theme Selector (5 Palettes + Light/Dark/System) & Bilingual (ID/EN)
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `8459f33`, per explicit PO request & visual reference).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - Added `apps/web/src/lib/preferences.ts` (`forest`, `ocean`, `midnight`, `clay`, `olive` palettes + hex swatches + safe parsers for `pw_color_theme`, `pw_color_mode`, `pw_locale`).
+  - Added `apps/web/src/components/preferences-provider.tsx` (`PreferencesProvider`, `usePreferences`) applying `data-palette` & `data-theme` to `<html>`.
+  - Added `apps/web/src/lib/i18n.tsx` (`I18nProvider`, `useI18n`, `ID` default & `EN` dictionaries; updates `document.documentElement.lang`).
+  - Added `apps/web/src/components/appearance-settings-section.tsx` (Language toggle, Display mode `System`/`Light`/`Dark`, 5-theme radio list with 4-swatch circles + live hex preview card).
+  - Updated `apps/web/src/app/globals.css`: light & dark CSS token overrides for `ocean`, `midnight`, `clay`, `olive` while preserving semantic map recognition colors (`BR-10`).
+  - Updated `apps/web/src/app/layout.tsx`: wrapped with `PreferencesProvider` & `I18nProvider` + zero-flash allowlisted inline init script in `<head>` (non-sensitive UI prefs only).
+  - Wired `useI18n()` into `app-shell.tsx`, `public-header.tsx` (compact `ID | EN` switcher), `settings/page.tsx`, `landing-view.tsx`, `login/page.tsx`, `register/page.tsx`, `workspaces/page.tsx`, `map/page.tsx`, `houses/page.tsx`, `people/page.tsx`, `insights/page.tsx`, and `areas/page.tsx`.
+  - Added unit tests `apps/web/test/preferences.spec.ts`.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.9s`) — **PASS**.
+  - Playwright theme/i18n QA (`.../scratch/theme-i18n-qa/`): verified `localStorage` persistence across reload (`{ lang: 'en', palette: 'olive' }`), **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**; visually inspected `Forest Green` (`ID`), `Olive & Sand` (`EN`, desktop + `360px` mobile), `Ocean Teal` (`/map`, `EN`), `Midnight Blue` (`Dark`, `EN`), and `Nusantara Clay` (`/`, `EN`). Synthetic DB rows cleaned (`DELETE 2`).
+- Known follow-up: Deep inner copy in `/map` detail panels, `/settings` sharing policy body/modals, and `/areas`/`/houses`/`/people`/`/insights` body rows can be translated incrementally into `i18n.tsx` if full 100% EN coverage is requested.

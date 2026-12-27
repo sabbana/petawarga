@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode } from 'react';
 import { BrandLogo, BrandMark } from '@/components/ui/brand-logo';
-import { formatRole, formatWorkspaceVisibility } from '@/lib/labels';
+import { useI18n } from '@/lib/i18n';
 
 type WorkspaceSummary = Pick<WorkspaceDto, 'name' | 'visibility' | 'role'>;
 
@@ -47,24 +47,36 @@ export default function AppShell({
   workspace: workspaceProp,
 }: AppShellProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const base = `/workspaces/${workspaceId}`;
   const workspace = workspaceProp ?? null;
 
+  const formatVis = (v: WorkspaceSummary['visibility']): string =>
+    v === 'SHARED' ? t('visShared') : v === 'COMMUNITY' ? t('visCommunity') : t('visPrivate');
+  const formatRol = (r: WorkspaceSummary['role']): string =>
+    r === 'OWNER'
+      ? t('roleOwner')
+      : r === 'ADMIN'
+        ? t('roleAdmin')
+        : r === 'EDITOR'
+          ? t('roleEditor')
+          : t('roleViewer');
+
   const navGroups: NavGroup[] = [
     {
-      title: 'Eksplorasi',
+      title: t('navGroupExplore'),
       items: [
-        { href: `${base}/map`, label: 'Peta', icon: Map },
-        { href: `${base}/houses`, label: 'Rumah', icon: House },
-        { href: `${base}/people`, label: 'Warga', icon: Users },
-        { href: `${base}/insights`, label: 'Progres', icon: ChartNoAxesColumn },
+        { href: `${base}/map`, label: t('navMap'), icon: Map },
+        { href: `${base}/houses`, label: t('navHouses'), icon: House },
+        { href: `${base}/people`, label: t('navPeople'), icon: Users },
+        { href: `${base}/insights`, label: t('navInsights'), icon: ChartNoAxesColumn },
       ],
     },
     {
-      title: 'Ruang Kerja',
+      title: t('navGroupWorkspace'),
       items: [
-        { href: `${base}/areas`, label: 'Area & Batas', icon: MapPinned },
-        { href: `${base}/settings`, label: 'Pengaturan', icon: Settings },
+        { href: `${base}/areas`, label: t('navAreas'), icon: MapPinned },
+        { href: `${base}/settings`, label: t('navSettings'), icon: Settings },
       ],
     },
   ];
@@ -79,7 +91,7 @@ export default function AppShell({
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {/* Fixed Desktop (>790px: 228px) & Tablet compact (621-790px: 68px) sidebar */}
       <aside
-        aria-label="Navigasi ruang kerja"
+        aria-label={t('navWorkspaceAria')}
         className="hidden shrink-0 border-r border-border bg-surface min-[621px]:fixed min-[621px]:inset-y-0 min-[621px]:left-0 min-[621px]:z-20 min-[621px]:flex min-[621px]:w-[68px] min-[621px]:flex-col min-[791px]:w-[228px]"
       >
         {/* Brand header */}
@@ -102,7 +114,7 @@ export default function AppShell({
         <div className="hidden shrink-0 border-b border-border px-3 py-3 min-[791px]:block">
           <Link
             href="/workspaces"
-            title="Ganti ruang kerja"
+            title={t('switchWorkspaceTitle')}
             className="group flex min-h-[68px] flex-col justify-center rounded-[10px] border border-border bg-background/70 px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent-surface/50"
           >
             {workspace ? (
@@ -123,10 +135,10 @@ export default function AppShell({
                     ) : (
                       <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
                     )}
-                    {formatWorkspaceVisibility(workspace.visibility)}
+                    {formatVis(workspace.visibility)}
                   </span>
                   <span className="truncate text-muted-foreground">
-                    {formatRole(workspace.role)}
+                    {formatRol(workspace.role)}
                   </span>
                 </div>
               </>
@@ -142,7 +154,7 @@ export default function AppShell({
         {/* Grouped navigation */}
         <nav
           className="flex-1 overflow-y-auto px-2.5 py-3 min-[791px]:space-y-4 min-[791px]:px-3"
-          aria-label="Menu utama"
+          aria-label={t('navMainAria')}
         >
           {navGroups.map((group, groupIndex) => (
             <div
@@ -201,21 +213,21 @@ export default function AppShell({
         <div className="shrink-0 space-y-1 border-t border-border p-2.5 min-[791px]:p-3">
           <Link
             href="/workspaces"
-            aria-label="Semua ruang kerja"
-            title="Semua ruang kerja"
+            aria-label={t('navAllWorkspaces')}
+            title={t('navAllWorkspaces')}
             className="flex min-h-[38px] items-center justify-center gap-2.5 rounded-[8px] px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground min-[791px]:justify-start min-[791px]:px-3"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden truncate min-[791px]:inline">Semua ruang kerja</span>
+            <span className="hidden truncate min-[791px]:inline">{t('navAllWorkspaces')}</span>
           </Link>
           <Link
             href="/privacy"
-            aria-label="Privasi & Data"
-            title="Privasi & Data"
+            aria-label={t('navPrivacyData')}
+            title={t('navPrivacyData')}
             className="flex min-h-[38px] items-center justify-center gap-2.5 rounded-[8px] px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground min-[791px]:justify-start min-[791px]:px-3"
           >
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden truncate min-[791px]:inline">Privasi &amp; Data</span>
+            <span className="hidden truncate min-[791px]:inline">{t('navPrivacyData')}</span>
           </Link>
         </div>
       </aside>
@@ -238,12 +250,12 @@ export default function AppShell({
                 ) : (
                   <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
                 )}
-                {formatWorkspaceVisibility(workspace.visibility)}
+                {formatVis(workspace.visibility)}
               </span>
             )}
             <Link
               href="/privacy"
-              aria-label="Pemberitahuan Privasi"
+              aria-label={t('privacyNoticeLink')}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-muted-foreground hover:bg-background hover:text-foreground"
             >
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -251,7 +263,7 @@ export default function AppShell({
           </div>
         </div>
         <nav
-          aria-label="Menu utama"
+          aria-label={t('navMainAria')}
           className="flex gap-1.5 overflow-x-auto border-t border-border px-2.5 py-2"
         >
           {allNavItems.map((item) => {

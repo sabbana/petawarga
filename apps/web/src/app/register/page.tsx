@@ -7,9 +7,11 @@ import { type FormEvent, useState } from 'react';
 import PublicHeader from '@/components/marketing/public-header';
 import VillageSceneCard from '@/components/marketing/village-scene-card';
 import { ApiClientError, registerAccount } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +40,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-background px-0 py-0 sm:px-4 sm:py-6">
       <div className="mx-auto max-w-5xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
-        <PublicHeader rightHref="/" rightLabel="Beranda" />
+        <PublicHeader rightHref="/" rightLabel={t('homeBtn')} />
 
         <main className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
           <section className="rounded-[20px] bg-accent-surface/65 p-5 sm:p-6">
@@ -55,11 +57,9 @@ export default function RegisterPage() {
 
           <section className="px-1 py-2 sm:px-3">
             <h1 className="text-[24px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">
-              Daftar PetaWarga
+              {t('registerTitle')}
             </h1>
-            <p className="mt-1.5 text-[14px] text-muted-foreground">
-              Siapkan akun untuk memetakan lingkungan Anda secara privat.
-            </p>
+            <p className="mt-1.5 text-[14px] text-muted-foreground">{t('registerSubtitle')}</p>
 
             {error && (
               <div

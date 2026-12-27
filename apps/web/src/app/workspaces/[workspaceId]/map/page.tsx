@@ -33,6 +33,7 @@ import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
+import { useI18n } from '@/lib/i18n';
 import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
 import { StatusBadge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
@@ -121,6 +122,7 @@ export default function MapPage() {
   const [webGlMissing, setWebGlMissing] = useState(false);
 
   const toast = useToast();
+  const { t } = useI18n();
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const workspaceCtx = useWorkspaceContext();
   const currentWorkspace = workspaceCtx?.workspace ?? null;
@@ -443,7 +445,7 @@ export default function MapPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
         <div className="min-w-0">
           <h1 className="text-[20px] leading-[26px] font-semibold tracking-tight text-foreground min-[791px]:text-[22px]">
-            Peta Lingkungan
+            {t('mapTitle')}
           </h1>
           {insights && (
             <p className="text-[12px] text-muted-foreground">
@@ -472,7 +474,7 @@ export default function MapPage() {
               }`}
             >
               <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              Peta
+              {t('viewMap')}
             </button>
             <button
               type="button"
@@ -486,7 +488,7 @@ export default function MapPage() {
               }`}
             >
               <List className="h-3.5 w-3.5" aria-hidden="true" />
-              Daftar
+              {t('viewList')}
             </button>
           </div>
 
@@ -499,7 +501,7 @@ export default function MapPage() {
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground hover:opacity-90 min-[791px]:min-h-[36px]"
           >
             <MapPin className="h-4 w-4" aria-hidden="true" />
-            Tambah rumah
+            {t('addHouseBtn')}
           </button>
         </div>
       </div>
