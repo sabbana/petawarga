@@ -1,11 +1,11 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00` closed (`done`). `PW-01` foundation implemented and verified (`in_review`).
-- Current phase: Phase 1 — Foundation (`PW-01`).
-- Current task: PW-01 (`in_review`).
-- Next gate: Independent review of `feat/pw-01-foundation` and explicit approval before starting `PW-02`.
-- Branch/commit: `feat/pw-01-foundation` (base `main` commit `5b6704a`).
-- Tests: `PW-01` unit (5/5), integration (2/2), API E2E (4/4), lint, typecheck, build, frozen install, audit, and live API/Web smoke checks all passed.
-- Blockers: None for `PW-01`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`), `argon2`/`sharp` ARM64 prebuild checks (`PW-02`/`PW-09`).
+Baseline 2026-12-27. `PW-00` (`done`) and `PW-01` (`done`) approved and merged to `main`. Ready for `PW-02`.
+- Current phase: Phase 1 — Auth, Session & Private Workspace (`PW-02`).
+- Current task: PW-02 (`pending`, plan written at `docs/superpowers/plans/2026-12-27-pw02-auth-workspace.md`).
+- Next gate: Approve `PW-02` plan & start branch `feat/pw-02-auth-workspace`.
+- Branch/commit: `main` (after merging `feat/pw-01-foundation`).
+- Tests: `PW-01` independent review checks all passed (`frozen install`, `lint`, `typecheck`, `test` 5/5, `db:migrate`, `test:integration` 2/2, `test:e2e` 4/4, `build`).
+- Blockers: None for `PW-02`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
 ## Update template (append for each task)
@@ -68,3 +68,15 @@ Review outcome / next task:
   - `postgresql@17` remains installed via Homebrew (unused); user may remove it with `brew uninstall postgresql@17` if desired.
 - Decision changes / approver: `D16` updated factually from `postgresql@17` to `postgresql@18` + `postgis 3.7.1` (matching `postgis/postgis:18-3.7`) because Homebrew's `postgis 3.7.1` bottle only supports PG 18/19.
 - Review outcome / next task: `in_review` — STOP before `PW-02`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-01 Independent Review
+- Branch / commit: `feat/pw-01-foundation` (`085f7c6`..`6a3465f`) reviewed against `main` (`5b6704a`) and merged into `main`.
+- Status: `done` (zero blocking defects).
+- Checks re-run independently: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm db:migrate` (no pending), `pnpm test:integration` (2/2), `pnpm test:e2e` (4/4), `env -u NODE_ENV pnpm build` — **all passed**.
+- Non-blocking review notes carried into `PW-02`:
+  - `R1`: `HealthService.ready()` relies on DB `statement_timeout` (5s); OK for `PW-01`.
+  - `R2`: `apps/api/src/app.module.ts` calls `validateEnv(process.env)` at module import time; refactor to DI `ConfigModule`/`APP_CONFIG` in `PW-02` for cleaner testing.
+  - `R3`: `apps/api/src/main.ts` single-origin CORS should be aligned with CSRF/Origin guard in `PW-02`.
+  - `R4`: `.github/workflows/ci.yml` has not run remotely yet (no Git remote configured).
+  - `R5`: Keep subsequent migration timestamps > `1735261200001`.
+- Next task: `PW-02` — Auth + session + private workspace + tenant guard (plan prepared at `docs/superpowers/plans/2026-12-27-pw02-auth-workspace.md`).
