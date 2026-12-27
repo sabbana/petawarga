@@ -15,9 +15,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode } from 'react';
 import { BrandLogo, BrandMark } from '@/components/ui/brand-logo';
-import { listWorkspaces } from '@/lib/api-client';
 import { formatRole, formatWorkspaceVisibility } from '@/lib/labels';
 
 type WorkspaceSummary = Pick<WorkspaceDto, 'name' | 'visibility' | 'role'>;
@@ -49,28 +48,7 @@ export default function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const base = `/workspaces/${workspaceId}`;
-  const [fetchedWorkspace, setFetchedWorkspace] = useState<WorkspaceSummary | null>(null);
-
-  useEffect(() => {
-    if (workspaceProp !== undefined) return;
-    let active = true;
-    void listWorkspaces()
-      .then((list) => {
-        if (!active) return;
-        const found = list.find((w) => w.id === workspaceId);
-        setFetchedWorkspace(
-          found ? { name: found.name, visibility: found.visibility, role: found.role } : null,
-        );
-      })
-      .catch(() => {
-        if (active) setFetchedWorkspace(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [workspaceId, workspaceProp]);
-
-  const workspace = workspaceProp !== undefined ? workspaceProp : fetchedWorkspace;
+  const workspace = workspaceProp ?? null;
 
   const navGroups: NavGroup[] = [
     {
@@ -120,33 +98,42 @@ export default function AppShell({
           </Link>
         </div>
 
-        {/* Active workspace context card (desktop) */}
+        {/* Active workspace context card (desktop, fixed min-height to prevent layout shift) */}
         <div className="hidden shrink-0 border-b border-border px-3 py-3 min-[791px]:block">
           <Link
             href="/workspaces"
             title="Ganti ruang kerja"
-            className="group block rounded-[10px] border border-border bg-background/70 px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent-surface/50"
+            className="group flex min-h-[68px] flex-col justify-center rounded-[10px] border border-border bg-background/70 px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent-surface/50"
           >
-            <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 truncate text-[13px] font-semibold text-foreground">
-                {workspace?.name ?? 'Memuat ruang kerja...'}
-              </p>
-              <ArrowLeftRight
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-accent"
-                aria-hidden="true"
-              />
-            </div>
-            {workspace && (
-              <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium">
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-surface px-2 py-0.5 text-accent">
-                  {workspace.visibility === 'SHARED' ? (
-                    <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  )}
-                  {formatWorkspaceVisibility(workspace.visibility)}
-                </span>
-                <span className="truncate text-muted-foreground">{formatRole(workspace.role)}</span>
+            {workspace ? (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 truncate text-[13px] font-semibold text-foreground">
+                    {workspace.name}
+                  </p>
+                  <ArrowLeftRight
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-accent"
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-surface px-2 py-0.5 text-accent">
+                    {workspace.visibility === 'SHARED' ? (
+                      <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    )}
+                    {formatWorkspaceVisibility(workspace.visibility)}
+                  </span>
+                  <span className="truncate text-muted-foreground">
+                    {formatRole(workspace.role)}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div aria-hidden="true" className="space-y-2">
+                <div className="h-3.5 w-28 animate-pulse rounded bg-border/70" />
+                <div className="h-4 w-20 animate-pulse rounded-full bg-border/60" />
               </div>
             )}
           </Link>

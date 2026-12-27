@@ -24,7 +24,7 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
+import { useWorkspaceContext } from '@/components/layout/workspace-context';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
@@ -94,6 +94,7 @@ export default function SettingsPage() {
   const params = useParams<{ workspaceId: string }>();
   const router = useRouter();
   const toast = useToast();
+  const workspaceCtx = useWorkspaceContext();
   const workspaceId = params.workspaceId;
 
   const [workspace, setWorkspace] = useState<WorkspaceDto | null>(null);
@@ -177,6 +178,7 @@ export default function SettingsPage() {
         visibility: nextVisibility,
       });
       setWorkspace(updated);
+      workspaceCtx?.setWorkspace(updated);
       setDowngradeConfirmOpen(false);
       setLatestInviteLink(null);
       toast.success(
@@ -321,8 +323,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <AppShell workspaceId={workspaceId} workspace={workspace}>
-      <main className="mx-auto max-w-2xl space-y-4">
+    <main className="mx-auto max-w-2xl space-y-4">
         <div>
           <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
             Pengaturan
@@ -821,6 +822,5 @@ export default function SettingsPage() {
           onConfirm={handleConfirmRevokeGrant}
         />
       </main>
-    </AppShell>
   );
 }

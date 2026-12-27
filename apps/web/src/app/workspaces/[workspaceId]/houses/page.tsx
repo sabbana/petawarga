@@ -5,7 +5,6 @@ import { House, MapPin, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ApiClientError, listAreas, listHouses } from '@/lib/api-client';
@@ -70,8 +69,7 @@ export default function HousesPage() {
   }, [areaId, houses, occupancyFilter, query]);
 
   return (
-    <AppShell workspaceId={workspaceId}>
-      <main className="mx-auto max-w-4xl">
+    <main className="mx-auto max-w-4xl">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
@@ -188,6 +186,5 @@ export default function HousesPage() {
           )}
         </div>
       </main>
-    </AppShell>
   );
 }

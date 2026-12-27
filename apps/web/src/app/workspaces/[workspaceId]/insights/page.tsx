@@ -4,7 +4,6 @@ import type { AreaDto, InsightsSummaryDto } from '@petawarga/contracts';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
 import { AsyncState } from '@/components/ui/async-state';
 import { ApiClientError, getInsightsSummary, listAreas } from '@/lib/api-client';
 import { formatClassification } from '@/lib/labels';
@@ -49,8 +48,7 @@ export default function InsightsPage() {
   }, [loadSummary]);
 
   return (
-    <AppShell workspaceId={workspaceId}>
-      <main className="mx-auto max-w-3xl space-y-4">
+    <main className="mx-auto max-w-3xl space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
@@ -187,6 +185,5 @@ export default function InsightsPage() {
           </>
         ) : null}
       </main>
-    </AppShell>
   );
 }

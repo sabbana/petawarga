@@ -540,3 +540,16 @@ Review outcome / next task:
 - Verified evidence:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.5s`) — **PASS**.
   - Playwright screenshots visually inspected (`.../scratch/sidebar-qa/`): desktop `1280px` light (`/map`, `/settings`), desktop `1280px` dark (`/settings`), tablet `768px` compact rail, mobile `360px` — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Persistent Workspace Layout & Smooth Workspace Card
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `7c02125`, per explicit PO UX feedback).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Root cause: `<AppShell>` was mounted inside each individual route `page.tsx`, so every menu click unmounted the sidebar, reset workspace state, flashed `"Memuat ruang kerja..."`, and jumped in height.
+- Files changed:
+  - Added `apps/web/src/components/layout/workspace-context.tsx` (`WorkspaceProvider`, `useWorkspaceContext`) fetching `listWorkspaces()` once per `workspaceId` and sharing state across routes.
+  - Added `apps/web/src/app/workspaces/[workspaceId]/layout.tsx` keeping `<AppShell>` permanently mounted across `/map`, `/houses`, `/people`, `/insights`, `/areas`, and `/settings` (`fullBleed` auto-applied on `/map`).
+  - Updated `apps/web/src/components/layout/app-shell.tsx`: removed duplicate per-mount `listWorkspaces()` effect and added a fixed-height (`min-h-[68px]`) shimmer skeleton only on cold initial load (zero text flash, zero vertical layout shift).
+  - Removed duplicate `<AppShell>` wrappers from `map`, `houses`, `people`, `insights`, `areas`, and `settings` pages; `map` reads workspace from context (no extra fetch) and `settings` syncs visibility changes back via `workspaceCtx?.setWorkspace(updated)`.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.7s`) — **PASS**.
+  - Live Playwright DOM-identity test across all 6 route clicks (`Rumah` → `Warga` → `Progres` → `Area & Batas` → `Pengaturan` → `Peta`): **`same: true, hasName: true`** on **6/6 transitions** (sidebar & workspace card never unmount or reload). Synthetic DB rows cleaned (`DELETE 3`).

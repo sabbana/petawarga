@@ -5,7 +5,6 @@ import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ApiClientError, listPeople } from '@/lib/api-client';
@@ -61,8 +60,7 @@ export default function PeoplePage() {
   }, [people, query]);
 
   return (
-    <AppShell workspaceId={workspaceId}>
-      <main className="mx-auto max-w-4xl">
+    <main className="mx-auto max-w-4xl">
         <div>
           <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
             Warga
@@ -151,6 +149,5 @@ export default function PeoplePage() {
           )}
         </div>
       </main>
-    </AppShell>
   );
 }

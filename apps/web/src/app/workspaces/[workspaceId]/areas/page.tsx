@@ -3,7 +3,6 @@
 import type { AreaBoundary, AreaDto, AreaKind } from '@petawarga/contracts';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
 import { formatAreaKind } from '@/lib/labels';
@@ -129,8 +128,7 @@ export default function AreasPage() {
   }
 
   return (
-    <AppShell workspaceId={workspaceId}>
-      <main className="mx-auto max-w-3xl">
+    <main className="mx-auto max-w-3xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
@@ -286,6 +284,5 @@ export default function AreasPage() {
         )}
       </section>
     </main>
-    </AppShell>
   );
 }

@@ -9,7 +9,6 @@ import type {
   DiscoveryJobDto,
   RecognitionInsightsDto,
   SearchResultItemDto,
-  WorkspaceDto,
 } from '@petawarga/contracts';
 import {
   Building2,
@@ -33,7 +32,7 @@ import {
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
+import { useWorkspaceContext } from '@/components/layout/workspace-context';
 import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
 import { StatusBadge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
@@ -45,7 +44,6 @@ import {
   listAreas,
   listBuildingsViewport,
   listDiscoveryJobs,
-  listWorkspaces,
   retryDiscoveryJob,
   searchWorkspace,
   startDiscoveryJob,
@@ -124,8 +122,11 @@ export default function MapPage() {
 
   const toast = useToast();
   const [areas, setAreas] = useState<AreaDto[]>([]);
-  const [currentWorkspace, setCurrentWorkspace] = useState<WorkspaceDto | null>(null);
-  const [canManageSharing, setCanManageSharing] = useState(false);
+  const workspaceCtx = useWorkspaceContext();
+  const currentWorkspace = workspaceCtx?.workspace ?? null;
+  const canManageSharing = Boolean(
+    currentWorkspace && currentWorkspace.role === 'OWNER' && currentWorkspace.visibility === 'SHARED',
+  );
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
@@ -214,19 +215,11 @@ export default function MapPage() {
       listAreas(workspaceId),
       listDiscoveryJobs(workspaceId),
       getRecognitionInsights(workspaceId, selectedAreaId || undefined),
-      listWorkspaces(),
-    ]).then(([areasRes, jobsRes, insightsRes, wsRes]) => {
+    ]).then(([areasRes, jobsRes, insightsRes]) => {
       if (!active) return;
       if (areasRes.status === 'fulfilled') setAreas(areasRes.value);
       if (jobsRes.status === 'fulfilled') setJobs(jobsRes.value);
       if (insightsRes.status === 'fulfilled') setInsights(insightsRes.value);
-      if (wsRes.status === 'fulfilled') {
-        const currentWs = wsRes.value.find((w) => w.id === workspaceId) ?? null;
-        setCurrentWorkspace(currentWs);
-        setCanManageSharing(
-          Boolean(currentWs && currentWs.role === 'OWNER' && currentWs.visibility === 'SHARED'),
-        );
-      }
     });
     return () => {
       active = false;
@@ -445,7 +438,7 @@ export default function MapPage() {
   }
 
   return (
-    <AppShell workspaceId={workspaceId} workspace={currentWorkspace} fullBleed>
+    <>
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
         <div className="min-w-0">
@@ -962,6 +955,6 @@ export default function MapPage() {
           )}
         </aside>
       </div>
-    </AppShell>
+    </>
   );
 }
