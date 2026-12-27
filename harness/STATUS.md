@@ -598,3 +598,14 @@ Review outcome / next task:
 - Verified evidence:
   - Playwright bounding-box check at `1280×820`: `houses`, `people`, `insights`, `areas`, `settings` all measured **`left=306px width=896px`** (pixel-identical).
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.7s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` — **PASS**. Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Full ID/EN Translation on /map & Locale-Aware Labels
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `8bfe40d`, per explicit PO report).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/lib/labels.ts`: added optional backward-compatible `locale: 'id' | 'en' = 'id'` parameter and English dictionaries across all 9 formatters (`buildingState`, `classification`, `mappingMethod`, `holdingRelation`, `areaKind`, `workspaceVisibility`, `role`, `recognition`, `searchKind`).
+  - `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`: localized header counts, search bar, area filter, basemap buttons (`Street Map`/`Satellite`), drawing tools (`Select`/`Polygon`/`Marker`/`My location`/`Discover buildings`), discovery status/banners, both legends (status colors + building type icons), list fallback (`Locate`/`Save`), empty detail panel (`Select a building`), and all toast messages (fixed initial-mount locale race by reading `document.documentElement.lang` set by the `<head>` init script inside `locateDevice`).
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.2s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` — **PASS**.
+  - Automated Playwright EN leak audit across both `/map` views (Map + List + GPS toast): **`EN LEAKS: []`** (zero leftover Indonesian strings). Visually inspected `map-en-desktop.png` & `map-en-list.png` (`.../scratch/map-i18n-qa/`). Synthetic DB rows cleaned (`DELETE 5`).
+- Note: Inner copy of `BuildingDetailSheet` sub-panels can be localized next if full EN coverage inside the open building drawer is desired.

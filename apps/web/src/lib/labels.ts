@@ -17,6 +17,12 @@ const BUILDING_STATE_LABELS: Record<BuildingState, string> = {
   IGNORED: 'Diabaikan',
 };
 
+const BUILDING_STATE_LABELS_EN: Record<BuildingState, string> = {
+  CANDIDATE: 'Auto Candidate',
+  REGISTERED: 'Registered',
+  IGNORED: 'Ignored',
+};
+
 const CLASSIFICATION_LABELS: Record<BuildingClassification, string> = {
   UNKNOWN: 'Belum Diketahui',
   RESIDENTIAL: 'Rumah Tinggal',
@@ -28,10 +34,27 @@ const CLASSIFICATION_LABELS: Record<BuildingClassification, string> = {
   OTHER: 'Lainnya',
 };
 
+const CLASSIFICATION_LABELS_EN: Record<BuildingClassification, string> = {
+  UNKNOWN: 'Unknown',
+  RESIDENTIAL: 'Residential',
+  COMMERCIAL: 'Shop / Business',
+  RELIGIOUS: 'Place of Worship',
+  PUBLIC_FACILITY: 'Public Facility',
+  EDUCATION: 'School / Education',
+  STORAGE: 'Storage',
+  OTHER: 'Other',
+};
+
 const MAPPING_METHOD_LABELS: Record<MappingMethod, string> = {
   PROVIDER: 'Otomatis',
   MANUAL_POLYGON: 'Gambar Poligon',
   MANUAL_MARKER: 'Penanda Manual',
+};
+
+const MAPPING_METHOD_LABELS_EN: Record<MappingMethod, string> = {
+  PROVIDER: 'Auto',
+  MANUAL_POLYGON: 'Polygon Draw',
+  MANUAL_MARKER: 'Manual Marker',
 };
 
 const HOLDING_RELATION_LABELS: Record<HoldingRelation, string> = {
@@ -39,6 +62,13 @@ const HOLDING_RELATION_LABELS: Record<HoldingRelation, string> = {
   TENANT: 'Penyewa',
   OTHER: 'Lainnya',
   UNKNOWN: 'Belum Diketahui',
+};
+
+const HOLDING_RELATION_LABELS_EN: Record<HoldingRelation, string> = {
+  OWNER: 'Owner',
+  TENANT: 'Tenant',
+  OTHER: 'Other',
+  UNKNOWN: 'Unknown',
 };
 
 const AREA_KIND_LABELS: Record<AreaKind, string> = {
@@ -49,10 +79,24 @@ const AREA_KIND_LABELS: Record<AreaKind, string> = {
   CUSTOM: 'Area Kustom',
 };
 
+const AREA_KIND_LABELS_EN: Record<AreaKind, string> = {
+  VILLAGE: 'Village / Sub-district',
+  HAMLET: 'Hamlet / Neighborhood',
+  RW: 'RW',
+  RT: 'RT',
+  CUSTOM: 'Custom Area',
+};
+
 const VISIBILITY_LABELS: Record<WorkspaceVisibility, string> = {
   PRIVATE: 'Pribadi',
   SHARED: 'Berbagi',
   COMMUNITY: 'Komunitas',
+};
+
+const VISIBILITY_LABELS_EN: Record<WorkspaceVisibility, string> = {
+  PRIVATE: 'Private',
+  SHARED: 'Shared',
+  COMMUNITY: 'Community',
 };
 
 const ROLE_LABELS: Record<WorkspaceRole, string> = {
@@ -62,10 +106,23 @@ const ROLE_LABELS: Record<WorkspaceRole, string> = {
   VIEWER: 'Pengamat',
 };
 
+const ROLE_LABELS_EN: Record<WorkspaceRole, string> = {
+  OWNER: 'Owner',
+  ADMIN: 'Admin',
+  EDITOR: 'Editor',
+  VIEWER: 'Viewer',
+};
+
 const RECOGNITION_LABELS: Record<RecognitionStatus, string> = {
   UNKNOWN: 'Belum Kenal',
   PARTIAL: 'Kenal Sebagian',
   KNOWN: 'Sudah Kenal',
+};
+
+const RECOGNITION_LABELS_EN: Record<RecognitionStatus, string> = {
+  UNKNOWN: 'Unknown',
+  PARTIAL: 'Partially Known',
+  KNOWN: 'Known',
 };
 
 const SEARCH_KIND_LABELS: Record<SearchResultKind, string> = {
@@ -76,40 +133,69 @@ const SEARCH_KIND_LABELS: Record<SearchResultKind, string> = {
   NOTE: 'Catatan Anda',
 };
 
-export function formatBuildingState(value: BuildingState): string {
-  return BUILDING_STATE_LABELS[value] ?? value;
+const SEARCH_KIND_LABELS_EN: Record<SearchResultKind, string> = {
+  HOUSE: 'House',
+  BUILDING: 'Building',
+  HOUSEHOLD: 'Household',
+  MEMBER: 'Person',
+  NOTE: 'Your Note',
+};
+
+export function formatBuildingState(
+  value: BuildingState,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? BUILDING_STATE_LABELS_EN : BUILDING_STATE_LABELS)[value] ?? value;
 }
 
-export function formatClassification(value: BuildingClassification): string {
-  return CLASSIFICATION_LABELS[value] ?? value;
+export function formatClassification(
+  value: BuildingClassification,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? CLASSIFICATION_LABELS_EN : CLASSIFICATION_LABELS)[value] ?? value;
 }
 
-export function formatMappingMethod(value: MappingMethod): string {
-  return MAPPING_METHOD_LABELS[value] ?? value;
+export function formatMappingMethod(
+  value: MappingMethod,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? MAPPING_METHOD_LABELS_EN : MAPPING_METHOD_LABELS)[value] ?? value;
 }
 
-export function formatHoldingRelation(value: HoldingRelation): string {
-  return HOLDING_RELATION_LABELS[value] ?? value;
+export function formatHoldingRelation(
+  value: HoldingRelation,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? HOLDING_RELATION_LABELS_EN : HOLDING_RELATION_LABELS)[value] ?? value;
 }
 
-export function formatAreaKind(value: AreaKind): string {
-  return AREA_KIND_LABELS[value] ?? value;
+export function formatAreaKind(value: AreaKind, locale: 'id' | 'en' = 'id'): string {
+  return (locale === 'en' ? AREA_KIND_LABELS_EN : AREA_KIND_LABELS)[value] ?? value;
 }
 
-export function formatWorkspaceVisibility(value: WorkspaceVisibility): string {
-  return VISIBILITY_LABELS[value] ?? value;
+export function formatWorkspaceVisibility(
+  value: WorkspaceVisibility,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? VISIBILITY_LABELS_EN : VISIBILITY_LABELS)[value] ?? value;
 }
 
-export function formatRole(value: WorkspaceRole): string {
-  return ROLE_LABELS[value] ?? value;
+export function formatRole(value: WorkspaceRole, locale: 'id' | 'en' = 'id'): string {
+  return (locale === 'en' ? ROLE_LABELS_EN : ROLE_LABELS)[value] ?? value;
 }
 
-export function formatRecognition(value: RecognitionStatus): string {
-  return RECOGNITION_LABELS[value] ?? value;
+export function formatRecognition(
+  value: RecognitionStatus,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? RECOGNITION_LABELS_EN : RECOGNITION_LABELS)[value] ?? value;
 }
 
-export function formatSearchKind(value: SearchResultKind): string {
-  return SEARCH_KIND_LABELS[value] ?? value;
+export function formatSearchKind(
+  value: SearchResultKind,
+  locale: 'id' | 'en' = 'id',
+): string {
+  return (locale === 'en' ? SEARCH_KIND_LABELS_EN : SEARCH_KIND_LABELS)[value] ?? value;
 }
 
 export function stateBadgeClass(state: BuildingState): string {
