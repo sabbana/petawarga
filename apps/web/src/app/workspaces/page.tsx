@@ -11,6 +11,7 @@ import {
   listWorkspaces,
   logoutAccount,
 } from '@/lib/api-client';
+import { formatRole, formatWorkspaceVisibility } from '@/lib/labels';
 
 export default function WorkspacesPage() {
   const router = useRouter();
@@ -93,7 +94,9 @@ export default function WorkspacesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Ruang Kerja</h1>
-          {user && <p className="text-sm text-slate-600">{user.displayName}</p>}
+          <p className="mt-0.5 text-sm text-slate-600">
+            {user ? `Halo, ${user.displayName}` : 'Kelola peta lingkungan pribadi Anda'}
+          </p>
         </div>
         <button
           type="button"
@@ -115,6 +118,9 @@ export default function WorkspacesPage() {
 
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-base font-medium text-slate-900">Buat ruang kerja privat baru</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Satu ruang kerja biasanya untuk satu lingkungan atau RT/RW yang ingin Anda kenali.
+        </p>
         <form onSubmit={handleCreate} className="mt-3 flex flex-col gap-3 sm:flex-row">
           <label htmlFor="workspace-name" className="sr-only">
             Nama ruang kerja
@@ -153,7 +159,7 @@ export default function WorkspacesPage() {
               <div>
                 <h3 className="font-medium text-slate-900">{ws.name}</h3>
                 <p className="text-xs text-slate-500">
-                  {ws.visibility} · {ws.role} · v{ws.version}
+                  {formatWorkspaceVisibility(ws.visibility)} · {formatRole(ws.role)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

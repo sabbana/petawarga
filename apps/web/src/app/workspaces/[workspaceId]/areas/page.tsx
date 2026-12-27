@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
+import { formatAreaKind } from '@/lib/labels';
 
 const AREA_KINDS: Array<{ value: AreaKind; label: string }> = [
   { value: 'VILLAGE', label: 'Desa / Kelurahan' },
@@ -138,6 +139,9 @@ export default function AreasPage() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Hierarki &amp; Batas Area
           </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Kelompokkan rumah per Desa, Dusun, RW, atau RT. Batas peta bersifat opsional.
+          </p>
         </div>
         <button
           type="button"
@@ -224,14 +228,20 @@ export default function AreasPage() {
               <option value="">Tanpa induk (level atas)</option>
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
-                  {area.name} ({area.kind})
+                  {area.name} ({formatAreaKind(area.kind)})
                 </option>
               ))}
             </select>
           </div>
 
-          <div>
-            <label htmlFor="area-boundary" className="block text-sm font-medium text-slate-700">
+          <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-slate-700">
+              Pengaturan lanjutan: Tempel batas GeoJSON (opsional)
+            </summary>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Tidak wajib diisi — Anda cukup mengisi Nama dan Jenis Area di atas.
+            </p>
+            <label htmlFor="area-boundary" className="sr-only">
               Batas GeoJSON Polygon/MultiPolygon (opsional)
             </label>
             <textarea
@@ -240,9 +250,9 @@ export default function AreasPage() {
               placeholder='{"type":"Polygon","coordinates":[[[110.0,-7.0],[110.002,-7.0],[110.002,-7.002],[110.0,-7.002],[110.0,-7.0]]]}'
               value={boundaryText}
               onChange={(e) => setBoundaryText(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-mono text-xs text-slate-900"
+              className="mt-2 block w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900"
             />
-          </div>
+          </details>
 
           <button
             type="submit"
@@ -274,12 +284,11 @@ export default function AreasPage() {
                   <div>
                     <h3 className="font-medium text-slate-900">{area.name}</h3>
                     <p className="text-xs text-slate-500">
-                      {area.kind}
+                      {formatAreaKind(area.kind)}
                       {parent ? ` · Induk: ${parent.name}` : ' · Level atas'}
                       {area.areaSqm !== null
-                        ? ` · ${(area.areaSqm / 1_000_000).toFixed(3)} km²`
-                        : ' · Tanpa batas poligon'}
-                      {` · v${area.version}`}
+                        ? ` · ${(area.areaSqm / 1_000_000).toFixed(2)} km²`
+                        : ' · Tanpa batas peta'}
                     </p>
                   </div>
                   {area.areaWarning && (
