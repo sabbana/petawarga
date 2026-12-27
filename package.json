@@ -7,6 +7,7 @@
     "node": ">=26.0.0 <27"
   },
   "scripts": {
+    "dev": "pnpm --filter @petawarga/contracts build && pnpm --parallel --stream --filter @petawarga/api --filter @petawarga/web dev",
     "build": "pnpm --filter @petawarga/contracts build && pnpm --filter @petawarga/api build && pnpm --filter @petawarga/web build",
     "typecheck": "pnpm --filter @petawarga/contracts build && pnpm -r typecheck",
     "lint": "pnpm -r lint",

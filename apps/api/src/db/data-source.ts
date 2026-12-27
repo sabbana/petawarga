@@ -1,6 +1,8 @@
-import 'dotenv/config';
 import { DataSource } from 'typeorm';
 import { validateEnv } from '../common/config/env';
+import { loadWorkspaceEnv } from '../common/config/load-env';
+
+loadWorkspaceEnv();
 import { EnablePostgis1735261200001 } from './migrations/0001-enable-postgis';
 import { AuthWorkspace1735261200002 } from './migrations/0002-auth-workspace';
 import { Areas1735261200003 } from './migrations/0003-areas';

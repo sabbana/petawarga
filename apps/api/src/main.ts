@@ -1,5 +1,8 @@
-import 'dotenv/config';
 import 'reflect-metadata';
+import { loadWorkspaceEnv } from './common/config/load-env';
+
+loadWorkspaceEnv();
+
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { API_PREFIX } from '@petawarga/contracts';

@@ -56,7 +56,7 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
 
   return {
     nodeEnv: nodeEnvRaw as NodeEnv,
-    apiPort: parsePositiveInt(input.API_PORT, 3001, 'API_PORT', 1, 65535),
+    apiPort: parsePositiveInt(input.API_PORT, 4001, 'API_PORT', 1, 65535),
     databaseUrl,
     dbConnectTimeoutMs: parsePositiveInt(
       input.DB_CONNECT_TIMEOUT_MS,
@@ -72,7 +72,7 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
       100,
       60000,
     ),
-    corsOrigin: input.CORS_ORIGIN?.trim() || 'http://localhost:3000',
+    corsOrigin: input.CORS_ORIGIN?.trim() || 'http://localhost:4000',
     logLevel: input.LOG_LEVEL?.trim() || 'info',
   };
 }
