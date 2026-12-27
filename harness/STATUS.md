@@ -1,9 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-09` (`done`). `PW-10` started (`in_progress`).
+Baseline 2026-12-27. `PW-00`–`PW-09` (`done`). `PW-10` implemented and verified (`in_review`).
 - Current phase: Phase 1 — Insights + PWA + Mobile Polish (`PW-10`).
-- Current task: PW-10 (`in_progress`).
-- Next gate: Complete `PW-10` (`docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`), verify, and stop `in_review` before `PW-11`.
+- Current task: PW-10 (`in_review`).
+- Next gate: Review `feat/pw-10-insights-pwa`, merge to `main`, and execute Phase 1 Release Gate `PW-11` (`docs/superpowers/plans/2026-12-27-pw11-release-gate.md`).
 - Branch/commit: `feat/pw-10-insights-pwa`.
+- Tests: `PW-10` unit (contracts 1/1, api 16/16, web 11/11), integration (9 files, 11/11), API E2E (10 files, 27/27), lint, typecheck, build, frozen install, peers, audit, and migration check all passed.
 - Tests: `PW-09` unit (contracts 1/1, api 16/16, web 9/9), integration (9 files, 11/11), API E2E (9 files, 26/26), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
 - Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
@@ -347,3 +348,29 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-09-photos-search` (`f007bd2`..`71b886b`) reviewed and merged to `main`.
 - Status: `done` (zero blocking defects).
 - Next task: `PW-10` (`in_progress`) on branch `feat/pw-10-insights-pwa`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-10
+- Branch / commit: `feat/pw-10-insights-pwa`.
+- Status: `in_review`
+- Scope / BR + P IDs: `P10`, `P11`, `BR-02`, `BR-10`, `BR-11`, `BR-16`, `D26`.
+- Files and migrations:
+  - No new DB migration required (uses `0001`–`0009`).
+  - `packages/contracts/src/index.ts` (`InsightsSummaryDto`).
+  - `apps/api/src/modules/recognition-notes/{recognition-notes.service.ts,recognition-notes.controller.ts}` (`GET /workspaces/:workspaceId/insights/summary?areaId=`, strictly excluding `CANDIDATE`, `IGNORED`, and archived houses/buildings from registered counts and denominator; separate `candidateCount`; active households count; actor-scoped recognition).
+  - `apps/web/src/app/manifest.ts`, `apps/web/public/icons/{icon-192.svg,icon-512.svg}`, `apps/web/public/sw.js` (strict static-shell allowlist only — never caches `/api/`, authenticated pages, photos, or personal data), `eslint.config.mjs` (ignore `sw.js`).
+  - `apps/web/src/components/pwa-shell.tsx`, `apps/web/src/app/layout.tsx`, `apps/web/src/app/globals.css` (production SW registration, accessible offline warning banner, `focus-visible` outline polish).
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/app/workspaces/[workspaceId]/insights/page.tsx`, `apps/web/src/app/workspaces/page.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`.
+  - Tests: `apps/web/test/sw-policy.spec.ts`, `apps/api/test/insights.e2e-spec.ts`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw11-release-gate.md`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` (×2) -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 16/16, `web` 11/11 incl. `sw-policy.spec.ts`) — **PASS**.
+  - `pnpm test:integration` (`9 files, 11/11`) — **PASS**.
+  - `pnpm test:e2e` (`10 files, 27/27` incl. `insights.e2e-spec.ts`: `0%` empty, excludes `CANDIDATE`/`IGNORED`/archived, counts active households, cross-tenant `404`) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` incl. `/manifest.webmanifest` & `/workspaces/[workspaceId]/insights`) — **PASS**.
+- Known limitations / unrun checks:
+  - Phase 1 Release Gate (`PW-11`) pending items: Playwright interactive browser E2E, remote GitHub Actions CI, rotated valid `NEXT_PUBLIC_ESRI_API_KEY`, authorized RT 013 area + Overture Maps extract, production S3/R2/Garage adapter (`D21`), final prod tile host/hosting/email, backup/restore drill, HTTPS staging smoke, UU PDP & ODbL legal review.
+- Decision changes / approver: None.
+- Review outcome / next task: `in_review` — STOP before `PW-11`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw11-release-gate.md`.
