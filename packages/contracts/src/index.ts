@@ -77,6 +77,45 @@ export interface WorkspaceDto {
   updatedAt: string;
 }
 
+export type AreaKind = 'CUSTOM' | 'VILLAGE' | 'HAMLET' | 'RW' | 'RT';
+
+export type GeoJsonPosition = [number, number];
+
+export interface GeoJsonPoint {
+  type: 'Point';
+  coordinates: GeoJsonPosition;
+}
+
+export interface GeoJsonPolygon {
+  type: 'Polygon';
+  coordinates: GeoJsonPosition[][];
+}
+
+export interface GeoJsonMultiPolygon {
+  type: 'MultiPolygon';
+  coordinates: GeoJsonPosition[][][];
+}
+
+export type AreaBoundary = GeoJsonPolygon | GeoJsonMultiPolygon;
+
+export interface AreaDto {
+  id: string;
+  workspaceId: string;
+  parentId: string | null;
+  kind: AreaKind;
+  name: string;
+  boundary: GeoJsonMultiPolygon | null;
+  areaSqm: number | null;
+  areaWarning: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const AREA_MAX_VERTICES = 500;
+export const AREA_MAX_SQM = 4_000_000; // 4 km² (D23)
+export const AREA_WARN_SQM = 1_000_000; // 1 km² warning threshold (D23)
+
 export const API_PREFIX = '/api/v1';
 export const SESSION_COOKIE_NAME = 'pw_session';
 export const PROD_SESSION_COOKIE_NAME = '__Host-pw_session';
