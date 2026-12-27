@@ -1,11 +1,11 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-03` (`done`). `PW-04` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Map UI, Viewport & Manual Geometry (`PW-04`).
-- Current task: PW-04 (`in_review`).
-- Next gate: Review `feat/pw-04-map-buildings`, merge to `main`, and approve `PW-05` (`docs/superpowers/plans/2026-12-27-pw05-discovery.md`).
-- Branch/commit: `feat/pw-04-map-buildings` (base `main` commit `9d66c61`).
-- Tests: `PW-04` unit (contracts 1/1, api 13/13, web 3/3), integration (6/6), API E2E (17/17), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
-- Blockers: None for `PW-04`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
+Baseline 2026-12-27. `PW-00`–`PW-04` (`done`). `PW-05` implemented and verified (`in_review`).
+- Current phase: Phase 1 — Discovery Jobs & Candidate Preview (`PW-05`).
+- Current task: PW-05 (`in_review`).
+- Next gate: Review `feat/pw-05-discovery`, merge to `main`, and approve `PW-06` (`docs/superpowers/plans/2026-12-27-pw06-classification-houses.md`).
+- Branch/commit: `feat/pw-05-discovery` (base `main` commit `83d1bf2`).
+- Tests: `PW-05` unit (contracts 1/1, api 14/14, web 3/3), integration (7/7), API E2E (20/20), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
+- Blockers: None for `PW-05`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
 ## Update template (append for each task)
@@ -185,3 +185,31 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-04-map-buildings` reviewed and merged to `main`.
 - Status: `done` (zero blocking defects; `terra-draw@1.42.1` `minimumReleaseAgeExclude` noted).
 - Next task: `PW-05` (`in_progress`) on branch `feat/pw-05-discovery`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-05
+- Branch / commit: `feat/pw-05-discovery` (base `main` `83d1bf2`).
+- Status: `in_review`
+- Scope / BR + P IDs: `P03`, `BR-02`, `BR-04`, `BR-05`, `BR-06`, `BR-07`, `BR-16`, `D03`, `D09`, `D20`, `D23`, `D24`.
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`DiscoveryJobStatus`, `DiscoveryJobDto`, caps `DISCOVERY_MAX_PAGES=10`, `DISCOVERY_MAX_CANDIDATES=500`, `DISCOVERY_MAX_RETRIES=3`, `DISCOVERY_TIMEOUT_MS=30_000`, `DISCOVERY_LEASE_MS=300_000`).
+  - `apps/api/src/db/migrations/0005-discovery.ts` (`building_sources` with `UNIQUE (workspace_id, provider, external_id)` + `discovery_jobs` with `UNIQUE (workspace_id, idempotency_key)` + partial unique index `uq_discovery_active_job_per_area`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/discovery/{discovery-provider.port.ts,fake-discovery.provider.ts,discovery.service.ts,discovery.controller.ts,discovery.module.ts}` (`FOR UPDATE SKIP LOCKED`, bounded cursor/page/candidate/retry/timeout, `CONTAINED`/`PARTIAL` overlap flag, preserves user edits & `IGNORED` state, sanitized error codes).
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/components/neighborhood-map.tsx` (dashed neutral candidate outline), `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx` (`Temukan Bangunan` button, status/count badge, `Ulangi` retry button, `Parsial` badge in list).
+  - Tests: `apps/api/test/{fake-discovery.spec.ts,discovery.integration.spec.ts,discovery.e2e-spec.ts}`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw06-classification-houses.md`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` applied `Discovery1735261200005`; repeat run -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 14/14, `web` 3/3) — **PASS**.
+  - `pnpm test:integration` (`7/7`: discovery partial unique active job + source dedup, buildings, areas, auth/workspace, PostGIS) — **PASS**.
+  - `pnpm test:e2e` (`20/20`: no boundary 422, missing idempotency key 400, replay same job, concurrent 409, PARTIAL/CONTAINED, rediscovery dedup & preserves manual edits/IGNORED, sanitized provider error & timeout, retry exhaustion 409, 10-page cap, foreign job 404, buildings/areas/auth/health) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web`) — **PASS**.
+- Bugs caught & fixed during PW-05:
+  - `DiscoveryService.enqueueJob` originally ran replay `SELECT` inside the aborted transaction after `23505` (causing `25P02` -> 500); moved replay lookup outside the rolled-back transaction block.
+  - `discovery.e2e-spec.ts` explicitly sets `process.env.NODE_ENV = 'test'` so shell-sourced `.env` (`NODE_ENV=development`) doesn't trigger `setImmediate` auto-run during deterministic tests.
+- Known limitations / unrun checks:
+  - Uses deterministic `FakeDiscoveryProvider` (`D20`); real Overture Maps regional extract adapter deferred pending authorized RT 013 area and ODbL review (`PW-11`).
+  - Remote GitHub Actions CI still unrun (no Git remote).
+- Decision changes / approver: None.
+- Review outcome / next task: `in_review` — STOP before `PW-06`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw06-classification-houses.md`.
