@@ -1,11 +1,11 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-05` (`done`). `PW-06` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Classification & Registered House Lifecycle (`PW-06`).
-- Current task: PW-06 (`in_review`).
-- Next gate: Review `feat/pw-06-classification-houses`, merge to `main`, and approve `PW-07` (`docs/superpowers/plans/2026-12-27-pw07-households.md`).
-- Branch/commit: `feat/pw-06-classification-houses` (base `main` commit `37fc12a`).
-- Tests: `PW-06` unit (contracts 1/1, api 14/14, web 3/3), integration (8/8), API E2E (22/22), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
-- Blockers: None for `PW-06`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
+Baseline 2026-12-27. `PW-00`–`PW-06` (`done`). `PW-07` implemented and verified (`in_review`).
+- Current phase: Phase 1 — Household Occupancy & Family (`PW-07`).
+- Current task: PW-07 (`in_review`).
+- Next gate: Review `feat/pw-07-households`, merge to `main`, and approve `PW-08` (`docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`).
+- Branch/commit: `feat/pw-07-households` (base `main` commit `e1688db`).
+- Tests: `PW-07` unit (contracts 1/1, api 14/14, web 3/3), integration (9/9), API E2E (24/24), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
+- Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
 ## Update template (append for each task)
@@ -249,3 +249,30 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-06-classification-houses` (incl. `b4f46d1` MapLibre v6 worker fix) reviewed and merged to `main`.
 - Status: `done` (zero blocking defects).
 - Next task: `PW-07` (`in_progress`) on branch `feat/pw-07-households`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-07
+- Branch / commit: `feat/pw-07-households` (base `main` `e1688db`).
+- Status: `in_review`
+- Scope / BR + P IDs: `P06`, `P07`, `BR-07`, `BR-08`, `BR-09`, `BR-16`, `D24`.
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`HoldingRelation`, `HouseHoldingDto`, `FamilyMemberDto`, `HouseholdDto`).
+  - `apps/api/src/db/migrations/0007-households.ts` (enables `btree_gist`; creates `households`, `house_holdings` with `excl_house_holdings_no_overlap` half-open `daterange` GiST exclusion constraint, `uq_house_holdings_active_household`, `idx_house_holdings_house_active`, `chk_house_holdings_dates`, and `family_members` with nullable names & `uq_family_members_single_active_head`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/households/{households.dto.ts,households.service.ts,households.controller.ts,households.module.ts}` (`GET/POST /houses/:id/households`, `PATCH /households/:id`, `POST /households/:id/end-occupancy`, `POST /households/:id/move`, `GET/POST /households/:id/members`, `PATCH/DELETE /members/:id` soft-archive).
+  - `apps/api/src/modules/houses/houses.service.ts` (`PW-OCCUPANCY-VACANT-CONFLICT` `409` when setting `VACANT` with active `house_holdings`).
+  - `apps/api/src/modules/buildings/buildings.service.ts` (`PW-ACTIVE-OCCUPANCY-EXISTS` `409` when archiving a building whose linked house has active `house_holdings`).
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/components/households-panel.tsx`, `apps/web/src/components/building-detail-sheet.tsx`.
+  - Tests: `apps/api/test/{households.integration.spec.ts,households.e2e-spec.ts}`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` applied `Households1735261200007`; repeat run -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 14/14, `web` 3/3) — **PASS**.
+  - `pnpm test:integration` (`7 files, 9/9`: `btree_gist` non-overlap exclusion, single active holding, single active head, composite FKs, houses, discovery, buildings, areas, auth/workspace, PostGIS) — **PASS**.
+  - `pnpm test:e2e` (`7 files, 24/24`: multiple households, atomic move preserving history, blocks `VACANT` & archive with active occupancy, nullable member names, single active head, soft-archive member, tenant isolation 404, plus all prior suites) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` 6 routes + MapLibre worker copy) — **PASS**.
+- Known limitations / unrun checks:
+  - Interactive Playwright browser QA and remote GitHub Actions CI remain unrun (no Git remote).
+  - Real resident data strictly prohibited; synthetic fixtures only.
+- Decision changes / approver: None.
+- Review outcome / next task: `in_review` — STOP before `PW-08`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`.
