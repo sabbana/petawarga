@@ -16,25 +16,26 @@
 | `pnpm audit --audit-level=high` | **PASS** (0 vulnerabilities) |
 | `pnpm lint` (all 3 packages) | **PASS** |
 | `pnpm typecheck` (all 3 packages) | **PASS** |
-| `pnpm db:migrate` (×2, migrations `0001`–`0009`) | **PASS** (`No migrations are pending`) |
-| `pnpm test` | **PASS** (`contracts` 1/1, `api` 16/16, `web` 11/11) |
+| `pnpm db:migrate` (×2, migrations `0001`–`0010`) | **PASS** (`No migrations are pending`) |
+| `pnpm test` | **PASS** (`contracts` 1/1, `api` 27/27, `web` 20/20) |
 | `pnpm test:integration` | **PASS** (9 files, 11/11) |
-| `pnpm test:e2e` | **PASS** (10 files, 27/27) |
-| `env -u NODE_ENV pnpm build` | **PASS** (`contracts`, `api`, `web` 7 static/dynamic routes incl. `/manifest.webmanifest`, `/workspaces/[workspaceId]/insights`) |
+| `pnpm test:e2e` | **PASS** (11 files, 29/29) |
+| `pnpm --filter @petawarga/web test:e2e:ui` (`360px` mobile Chromium) | **PASS** (`1/1`, `3.9s`) |
+| `env -u NODE_ENV pnpm build` | **PASS** (`contracts`, `api`, `web` 9 static + 6 dynamic routes incl. `/privacy`, `/icon.svg`, `/houses`, `/people`, `/settings`) |
 | Esri ArcGIS Basemap Styles v2 live check (`NEXT_PUBLIC_ESRI_API_KEY`) | **PASS** (`HTTP 200`, key not logged) |
-| Overture Maps STAC root (`https://stac.overturemaps.org/catalog.json`) | **PASS** (latest release `2026-12-16.0`) |
+| Overture Maps live STAC + GeoParquet (`2026-12-16.0`, synthetic Monas bbox) | **PASS** (`21` real footprints in `10.7s`, `0ms` warm cache; default `DISCOVERY_PROVIDER=fake` for CI) |
 
 ---
 
 ## 2. Backup & Restore Drill (Local PostgreSQL 18 + PostGIS 3.7)
 
 Executed against local dev database into isolated database `petawarga_restore_drill` (non-destructive, cleaned up immediately):
-- `pg_dump -Fc --no-owner --no-acl`: **PASS** (`60,216` bytes, `2s`)
-- `pg_restore --no-owner --no-acl`: **PASS** (`1s`)
+- `pg_dump -Fc --no-owner --no-acl` (`postgresql@18` `18.7`): **PASS** (`68 KB` dump)
+- `pg_restore --no-owner --no-acl`: **PASS**
 - Restored checks:
   - `postgis=3.7 USE_GEOS=1 USE_PROJ=1 USE_STATS=1`
-  - `migrations=9` (`0001`–`0009`)
-  - All `17` tables restored (`areas`, `building_sources`, `buildings`, `discovery_jobs`, `family_members`, `house_holdings`, `house_notes`, `house_photos`, `house_recognition`, `households`, `houses`, `sessions`, `spatial_ref_sys`, `typeorm_migrations`, `users`, `workspace_members`, `workspaces`)
+  - `migrations=10` (`0001`–`0010`)
+  - All `18` tables restored (incl. `building_profiles`)
 - Cleanup: temporary DB dropped and dump file deleted.
 - Note: Meets `RPO ≤ 24h / RTO ≤ 4h` structurally (`D25`); production scheduled backup automation + **private object storage (photo) backup/restore drill** still required once prod S3/R2/Garage is provisioned.
 
