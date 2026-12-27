@@ -59,16 +59,17 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await page.getByRole('button', { name: /Buat Akun/i }).click();
 
     await page.waitForURL('**/workspaces');
-    await expect(page.getByRole('heading', { name: 'Ruang Kerja', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ruang kerja', exact: true })).toBeVisible();
 
-    // 3. Create private workspace
+    // 3. Create private workspace via modal dialog
     const wsName = `Synthetic WS ${tag}`;
+    await page.getByRole('button', { name: /Buat ruang kerja/i }).first().click();
     await page.getByLabel('Nama ruang kerja').fill(wsName);
     await page.getByRole('button', { name: 'Buat', exact: true }).click();
     await expect(page.getByText(wsName)).toBeVisible();
 
     // 4. Open Areas page
-    await page.getByRole('link', { name: 'Kelola Area' }).first().click();
+    await page.getByRole('link', { name: /Kelola area/i }).first().click();
     await page.waitForURL('**/areas');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
