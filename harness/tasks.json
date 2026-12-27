@@ -265,10 +265,23 @@
       ],
       "title": "Insights + PWA + mobile polish",
       "acceptance": "counts exclude candidates/archived, installable shell, offline warning, no personal cache, keyboard/touch",
-      "status": "in_progress",
+      "status": "done",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-10-insights-pwa; no tracked .env or secrets; no new migration needed",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "pnpm lint, pnpm typecheck, pnpm db:migrate (x2: No migrations are pending)",
+        "pnpm test (contracts 1/1, api 16/16, web 11/11 incl. manifest & static-only SW allowlist policy) passed",
+        "pnpm test:integration passed (9 files, 11/11)",
+        "pnpm test:e2e passed (10 files, 27/27 incl. insights summary: 0% empty, excludes candidates/ignored/archived, active households, cross-tenant 404)",
+        "env -u NODE_ENV pnpm build passed (incl. /manifest.webmanifest and /workspaces/[workspaceId]/insights)"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-11 release gate."
+      }
     },
     {
       "id": "PW-11",
@@ -277,7 +290,7 @@
       ],
       "title": "Release gate phase 1",
       "acceptance": "all P01–P11, tests/security, provider/consent/retention approval, backup restore, staging smoke, manual QA; no production deploy without approval",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

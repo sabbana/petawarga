@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="PetaWarga">
+  <rect width="192" height="192" rx="36" fill="#15803d"/>
+  <path d="M96 38 44 82v68h36v-40h32v40h36V82L96 38Z" fill="#ffffff"/>
+  <circle cx="96" cy="84" r="10" fill="#15803d"/>
+</svg>

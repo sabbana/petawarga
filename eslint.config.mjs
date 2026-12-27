@@ -8,6 +8,7 @@ export default [
       '**/node_modules/**',
       '**/coverage/**',
       '**/public/maplibre-gl-worker.mjs',
+      '**/public/sw.js',
     ],
   },
   ...tseslint.configs.recommended,
