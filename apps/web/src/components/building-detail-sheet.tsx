@@ -15,6 +15,7 @@ import {
   updateHouse,
 } from '@/lib/api-client';
 import HouseholdsPanel from './households-panel';
+import PhotosPanel from './photos-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
 
 interface BuildingDetailSheetProps {
@@ -208,6 +209,7 @@ export default function BuildingDetailSheet({
             </button>
           </div>
           <HouseholdsPanel workspaceId={workspaceId} houseId={house.id} />
+          <PhotosPanel workspaceId={workspaceId} houseId={house.id} />
           <RecognitionNotesPanel
             workspaceId={workspaceId}
             houseId={house.id}

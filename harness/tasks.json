@@ -240,10 +240,23 @@
       ],
       "title": "Secure house photos & search",
       "acceptance": "reject malicious image and cross-tenant access, EXIF strip, search scoped, tap result map",
-      "status": "in_progress",
+      "status": "done",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-09-photos-search; no tracked .env or secrets; .private-storage/ gitignored",
+        "sharp@0.35.6 and @types/multer@2.3.0 installed; pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "Migration PhotosSearch1735261200009 (house_photos with checks, unique object_key, composite FK) applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 16/16, web 9/9) passed",
+        "pnpm test:integration passed (9 files, 11/11: house_photos checks/FK/unique, search never leaks other author note to owner, wildcard escaping)",
+        "pnpm test:e2e passed (9 files, 26/26: spoofed SVG 422, oversized 413, EXIF GPS stripped, private no-store/nosniff headers, cross-tenant photo 404, delete -> 404, scoped search centroid)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web 6 routes)"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-10."
+      }
     },
     {
       "id": "PW-10",
@@ -252,7 +265,7 @@
       ],
       "title": "Insights + PWA + mobile polish",
       "acceptance": "counts exclude candidates/archived, installable shell, offline warning, no personal cache, keyboard/touch",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

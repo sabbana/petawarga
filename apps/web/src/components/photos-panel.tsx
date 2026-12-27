@@ -1,0 +1,136 @@
+'use client';
+
+import { type HousePhotoDto, MAX_PHOTO_BYTES } from '@petawarga/contracts';
+import { type ChangeEvent, useCallback, useEffect, useState } from 'react';
+import {
+  ApiClientError,
+  deleteHousePhoto,
+  getHousePhotoContentUrl,
+  listHousePhotos,
+  uploadHousePhoto,
+} from '@/lib/api-client';
+
+interface PhotosPanelProps {
+  workspaceId: string;
+  houseId: string;
+}
+
+export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) {
+  const [photos, setPhotos] = useState<HousePhotoDto[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadPhotos = useCallback(async (): Promise<void> => {
+    try {
+      setPhotos(await listHousePhotos(workspaceId, houseId));
+    } catch {
+      // Non-blocking for detail sheet.
+    }
+  }, [houseId, workspaceId]);
+
+  useEffect(() => {
+    void loadPhotos();
+  }, [loadPhotos]);
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      setError('Ukuran foto maksimal 5 MB.');
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await uploadHousePhoto(workspaceId, houseId, file);
+      setPhotos((prev) => [created, ...prev]);
+      setNotice('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Gagal mengunggah foto.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(photoId: string): Promise<void> {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await deleteHousePhoto(workspaceId, photoId);
+      setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+      setNotice('Foto dihapus.');
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus foto.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+          Foto Rumah (Privat, Tanpa EXIF/GPS)
+        </h3>
+        <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50">
+          <span>{busy ? 'Mengunggah...' : 'Unggah Foto'}</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={busy}
+            onChange={(e) => {
+              void handleFileChange(e);
+            }}
+            className="sr-only"
+          />
+        </label>
+      </div>
+
+      {photos.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {photos.map((photo) => (
+            <div key={photo.id} className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+              <img
+                src={getHousePhotoContentUrl(workspaceId, photo.id)}
+                alt="Foto rumah privat"
+                className="h-24 w-full object-cover"
+              />
+              <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-600">
+                <span>
+                  {photo.width}×{photo.height}
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    void handleDelete(photo.id);
+                  }}
+                  className="font-medium text-red-700 hover:underline"
+                >
+                  Hapus
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {notice && (
+        <p role="status" className="text-xs text-green-700">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

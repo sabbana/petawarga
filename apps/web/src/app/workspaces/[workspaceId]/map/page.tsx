@@ -8,6 +8,7 @@ import type {
   BuildingViewportItemDto,
   DiscoveryJobDto,
   RecognitionInsightsDto,
+  SearchResultItemDto,
 } from '@petawarga/contracts';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ import {
   listBuildingsViewport,
   listDiscoveryJobs,
   retryDiscoveryJob,
+  searchWorkspace,
   startDiscoveryJob,
 } from '@/lib/api-client';
 import {
@@ -91,6 +93,9 @@ export default function MapPage() {
   const [jobs, setJobs] = useState<DiscoveryJobDto[]>([]);
   const [discovering, setDiscovering] = useState(false);
   const [insights, setInsights] = useState<RecognitionInsightsDto | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResultItemDto[]>([]);
+  const [searching, setSearching] = useState(false);
 
   const [userLocation, setUserLocation] = useState<DeviceLocation | null>(null);
   const [centerTarget, setCenterTarget] = useState<MapCenterTarget | null>(null);
@@ -235,6 +240,44 @@ export default function MapPage() {
       active = false;
     };
   }, [selectedBuildingId, workspaceId]);
+
+  async function handleSearchSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      return;
+    }
+    setSearching(true);
+    setError(null);
+    try {
+      const res = await searchWorkspace(workspaceId, trimmed, selectedAreaId || undefined);
+      setSearchResults(res.items);
+      if (res.items.length === 0) {
+        setNotice(`Tidak ada hasil untuk "${trimmed}".`);
+      }
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Gagal mencari data.');
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function handleSelectSearchResult(item: SearchResultItemDto): void {
+    setSelectedBuildingId(item.buildingId);
+    if (item.center) {
+      const [lon, lat] = item.center;
+      locationRequestIdRef.current += 1;
+      setCenterTarget({
+        lon,
+        lat,
+        requestId: locationRequestIdRef.current,
+        animate: true,
+      });
+      setBbox(computeBboxAround(lon, lat));
+    }
+    setSearchResults([]);
+  }
 
   async function handleStartDiscovery(): Promise<void> {
     if (!selectedAreaId) return;
@@ -463,6 +506,61 @@ export default function MapPage() {
             {discovering ? 'Memindai...' : 'Temukan Bangunan'}
           </button>
         </div>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          void handleSearchSubmit(e);
+        }}
+        className="mt-3 flex flex-wrap gap-2"
+        role="search"
+        aria-label="Cari rumah, keluarga, atau catatan pribadi"
+      >
+        <input
+          type="search"
+          aria-label="Cari rumah, anggota, atau catatan pribadi"
+          placeholder="Cari rumah, nomor, keluarga, atau catatan Anda..."
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            if (!e.target.value.trim()) setSearchResults([]);
+          }}
+          className="min-h-[44px] flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+        />
+        <button
+          type="submit"
+          disabled={searching}
+          className="min-h-[44px] rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {searching ? 'Mencari...' : 'Cari'}
+        </button>
+      </form>
+
+      {searchResults.length > 0 && (
+        <ul
+          aria-label="Hasil pencarian"
+          className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white"
+        >
+          {searchResults.map((item) => (
+            <li key={`${item.kind}:${item.id}`}>
+              <button
+                type="button"
+                onClick={() => handleSelectSearchResult(item)}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-slate-50"
+              >
+                <span>
+                  <strong className="text-slate-900">{item.title}</strong>
+                  {item.subtitle ? (
+                    <span className="ml-2 text-xs text-slate-500">{item.subtitle}</span>
+                  ) : null}
+                </span>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                  {item.kind}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       {insights && (

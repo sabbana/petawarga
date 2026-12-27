@@ -242,6 +242,44 @@ export interface RecognitionInsightsDto {
   knownPercent: number;
 }
 
+export type PhotoContentType = 'image/jpeg' | 'image/png' | 'image/webp';
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB (D23)
+export const ALLOWED_PHOTO_CONTENT_TYPES: readonly PhotoContentType[] = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+];
+
+export interface HousePhotoDto {
+  id: string;
+  houseId: string;
+  contentType: PhotoContentType;
+  byteSize: number;
+  width: number;
+  height: number;
+  createdAt: string;
+}
+
+export type SearchResultKind = 'HOUSE' | 'BUILDING' | 'HOUSEHOLD' | 'MEMBER' | 'NOTE';
+
+export interface SearchResultItemDto {
+  kind: SearchResultKind;
+  id: string;
+  buildingId: string;
+  houseId: string | null;
+  title: string;
+  subtitle: string | null;
+  center: GeoJsonPosition | null;
+}
+
+export interface SearchResponseDto {
+  query: string;
+  items: SearchResultItemDto[];
+  truncated: boolean;
+}
+
+export const SEARCH_MAX_RESULTS = 25;
+
 export const VIEWPORT_MAX_SPAN_DEG = 0.02; // D23
 export const VIEWPORT_MAX_BUILDINGS = 500; // D23
 export const BUILDING_MAX_VERTICES = 500; // D23
