@@ -590,3 +590,11 @@ Review outcome / next task:
 - Verified evidence:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.3s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`10` static + `6` dynamic routes) — **PASS**.
   - Playwright screenshots (`.../scratch/areas-std-qa/`): `Forest Green` (`ID`), `Midnight Blue Dark` (`EN`), `Olive & Sand` (`360px` mobile) — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 3`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Consistent Content Width (`max-w-4xl`)
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `2bf07c4`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Standardized `<main>` container width across all 5 non-map workspace routes from mixed `max-w-2xl` / `max-w-3xl` / `max-w-4xl` to **`mx-auto max-w-4xl`** (`896px`): `settings`, `areas`, `insights` updated to match `people` and `houses`.
+- Verified evidence:
+  - Playwright bounding-box check at `1280×820`: `houses`, `people`, `insights`, `areas`, `settings` all measured **`left=306px width=896px`** (pixel-identical).
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.7s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` — **PASS**. Synthetic DB rows cleaned (`DELETE 2`).

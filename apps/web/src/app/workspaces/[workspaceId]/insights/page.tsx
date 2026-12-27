@@ -50,7 +50,7 @@ export default function InsightsPage() {
   }, [loadSummary]);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4">
+    <main className="mx-auto max-w-4xl space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">

@@ -157,7 +157,7 @@ export default function AreasPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4">
+    <main className="mx-auto max-w-4xl space-y-4">
       {/* Standard page header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
