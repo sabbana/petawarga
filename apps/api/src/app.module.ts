@@ -8,9 +8,11 @@ import { AuthWorkspace1735261200002 } from './db/migrations/0002-auth-workspace'
 import { Areas1735261200003 } from './db/migrations/0003-areas';
 import { Buildings1735261200004 } from './db/migrations/0004-buildings';
 import { Discovery1735261200005 } from './db/migrations/0005-discovery';
+import { Houses1735261200006 } from './db/migrations/0006-houses';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
+import { HousesModule } from './modules/houses/houses.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SessionEntity } from './modules/auth/entities/session.entity';
 import { UserEntity } from './modules/auth/entities/user.entity';
@@ -35,6 +37,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
           Areas1735261200003,
           Buildings1735261200004,
           Discovery1735261200005,
+          Houses1735261200006,
         ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
@@ -49,6 +52,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     AreasModule,
     BuildingsModule,
     DiscoveryModule,
+    HousesModule,
   ],
 })
 export class AppModule implements NestModule {

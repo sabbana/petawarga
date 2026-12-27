@@ -35,6 +35,7 @@ import { SessionGuard } from '../auth/session.guard';
 import {
   BUILDING_CLASSIFICATIONS,
   BUILDING_STATES,
+  ClassifyBuildingDto,
   CreateBuildingDto,
   UpdateBuildingDto,
 } from './buildings.dto';
@@ -178,6 +179,125 @@ export class BuildingsController {
       traceId,
       'PW-BUILDING-200',
       { id: 'Bangunan diperbarui', en: 'Building updated' },
+      updated,
+    );
+  }
+
+  private assertIdAndVersion(buildingId: string, ifMatch: string | undefined): number {
+    if (!isUuid(buildingId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-BUILDING-ID', {
+        id: 'Format building ID tidak valid',
+        en: 'Invalid building ID format',
+      });
+    }
+    const expectedVersion = parseQuotedIfMatch(ifMatch);
+    if (expectedVersion === null) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
+        id: 'Header If-Match integer bertanda kutip wajib dikirim',
+        en: 'Quoted integer If-Match header is required',
+      });
+    }
+    return expectedVersion;
+  }
+
+  @Post(':id/classify')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  async classify(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body() dto: ClassifyBuildingDto,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    const expectedVersion = this.assertIdAndVersion(buildingId, ifMatch);
+    const updated = await this.buildingsService.classify(
+      access.workspaceId,
+      buildingId,
+      expectedVersion,
+      dto,
+    );
+    res.setHeader('ETag', `"${updated.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-200',
+      { id: 'Bangunan diklasifikasikan', en: 'Building classified' },
+      updated,
+    );
+  }
+
+  @Post(':id/ignore')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  async ignore(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    const expectedVersion = this.assertIdAndVersion(buildingId, ifMatch);
+    const updated = await this.buildingsService.ignore(
+      access.workspaceId,
+      buildingId,
+      expectedVersion,
+    );
+    res.setHeader('ETag', `"${updated.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-200',
+      { id: 'Kandidat diabaikan', en: 'Candidate ignored' },
+      updated,
+    );
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  async restore(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    const expectedVersion = this.assertIdAndVersion(buildingId, ifMatch);
+    const updated = await this.buildingsService.restore(
+      access.workspaceId,
+      buildingId,
+      expectedVersion,
+    );
+    res.setHeader('ETag', `"${updated.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-200',
+      { id: 'Bangunan dipulihkan', en: 'Building restored' },
+      updated,
+    );
+  }
+
+  @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  async archive(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    const expectedVersion = this.assertIdAndVersion(buildingId, ifMatch);
+    const updated = await this.buildingsService.archive(
+      access.workspaceId,
+      buildingId,
+      expectedVersion,
+    );
+    res.setHeader('ETag', `"${updated.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-200',
+      { id: 'Bangunan diarsipkan', en: 'Building archived' },
       updated,
     );
   }
