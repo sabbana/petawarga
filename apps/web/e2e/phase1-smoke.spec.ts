@@ -48,18 +48,39 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await page.waitForURL('**/areas');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    // 5. Navigate to Insights (empty workspace must show 0%)
+    // 5. Navigate across AppShell menu (Rumah, Warga, Progres, Pengaturan)
     const workspaceId = page.url().split('/workspaces/')[1]?.split('/')[0];
     expect(workspaceId).toBeTruthy();
+
+    await page.goto(`/workspaces/${workspaceId}/houses`);
+    await expect(page.getByRole('heading', { name: /Rumah terdaftar/i })).toBeVisible();
+
+    await page.goto(`/workspaces/${workspaceId}/people`);
+    await expect(page.getByRole('heading', { name: 'Warga', exact: true })).toBeVisible();
+
+    await page.goto(`/workspaces/${workspaceId}/settings`);
+    await expect(page.getByRole('heading', { name: 'Pengaturan', exact: true })).toBeVisible();
+    await expect(page.getByText('Tersedia pada tahap berikutnya.').first()).toBeVisible();
+
     await page.goto(`/workspaces/${workspaceId}/insights`);
     await expect(page.getByRole('heading', { name: /Ringkasan Lingkungan/i })).toBeVisible();
-    await expect(page.getByText('0%')).toBeVisible();
+    await expect(page.getByText('0%').first()).toBeVisible();
 
-    // 6. Navigate to Map (verify search bar, legend, GPS button, and list fallback)
+    // 6. Navigate to Map (verify search bar, legend, list fallback, and zero horizontal overflow across 6 viewports)
     await page.goto(`/workspaces/${workspaceId}/map`);
     await expect(page.getByRole('heading', { name: 'Peta Lingkungan' })).toBeVisible();
     await expect(page.getByRole('search')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Keterangan warna peta' })).toBeVisible();
+
+    for (const width of [320, 360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: width < 620 ? 740 : 800 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(1);
+    }
+
+    await page.setViewportSize({ width: 360, height: 740 });
     await expect(page.getByRole('tab', { name: 'Daftar' })).toBeVisible();
     await page.getByRole('tab', { name: 'Daftar' }).click();
     await expect(page.getByLabel('Longitude')).toBeVisible();

@@ -414,3 +414,22 @@ Review outcome / next task:
   - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` incl. `/privacy`) — **PASS**.
   - Local synthetic Playwright DB rows cleaned up (`DELETE 2`, `DELETE 3`).
 - Review outcome / next task: `in_review` — STOP for final Product Owner sign-off on Personal POC (`PW-11`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Design System v0.1 + P1 Refactor
+- Branch / commit: `feat/pw-11-poc-readiness` (design pack committed separately at `858f751`; API P1 refactor at `549e040`).
+- Status: `in_review`
+- Scope:
+  - Applied `docs/design/` (`DESIGN_SYSTEM.md`, `tokens.css`, `design-tokens.json`, `COMPONENT_SPEC.md`, `SCREEN_SPEC.md`, `UI_QA_CHECKLIST.md`) and appended `Frontend design contract` to `AGENTS.md`.
+  - Installed `lucide-react@1.96.0` (0 peer issues, 0 high vulnerabilities).
+  - API P1 refactor: fixed `HouseholdsService.listByHouse` N+1 (batched `ANY($2::uuid[])`), added shared `common/db/pg-helpers.ts`, `common/tenant/tenant-lookups.ts`, `common/validation/uuid.ts` (`assertUuid`/`assertIfMatch`), injected `APP_CONFIG` in `PhotosModule`/`LocalDiskStorageProvider`, added single-query `GET /workspaces/:workspaceId/people`.
+  - Web: semantic Tailwind v4 tokens (`globals.css`, light + dark), `Inter` (`next/font/google`), `MAP_STATUS_COLORS` (`lib/design-tokens.ts`), DRY `apiRequest<T>` in `lib/api-client.ts`, UI primitives (`ui/{button,badge,async-state}.tsx`), responsive `AppShell` (`172px` desktop / `60px` compact `621–790px` / horizontal mobile `≤620px`), dominant `/map` + right detail panel (`next/dynamic` `BuildingDetailSheet`, `Promise.all` initial load), parallelized `BuildingDetailSheet` fetches directly from `building.houseId`, and added `/houses` (`S04`), `/people` (`S05`), `/settings` (`S07`, Phase 1 `PRIVATE`-only locked).
+- Verified evidence:
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts` 1/1, `api` 18/18, `web` 12/12), `pnpm --filter @petawarga/api test:integration` (`11/11`), `pnpm --filter @petawarga/api test:e2e` (`27/27`), `env -u NODE_ENV pnpm build` (`12` routes incl. `/houses`, `/people`, `/settings`) — **PASS**.
+  - Playwright `UI_QA_CHECKLIST` smoke (`apps/web/e2e/phase1-smoke.spec.ts`): `/privacy`, `/manifest.webmanifest`, `/sw.js`, `/register` -> `/workspaces` -> `/areas` -> `/houses` -> `/people` -> `/settings` (Phase 1 lock) -> `/insights` (`0%`) -> `/map` (search, legend, list fallback, **0px horizontal overflow across `320`, `360`, `390`, `768`, `1024`, `1440`px**), offline banner — **PASS (`4.0s`)**. Synthetic DB rows deleted.
+- Intentional design deviations (`AGENT_HANDOFF.md`):
+  - `isHome` kept strictly separate from `recognition` (`BR-10`), never folded into a status enum.
+  - `SHARED`/`COMMUNITY` settings options shown disabled (`"Tersedia pada tahap berikutnya."`) in Phase 1 (`BR-14`).
+  - Uses MapLibre GL + real API contracts (never prototype mock Canvas/data).
+- Unchecked / deferred UI QA items:
+  - Visual screenshot diff against `prototype.html` in both dark & light themes, 200% zoom manual check, and live satellite imagery contrast check require manual browser review.
+- Review outcome / next task: `in_review` — STOP for Product Owner sign-off before merging `feat/pw-11-poc-readiness` into `main` or starting Phase 2 (`PW-12`).
