@@ -99,7 +99,8 @@
   --color-info: var(--pw-info);
   --color-info-surface: var(--pw-info-surface);
   --color-info-foreground: var(--pw-info-foreground);
-  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-geist), Geist, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
@@ -107,6 +108,14 @@ body {
   background-color: var(--pw-background);
   color: var(--pw-foreground);
   overflow-x: hidden;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
 }
 
 :focus-visible {

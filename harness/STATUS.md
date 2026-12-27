@@ -518,3 +518,16 @@ Review outcome / next task:
 - Verified evidence:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` Playwright smoke (`1/1` in `3.6s`) — **PASS**.
   - Playwright screenshots (`.../scratch/sidebar-qa/`): desktop `1280px` light (`/map`, `/settings`, `/settings` scrolled fixed, `/areas`), desktop `1280px` dark (`/settings`), tablet `768px` compact rail, mobile `360px` horizontal header — **`0` errors**, **`0px` horizontal overflow** across `320`, `360`, `390`, `768`, `1024`, `1440`px, measured sidebar width `228px`. Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Typography Upgrade — Geist & Geist Mono
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `5c3d9bd`, explicitly approved by Product Owner via Q&A).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Decision change / approver: Product Owner explicitly approved switching typography from **`Inter`** to **`Geist`** (plus **`Geist Mono`** for audit codes, tokens, and coordinates) in `docs/design/DESIGN_SYSTEM.md`.
+- Files changed:
+  - `apps/web/src/app/layout.tsx`: replaced `Inter` with `Geist` (`--font-geist`) and `Geist_Mono` (`--font-geist-mono`) via `next/font/google` (zero new packages).
+  - `apps/web/src/app/globals.css`: wired `--font-sans` & `--font-mono`, enabled `line-height: 1.5`, `text-rendering: optimizeLegibility`, `kern`/`liga` OpenType features, and `-0.02em` tracking on `h1`/`h2`.
+  - `docs/design/DESIGN_SYSTEM.md`: documented approved PO update from `Inter` to `Geist` + `Geist Mono`.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` Playwright smoke (`1/1` in `4.2s`) — **PASS**.
+  - Chromium `document.fonts` + `getComputedStyle` check: loaded `Geist (100 900)`, `bodyFontFamily: Geist, ...`, `MONO FONT: "Geist Mono", ...`, `h1LetterSpacing: -0.92px`, **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**.
+  - Screenshots visually inspected (`.../scratch/geist-qa/`): `/`, `/login`, `/workspaces`, `/map`, `/settings` (desktop + `360px` mobile). Synthetic DB rows cleaned (`DELETE 2`).
