@@ -1,10 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-06` (`done`). `PW-07` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Household Occupancy & Family (`PW-07`).
-- Current task: PW-07 (`in_review`).
-- Next gate: Review `feat/pw-07-households`, merge to `main`, and approve `PW-08` (`docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`).
-- Branch/commit: `feat/pw-07-households` (base `main` commit `e1688db`).
-- Tests: `PW-07` unit (contracts 1/1, api 14/14, web 3/3), integration (9/9), API E2E (24/24), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
+Baseline 2026-12-27. `PW-00`–`PW-07` (`done`). `PW-08` started (`in_progress`).
+- Current phase: Phase 1 — Private Notes & Personal Recognition (`PW-08`).
+- Current task: PW-08 (`in_progress`).
+- Next gate: Complete `PW-08` (`docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`), verify, and stop `in_review` before `PW-09`.
+- Branch/commit: `feat/pw-08-recognition-notes`.
+- Tests: `PW-07` independent review passed unit (contracts 1/1, api 14/14, web 9/9), integration (9/9), API E2E (24/24), lint, typecheck, build, frozen install, peers, audit, and migration check.
 - Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
@@ -276,3 +276,9 @@ Review outcome / next task:
   - Real resident data strictly prohibited; synthetic fixtures only.
 - Decision changes / approver: None.
 - Review outcome / next task: `in_review` — STOP before `PW-08`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-07 Review Approval
+- Branch / commit: `feat/pw-07-households` (incl. map UX commits `8b2c2e6` default device location, `22f9347` Esri v2 endpoint & custom street style override, `a5d01e9` Next.js root `.env` public map loader) reviewed and merged to `main`.
+- Status: `done` (zero blocking defects).
+- Checks re-run independently: `pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm audit --audit-level=high`, `pnpm lint`, `pnpm typecheck`, `pnpm db:migrate` (no pending), `pnpm test` (`contracts` 1/1, `api` 14/14, `web` 9/9), `pnpm test:integration` (9/9), `pnpm test:e2e` (24/24), `env -u NODE_ENV pnpm build` — **all passed**.
+- Next task: `PW-08` (`in_progress`) on branch `feat/pw-08-recognition-notes`.
