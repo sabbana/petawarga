@@ -13,6 +13,7 @@ import {
 import { CalendarX2 } from 'lucide-react';
 import { formatHoldingRelation } from '@/lib/labels';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
+import { useToast } from './ui/toast';
 
 type PendingHouseholdConfirm =
   | { kind: 'archiveMember'; memberId: string; version: number }
@@ -25,12 +26,12 @@ interface HouseholdsPanelProps {
 }
 
 export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPanelProps) {
+  const toast = useToast();
   const [households, setHouseholds] = useState<HouseholdDto[]>([]);
   const [hhLabel, setHhLabel] = useState('');
   const [hhRelation, setHhRelation] = useState<HoldingRelation>('OWNER');
   const [memberDraft, setMemberDraft] = useState<Record<string, string>>({});
   const [memberIsHead, setMemberIsHead] = useState<Record<string, boolean>>({});
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pendingConfirm, setPendingConfirm] = useState<PendingHouseholdConfirm>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -40,11 +41,11 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
       const items = await listHouseholdsByHouse(workspaceId, houseId);
       setHouseholds(items);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal memuat keluarga.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memuat keluarga.');
     } finally {
       setLoading(false);
     }
-  }, [houseId, workspaceId]);
+  }, [houseId, toast, workspaceId]);
 
   useEffect(() => {
     void reload();
@@ -52,21 +53,20 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
 
   async function handleAddHousehold(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(null);
     try {
       await createHousehold(workspaceId, houseId, {
         label: hhLabel.trim() || null,
         relation: hhRelation,
       });
       setHhLabel('');
+      toast.success('Keluarga ditambahkan.');
       await reload();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menambah keluarga.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menambah keluarga.');
     }
   }
 
   async function handleAddMember(householdId: string): Promise<void> {
-    setError(null);
     try {
       const displayName = (memberDraft[householdId] ?? '').trim() || null;
       await createFamilyMember(workspaceId, householdId, {
@@ -75,21 +75,23 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
       });
       setMemberDraft((prev) => ({ ...prev, [householdId]: '' }));
       setMemberIsHead((prev) => ({ ...prev, [householdId]: false }));
+      toast.success('Anggota keluarga ditambahkan.');
       await reload();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menambah anggota keluarga.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menambah anggota keluarga.');
     }
   }
 
   async function executePendingConfirm(): Promise<void> {
     if (!pendingConfirm) return;
-    setError(null);
     setConfirmBusy(true);
     try {
       if (pendingConfirm.kind === 'archiveMember') {
         await archiveFamilyMember(workspaceId, pendingConfirm.memberId, pendingConfirm.version);
+        toast.success('Anggota keluarga diarsipkan.');
       } else {
         await endHouseholdOccupancy(workspaceId, pendingConfirm.householdId);
+        toast.success('Hunian aktif diakhiri.');
       }
       setPendingConfirm(null);
       await reload();
@@ -99,7 +101,7 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
           ? 'Gagal mengarsipkan anggota.'
           : 'Gagal mengakhiri hunian.';
       setPendingConfirm(null);
-      setError(err instanceof ApiClientError ? err.message : fallback);
+      toast.error(err instanceof ApiClientError ? err.message : fallback);
     } finally {
       setConfirmBusy(false);
     }
@@ -108,15 +110,6 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
   return (
     <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
       <h3 className="text-sm font-medium text-slate-900">Keluarga &amp; Hunian</h3>
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
-        >
-          {error}
-        </div>
-      )}
 
       <form onSubmit={handleAddHousehold} className="space-y-2">
         <input

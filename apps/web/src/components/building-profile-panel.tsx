@@ -12,6 +12,7 @@ import {
   saveBuildingProfile,
 } from '@/lib/api-client';
 import { getBuildingProfileMeta, OPERATIONAL_STATUS_OPTIONS } from '@/lib/labels';
+import { useToast } from './ui/toast';
 
 interface BuildingProfilePanelProps {
   workspaceId: string;
@@ -24,6 +25,7 @@ export default function BuildingProfilePanel({
   buildingId,
   classification,
 }: BuildingProfilePanelProps) {
+  const toast = useToast();
   const meta = getBuildingProfileMeta(classification);
   const [profile, setProfile] = useState<BuildingProfileDto | null>(null);
   const [categorySubtype, setCategorySubtype] = useState('');
@@ -33,14 +35,10 @@ export default function BuildingProfilePanel({
   const [shortDescription, setShortDescription] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setNotice(null);
-    setError(null);
     void getBuildingProfile(workspaceId, buildingId)
       .then((data) => {
         if (!active) return;
@@ -65,8 +63,6 @@ export default function BuildingProfilePanel({
   async function handleSave(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setBusy(true);
-    setNotice(null);
-    setError(null);
     try {
       const saved = await saveBuildingProfile(
         workspaceId,
@@ -81,9 +77,9 @@ export default function BuildingProfilePanel({
         profile?.version,
       );
       setProfile(saved);
-      setNotice('Profil bangunan disimpan.');
+      toast.success('Profil bangunan disimpan.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan profil bangunan.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan profil bangunan.');
     } finally {
       setBusy(false);
     }
@@ -219,17 +215,6 @@ export default function BuildingProfilePanel({
             {busy ? 'Menyimpan...' : 'Simpan Profil'}
           </button>
         </>
-      )}
-
-      {notice && (
-        <p role="status" className="text-[12px] text-accent">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-[12px] text-destructive">
-          {error}
-        </p>
       )}
     </form>
   );

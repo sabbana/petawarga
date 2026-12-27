@@ -12,6 +12,7 @@ import {
   uploadHousePhoto,
 } from '@/lib/api-client';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
+import { useToast } from './ui/toast';
 
 interface PhotosPanelProps {
   workspaceId: string;
@@ -20,11 +21,10 @@ interface PhotosPanelProps {
 }
 
 export default function PhotosPanel({ workspaceId, buildingId, houseId }: PhotosPanelProps) {
+  const toast = useToast();
   const [photos, setPhotos] = useState<HousePhotoDto[]>([]);
   const [busy, setBusy] = useState(false);
   const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const loadPhotos = useCallback(async (): Promise<void> => {
     try {
@@ -48,13 +48,11 @@ export default function PhotosPanel({ workspaceId, buildingId, houseId }: Photos
     if (!file) return;
 
     if (file.size > MAX_PHOTO_BYTES) {
-      setError('Ukuran foto maksimal 5 MB.');
+      toast.warning('Ukuran foto maksimal 5 MB.');
       return;
     }
 
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const created = buildingId
         ? await uploadBuildingPhoto(workspaceId, buildingId, file)
@@ -63,10 +61,10 @@ export default function PhotosPanel({ workspaceId, buildingId, houseId }: Photos
           : null;
       if (created) {
         setPhotos((prev) => [created, ...prev]);
-        setNotice('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
+        toast.success('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
       }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengunggah foto.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengunggah foto.');
     } finally {
       setBusy(false);
     }
@@ -74,16 +72,14 @@ export default function PhotosPanel({ workspaceId, buildingId, houseId }: Photos
 
   async function handleDelete(photoId: string): Promise<void> {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await deleteHousePhoto(workspaceId, photoId);
       setPhotos((prev) => prev.filter((p) => p.id !== photoId));
       setPhotoToDelete(null);
-      setNotice('Foto dihapus.');
+      toast.success('Foto dihapus.');
     } catch (err) {
       setPhotoToDelete(null);
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus foto.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menghapus foto.');
     } finally {
       setBusy(false);
     }
@@ -134,17 +130,6 @@ export default function PhotosPanel({ workspaceId, buildingId, houseId }: Photos
             </div>
           ))}
         </div>
-      )}
-
-      {notice && (
-        <p role="status" className="text-xs text-green-700">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
       )}
 
       <ConfirmationDialog

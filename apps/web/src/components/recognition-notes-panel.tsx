@@ -13,6 +13,7 @@ import {
   saveMyRecognition,
 } from '@/lib/api-client';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
+import { useToast } from './ui/toast';
 
 interface RecognitionNotesPanelProps {
   workspaceId: string;
@@ -27,14 +28,13 @@ export default function RecognitionNotesPanel({
   houseId,
   onRecognitionSaved,
 }: RecognitionNotesPanelProps) {
+  const toast = useToast();
   const [status, setStatus] = useState<RecognitionStatus>('UNKNOWN');
   const [isHome, setIsHome] = useState(false);
   const [notes, setNotes] = useState<HouseNoteDto[]>([]);
   const [noteText, setNoteText] = useState('');
   const [busy, setBusy] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const loadData = useCallback(async (): Promise<void> => {
     try {
@@ -66,16 +66,14 @@ export default function RecognitionNotesPanel({
   async function handleSaveRecognition(): Promise<void> {
     if (!houseId) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const saved = await saveMyRecognition(workspaceId, houseId, { status, isHome });
       setStatus(saved.status);
       setIsHome(saved.isHome);
-      setNotice('Status perkenalan pribadi disimpan.');
+      toast.success('Status perkenalan pribadi disimpan.');
       onRecognitionSaved?.();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan status perkenalan.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan status perkenalan.');
     } finally {
       setBusy(false);
     }
@@ -86,8 +84,6 @@ export default function RecognitionNotesPanel({
     const trimmed = noteText.trim();
     if (!trimmed) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const created = buildingId
         ? await createBuildingNote(workspaceId, buildingId, trimmed)
@@ -97,10 +93,10 @@ export default function RecognitionNotesPanel({
       if (created) {
         setNotes((prev) => [created, ...prev]);
         setNoteText('');
-        setNotice('Catatan pribadi disimpan.');
+        toast.success('Catatan pribadi disimpan.');
       }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan catatan pribadi.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan catatan pribadi.');
     } finally {
       setBusy(false);
     }
@@ -108,16 +104,14 @@ export default function RecognitionNotesPanel({
 
   async function handleDeleteNote(noteId: string): Promise<void> {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await deleteMyNote(workspaceId, noteId);
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
       setNoteToDelete(null);
-      setNotice('Catatan pribadi dihapus permanen.');
+      toast.success('Catatan pribadi dihapus permanen.');
     } catch (err) {
       setNoteToDelete(null);
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus catatan pribadi.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menghapus catatan pribadi.');
     } finally {
       setBusy(false);
     }
@@ -208,17 +202,6 @@ export default function RecognitionNotesPanel({
           </ul>
         )}
       </div>
-
-      {notice && (
-        <p role="status" className="text-xs text-green-700">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
-      )}
 
       <ConfirmationDialog
         open={noteToDelete !== null}

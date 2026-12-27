@@ -26,6 +26,7 @@ import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
+import { useToast } from './ui/toast';
 
 interface BuildingDetailSheetProps {
   workspaceId: string;
@@ -44,6 +45,7 @@ export default function BuildingDetailSheet({
   onRecognitionChanged,
   onClose,
 }: BuildingDetailSheetProps) {
+  const toast = useToast();
   const [nextClass, setNextClass] = useState<BuildingClassification>(building.classification);
   const [nextLabel, setNextLabel] = useState(building.label ?? '');
   const [house, setHouse] = useState<HouseDto | null>(null);
@@ -51,7 +53,6 @@ export default function BuildingDetailSheet({
   const [busy, setBusy] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [reclassifyConfirmOpen, setReclassifyConfirmOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!building.houseId) {
@@ -74,7 +75,6 @@ export default function BuildingDetailSheet({
   }, [building.houseId, workspaceId]);
 
   async function handleClassify(confirmArchiveEmptyHouse = false): Promise<void> {
-    setError(null);
     setBusy(true);
     try {
       const updated = await classifyBuilding(workspaceId, building.id, building.version, {
@@ -89,7 +89,9 @@ export default function BuildingDetailSheet({
         setReclassifyConfirmOpen(true);
       } else {
         setReclassifyConfirmOpen(false);
-        setError(err instanceof ApiClientError ? err.message : 'Gagal mengklasifikasikan bangunan.');
+        toast.error(
+          err instanceof ApiClientError ? err.message : 'Gagal mengklasifikasikan bangunan.',
+        );
       }
     } finally {
       setBusy(false);
@@ -97,7 +99,6 @@ export default function BuildingDetailSheet({
   }
 
   async function handleAction(action: 'ignore' | 'restore' | 'archive'): Promise<void> {
-    setError(null);
     setBusy(true);
     try {
       const updated = await buildingLifecycleAction(workspaceId, building.id, building.version, action);
@@ -112,7 +113,7 @@ export default function BuildingDetailSheet({
       }
     } catch (err) {
       setArchiveOpen(false);
-      setError(err instanceof ApiClientError ? err.message : 'Aksi gagal diproses.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Aksi gagal diproses.');
     } finally {
       setBusy(false);
     }
@@ -120,7 +121,6 @@ export default function BuildingDetailSheet({
 
   async function handleSaveOccupancy(): Promise<void> {
     if (!house) return;
-    setError(null);
     setBusy(true);
     try {
       const updated = await updateHouse(workspaceId, house.id, house.version, {
@@ -129,7 +129,7 @@ export default function BuildingDetailSheet({
       setHouse(updated);
       onUpdated(building, 'Status hunian rumah diperbarui.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal memperbarui status hunian.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memperbarui status hunian.');
     } finally {
       setBusy(false);
     }
@@ -167,15 +167,6 @@ export default function BuildingDetailSheet({
           Tutup
         </button>
       </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-3 rounded-[8px] border border-destructive/40 bg-surface px-3 py-2 text-[12px] text-destructive"
-        >
-          {error}
-        </div>
-      )}
 
       <div className="mt-4 space-y-2.5 border-t border-border pt-3">
         <div className="space-y-1">

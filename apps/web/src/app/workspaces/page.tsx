@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { BrandLogo } from '@/components/ui/brand-logo';
+import { useToast } from '@/components/ui/toast';
 import { WorkspaceMapThumb } from '@/components/workspace-map-thumb';
 import {
   ApiClientError,
@@ -35,6 +36,7 @@ function getInitials(name: string): string {
 
 export default function WorkspacesPage() {
   const router = useRouter();
+  const toast = useToast();
   const [user, setUser] = useState<AuthUserDto | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
   const [name, setName] = useState('');
@@ -92,6 +94,7 @@ export default function WorkspacesPage() {
       setWorkspaces((prev) => [created, ...prev]);
       setName('');
       setDialogOpen(false);
+      toast.success('Ruang kerja berhasil dibuat.');
     } catch (err) {
       if (err instanceof ApiClientError) {
         setModalError(err.message);
@@ -108,7 +111,7 @@ export default function WorkspacesPage() {
       await logoutAccount();
       router.push('/login');
     } catch {
-      setError('Gagal keluar. Coba lagi.');
+      toast.error('Gagal keluar. Coba lagi.');
     }
   }
 

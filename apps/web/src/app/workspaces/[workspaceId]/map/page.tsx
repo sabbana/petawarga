@@ -35,6 +35,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import AppShell from '@/components/layout/app-shell';
 import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
 import { StatusBadge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/toast';
 import {
   ApiClientError,
   createManualBuilding,
@@ -119,9 +120,9 @@ export default function MapPage() {
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
   const [webGlMissing, setWebGlMissing] = useState(false);
 
+  const toast = useToast();
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
-  const [truncated, setTruncated] = useState(false);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
   const [drawMode, setDrawMode] = useState<DrawToolMode>('select');
@@ -129,8 +130,6 @@ export default function MapPage() {
   const [selectedAreaId, setSelectedAreaId] = useState('');
   const [label, setLabel] = useState('');
   const [bbox, setBbox] = useState(DEFAULT_BBOX);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const [manualLon, setManualLon] = useState('110.000000');
   const [manualLat, setManualLat] = useState('-7.000000');
@@ -144,11 +143,11 @@ export default function MapPage() {
   const [userLocation, setUserLocation] = useState<DeviceLocation | null>(null);
   const [centerTarget, setCenterTarget] = useState<MapCenterTarget | null>(null);
   const [locating, setLocating] = useState(false);
-  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const locationRequestIdRef = useRef(0);
   const focusedInitialIdRef = useRef<string | null>(null);
+  const truncatedNotifiedRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -170,7 +169,7 @@ export default function MapPage() {
       setLocating(false);
 
       if (!result.ok) {
-        setLocationNotice(result.message);
+        toast.warning(result.message);
         return;
       }
 
@@ -190,9 +189,9 @@ export default function MapPage() {
       }
       const accuracyLabel =
         location.accuracyMeters !== null ? ` (±${location.accuracyMeters} m)` : '';
-      setLocationNotice(`Peta dipusatkan ke lokasi perangkat${accuracyLabel} (tidak disimpan).`);
+      toast.info(`Peta dipusatkan ke lokasi perangkat${accuracyLabel} (tidak disimpan).`);
     },
-    [],
+    [toast],
   );
 
   useEffect(() => {
@@ -245,18 +244,22 @@ export default function MapPage() {
           signal: controller.signal,
         });
         setBuildings(res.items);
-        setTruncated(res.truncated);
-        setError(null);
+        if (res.truncated && !truncatedNotifiedRef.current) {
+          truncatedNotifiedRef.current = true;
+          toast.warning('Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.');
+        } else if (!res.truncated) {
+          truncatedNotifiedRef.current = false;
+        }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (err instanceof ApiClientError && err.status === 401) {
           router.replace('/login');
           return;
         }
-        setError(err instanceof ApiClientError ? err.message : 'Gagal memuat bangunan.');
+        toast.error(err instanceof ApiClientError ? err.message : 'Gagal memuat bangunan.');
       }
     },
-    [router, selectedAreaId, workspaceId],
+    [router, selectedAreaId, toast, workspaceId],
   );
 
   useEffect(() => {
@@ -313,13 +316,12 @@ export default function MapPage() {
       return;
     }
     setSearching(true);
-    setError(null);
     try {
       const res = await searchWorkspace(workspaceId, trimmed, selectedAreaId || undefined);
       setSearchResults(res.items);
-      if (res.items.length === 0) setNotice(`Tidak ada hasil untuk "${trimmed}".`);
+      if (res.items.length === 0) toast.info(`Tidak ada hasil untuk "${trimmed}".`);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mencari data.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mencari data.');
     } finally {
       setSearching(false);
     }
@@ -352,27 +354,25 @@ export default function MapPage() {
       if (!current || current.status === 'SUCCEEDED' || current.status === 'FAILED') {
         await fetchViewport(bbox);
         if (current?.status === 'SUCCEEDED') {
-          setNotice(
+          toast.success(
             `Pemindaian selesai (${current.provider}): ${current.processedCount} kandidat diproses.`,
           );
         } else if (current?.status === 'FAILED') {
-          setError(`Pemindaian gagal (${current.errorCode ?? 'UNKNOWN'}). Coba ulangi.`);
+          toast.error(`Pemindaian gagal (${current.errorCode ?? 'UNKNOWN'}). Coba ulangi.`);
         }
         return;
       }
     }
-    setNotice('Pemindaian masih berjalan di latar belakang. Geser peta untuk menyegarkan.');
+    toast.warning('Pemindaian masih berjalan di latar belakang. Geser peta untuk menyegarkan.');
   }
 
   async function handleStartDiscovery(): Promise<void> {
     if (!selectedAreaId) return;
-    setError(null);
-    setNotice(null);
     setDiscovering(true);
     try {
       const job = await startDiscoveryJob(workspaceId, selectedAreaId);
       setJobs((prev) => [job, ...prev.filter((j) => j.jobId !== job.jobId)]);
-      setNotice(`Job pemindaian (${job.provider}) sedang diproses...`);
+      toast.info(`Job pemindaian (${job.provider}) sedang diproses...`);
       if (job.status === 'PENDING' || job.status === 'RUNNING') {
         await pollDiscoveryJob(job.jobId);
       } else {
@@ -380,21 +380,20 @@ export default function MapPage() {
         await fetchViewport(bbox);
       }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal memulai pemindaian bangunan.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memulai pemindaian bangunan.');
     } finally {
       setDiscovering(false);
     }
   }
 
   async function handleRetryJob(jobId: string): Promise<void> {
-    setError(null);
     setDiscovering(true);
     try {
       const job = await retryDiscoveryJob(workspaceId, jobId);
-      setNotice(`Mengulang pemindaian (${job.provider})...`);
+      toast.info(`Mengulang pemindaian (${job.provider})...`);
       await pollDiscoveryJob(jobId);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengulang job pemindaian.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengulang job pemindaian.');
     } finally {
       setDiscovering(false);
     }
@@ -404,8 +403,6 @@ export default function MapPage() {
     geometry: BuildingGeometry,
     method: 'MANUAL_POLYGON' | 'MANUAL_MARKER',
   ): Promise<void> {
-    setError(null);
-    setNotice(null);
     try {
       const created = await createManualBuilding(workspaceId, {
         areaId: selectedAreaId || null,
@@ -417,10 +414,10 @@ export default function MapPage() {
       setLabel('');
       setDrawMode('select');
       setSelectedBuildingId(created.id);
-      setNotice('Bangunan berhasil disimpan.');
+      toast.success('Bangunan berhasil disimpan.');
       await Promise.all([fetchViewport(bbox), loadInsights()]);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan bangunan.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan bangunan.');
     }
   }
 
@@ -429,7 +426,7 @@ export default function MapPage() {
     const lon = Number(manualLon);
     const lat = Number(manualLat);
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
-      setError('Koordinat harus berupa angka valid.');
+      toast.warning('Koordinat harus berupa angka valid.');
       return;
     }
     await handleGeometryCreated({ type: 'Point', coordinates: [lon, lat] }, 'MANUAL_MARKER');
@@ -725,44 +722,12 @@ export default function MapPage() {
             )}
           </div>
         )}
-        {locationNotice && (
-          <p
-            role="status"
-            className="rounded-[8px] border border-[#3976CA]/30 bg-[#3976CA]/10 px-3 py-1.5 text-[12px] text-foreground"
-          >
-            {locationNotice}
-          </p>
-        )}
         {webGlMissing && (
           <p
             role="status"
             className="rounded-[8px] border border-warning/30 bg-warning-surface px-3 py-2 text-[13px] text-foreground"
           >
             WebGL tidak tersedia. Menggunakan tampilan daftar.
-          </p>
-        )}
-        {truncated && (
-          <p
-            role="status"
-            className="rounded-[8px] border border-warning/30 bg-warning-surface px-3 py-2 text-[13px] text-foreground"
-          >
-            Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.
-          </p>
-        )}
-        {notice && (
-          <p
-            role="status"
-            className="rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[13px] text-accent"
-          >
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p
-            role="alert"
-            className="rounded-[8px] border border-destructive/40 bg-surface px-3 py-2 text-[13px] text-destructive"
-          >
-            {error}
           </p>
         )}
       </div>
@@ -960,7 +925,7 @@ export default function MapPage() {
               building={selectedDetail}
               classifications={CLASSIFICATIONS}
               onUpdated={(updated, message) => {
-                setNotice(message);
+                toast.success(message);
                 setSelectedDetail(updated);
                 if (!updated) setSelectedBuildingId(null);
                 void fetchViewport(bbox);

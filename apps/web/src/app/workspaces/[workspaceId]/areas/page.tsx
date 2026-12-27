@@ -4,6 +4,7 @@ import type { AreaBoundary, AreaDto, AreaKind } from '@petawarga/contracts';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import AppShell from '@/components/layout/app-shell';
+import { useToast } from '@/components/ui/toast';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
 import { formatAreaKind } from '@/lib/labels';
 
@@ -26,10 +27,9 @@ export default function AreasPage() {
   const router = useRouter();
   const workspaceId = params.workspaceId;
 
+  const toast = useToast();
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [gpsReading, setGpsReading] = useState<GpsReading | null>(null);
 
   const [name, setName] = useState('');
@@ -47,11 +47,11 @@ export default function AreasPage() {
         router.replace('/login');
         return;
       }
-      setError(err instanceof ApiClientError ? err.message : 'Gagal memuat daftar area.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memuat daftar area.');
     } finally {
       setLoading(false);
     }
-  }, [router, workspaceId]);
+  }, [router, toast, workspaceId]);
 
   useEffect(() => {
     void loadAreas();
@@ -66,15 +66,14 @@ export default function AreasPage() {
   }, [areas]);
 
   function handleRequestGps(): void {
-    setGpsStatus(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsStatus(
+      toast.warning(
         'Lokasi perangkat tidak tersedia. Anda tetap dapat membuat area secara manual di bawah.',
       );
       return;
     }
 
-    setGpsStatus('Meminta izin lokasi perangkat...');
+    toast.info('Meminta izin lokasi perangkat...');
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setGpsReading({
@@ -84,11 +83,11 @@ export default function AreasPage() {
             ? Math.round(position.coords.accuracy)
             : null,
         });
-        setGpsStatus('Lokasi berhasil diambil (hanya ditampilkan lokal, tidak otomatis disimpan).');
+        toast.success('Lokasi berhasil diambil (hanya ditampilkan lokal, tidak otomatis disimpan).');
       },
       () => {
         setGpsReading(null);
-        setGpsStatus(
+        toast.warning(
           'Izin lokasi ditolak atau gagal. Anda tetap dapat mendefinisikan area secara manual tanpa GPS.',
         );
       },
@@ -98,7 +97,6 @@ export default function AreasPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(null);
 
     let boundary: AreaBoundary | null = null;
     const trimmedBoundary = boundaryText.trim();
@@ -106,7 +104,7 @@ export default function AreasPage() {
       try {
         boundary = JSON.parse(trimmedBoundary) as AreaBoundary;
       } catch {
-        setError('Format JSON batas area tidak valid.');
+        toast.error('Format JSON batas area tidak valid.');
         return;
       }
     }
@@ -122,8 +120,9 @@ export default function AreasPage() {
       setAreas((prev) => [...prev, created]);
       setName('');
       setBoundaryText('');
+      toast.success('Area berhasil disimpan.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan area.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan area.');
     } finally {
       setSubmitting(false);
     }
@@ -150,27 +149,13 @@ export default function AreasPage() {
         </button>
       </div>
 
-      {gpsStatus && (
+      {gpsReading && (
         <div
           role="status"
-          className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+          className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600"
         >
-          {gpsStatus}
-          {gpsReading && (
-            <span className="mt-1 block font-mono text-xs text-slate-600">
-              lon: {gpsReading.lon.toFixed(6)}, lat: {gpsReading.lat.toFixed(6)}
-              {gpsReading.accuracyMeters !== null ? ` (±${gpsReading.accuracyMeters} m)` : ''}
-            </span>
-          )}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-        >
-          {error}
+          lon: {gpsReading.lon.toFixed(6)}, lat: {gpsReading.lat.toFixed(6)}
+          {gpsReading.accuracyMeters !== null ? ` (±${gpsReading.accuracyMeters} m)` : ''}
         </div>
       )}
 
