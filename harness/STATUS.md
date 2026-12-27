@@ -180,3 +180,8 @@ Review outcome / next task:
   - Remote GitHub Actions CI still unrun (no Git remote).
 - Decision changes / approver: Note pnpm v12 added `terra-draw@1.42.1` to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` (flag for reviewer awareness).
 - Review outcome / next task: `in_review` — STOP before `PW-05`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw05-discovery.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-04 Review Approval
+- Branch / commit: `feat/pw-04-map-buildings` reviewed and merged to `main`.
+- Status: `done` (zero blocking defects; `terra-draw@1.42.1` `minimumReleaseAgeExclude` noted).
+- Next task: `PW-05` (`in_progress`) on branch `feat/pw-05-discovery`.
