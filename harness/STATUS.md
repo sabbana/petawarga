@@ -570,3 +570,14 @@ Review outcome / next task:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.9s`) — **PASS**.
   - Playwright theme/i18n QA (`.../scratch/theme-i18n-qa/`): verified `localStorage` persistence across reload (`{ lang: 'en', palette: 'olive' }`), **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**; visually inspected `Forest Green` (`ID`), `Olive & Sand` (`EN`, desktop + `360px` mobile), `Ocean Teal` (`/map`, `EN`), `Midnight Blue` (`Dark`, `EN`), and `Nusantara Clay` (`/`, `EN`). Synthetic DB rows cleaned (`DELETE 2`).
 - Known follow-up: Deep inner copy in `/map` detail panels, `/settings` sharing policy body/modals, and `/areas`/`/houses`/`/people`/`/insights` body rows can be translated incrementally into `i18n.tsx` if full 100% EN coverage is requested.
+
+### 2026-12-27 / Lead Software Engineer (AI) / Standardize /workspaces Page & Theme-Aware BrandLogo
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `4e162a4`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/app/workspaces/page.tsx`: replaced floating marketing container with standard full-viewport `bg-background` shell and flat `h-14 border-b border-border bg-surface` top bar; aligned `h1` (`20/23px semibold`), card surfaces (`rounded-[10px]` flat, no extra shadow), buttons/inputs (`rounded-[8px]`), modal (`rounded-[12px]`), and visibility badge (`StatusBadge` with `Users` icon for `SHARED` and `Lock` for `PRIVATE` — fixed hardcoded `Lock` bug!); added direct `Pengaturan` button and `ID/EN` copy incl. English pluralization.
+  - `apps/web/src/components/workspace-map-thumb.tsx`: migrated hardcoded greens to semantic theme tokens (`--pw-accent-surface`, `--pw-accent`, `--pw-surface`, `--pw-border`) + `ID/EN` caption.
+  - `apps/web/src/components/ui/brand-logo.tsx`: replaced hardcoded dark/light hexes with semantic `fill-primary`, `fill-surface`, `text-foreground`, `text-accent` so the logo adapts crisply across all 5 palettes and manual `[data-theme="dark"]` mode (caught on `ws-midnight-dark-en.png`).
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `build`, `test:e2e:ui` (`1/1`) — **PASS**.
+  - Playwright screenshots (`.../scratch/workspaces-std-qa/`): `Forest Green` (`ID`), `Olive & Sand` (`EN`), `Midnight Blue` (`Dark`, `EN`), `360px` mobile — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 3`).
