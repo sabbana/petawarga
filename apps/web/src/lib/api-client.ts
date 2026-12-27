@@ -1,0 +1,142 @@
+import {
+  API_PREFIX,
+  CSRF_HEADER_NAME,
+  type ApiEnvelope,
+  type ApiErrorDetail,
+  type ApiListEnvelope,
+  type AuthUserDto,
+  type CsrfTokenDto,
+  type WorkspaceDto,
+} from '@petawarga/contracts';
+
+let inMemoryCsrfToken: string | null = null;
+
+export class ApiClientError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly errorCode: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiClientError';
+  }
+}
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
+async function ensureCsrfToken(): Promise<string> {
+  if (inMemoryCsrfToken) {
+    return inMemoryCsrfToken;
+  }
+  const res = await fetch(`${API_PREFIX}/auth/csrf`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new ApiClientError(res.status, 'PW-CSRF-FETCH-FAILED', 'Gagal mengambil token keamanan');
+  }
+  const body = (await res.json()) as ApiEnvelope<CsrfTokenDto>;
+  inMemoryCsrfToken = body.response_output.detail.csrfToken;
+  return inMemoryCsrfToken;
+}
+
+async function parseJsonOrThrow<T>(res: Response): Promise<T> {
+  const payload = (await res.json().catch(() => null)) as
+    | ApiEnvelope<ApiErrorDetail>
+    | T
+    | null;
+  if (!res.ok) {
+    const err = payload as ApiEnvelope<ApiErrorDetail> | null;
+    const message = err?.response_schema?.response_message?.id ?? 'Permintaan gagal diproses';
+    const errorCode = err?.response_output?.detail?.error_code ?? `HTTP_${res.status}`;
+    throw new ApiClientError(res.status, errorCode, message);
+  }
+  if (!payload) {
+    throw new ApiClientError(res.status, 'PW-EMPTY-RESPONSE', 'Respons server tidak valid');
+  }
+  return payload as T;
+}
+
+export async function registerAccount(input: {
+  email: string;
+  password: string;
+  displayName: string;
+}): Promise<AuthUserDto> {
+  const res = await fetch(`${API_PREFIX}/auth/register`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const body = await parseJsonOrThrow<ApiEnvelope<{ user: AuthUserDto; csrfToken: string }>>(res);
+  setCsrfToken(body.response_output.detail.csrfToken);
+  return body.response_output.detail.user;
+}
+
+export async function loginAccount(input: {
+  email: string;
+  password: string;
+}): Promise<AuthUserDto> {
+  const res = await fetch(`${API_PREFIX}/auth/login`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const body = await parseJsonOrThrow<ApiEnvelope<{ user: AuthUserDto; csrfToken: string }>>(res);
+  setCsrfToken(body.response_output.detail.csrfToken);
+  return body.response_output.detail.user;
+}
+
+export async function logoutAccount(): Promise<void> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(`${API_PREFIX}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: { [CSRF_HEADER_NAME]: csrfToken },
+  });
+  await parseJsonOrThrow<ApiEnvelope<{ revoked: true }>>(res);
+  setCsrfToken(null);
+}
+
+export async function getCurrentUser(): Promise<AuthUserDto> {
+  const res = await fetch(`${API_PREFIX}/auth/me`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  const body = await parseJsonOrThrow<ApiEnvelope<AuthUserDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function listWorkspaces(): Promise<WorkspaceDto[]> {
+  const res = await fetch(`${API_PREFIX}/workspaces`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  const body = await parseJsonOrThrow<ApiListEnvelope<WorkspaceDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function createWorkspace(name: string): Promise<WorkspaceDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(`${API_PREFIX}/workspaces`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: {
+      'content-type': 'application/json',
+      [CSRF_HEADER_NAME]: csrfToken,
+    },
+    body: JSON.stringify({ name }),
+  });
+  const body = await parseJsonOrThrow<ApiEnvelope<WorkspaceDto>>(res);
+  return body.response_output.detail;
+}
