@@ -6,8 +6,8 @@ PetaWarga adalah personal neighborhood map untuk memetakan rumah, mengenali teta
 - Status: `PW-00` (`done`), `PW-01` (`in_progress` — foundation monorepo, PostGIS migration, health/readiness, CI).
 - Runtime & Stack (`docs/DECISIONS.md` D15–D17):
   - **Node.js 26 Active LTS** (`.nvmrc`: `26.13.1`), **pnpm `12.31.0`**, **TypeScript `6.0.3`**
-  - **Web:** Next.js `16.5.3`, React `19.3.1`, Tailwind CSS `4.3.5` (port `3000`)
-  - **API:** NestJS `12.7.6` (CommonJS), TypeORM `1.1.4` (`synchronize: false`), `class-validator` (port `3001`, global prefix `/api/v1`)
+  - **Web:** Next.js `16.5.3`, React `19.3.1`, Tailwind CSS `4.3.5` (port `4000`)
+  - **API:** NestJS `12.7.6` (CommonJS), TypeORM `1.1.4` (`synchronize: false`), `class-validator` (port `4001`, global prefix `/api/v1`)
   - **Database:** Native macOS Homebrew `postgresql@18` + `postgis` (`3.7.1`) untuk dev lokal; `postgis/postgis:18-3.7` untuk CI/Linux (`infra/compose.yaml` opsional)
   - **Tests:** Vitest (unit & integration & API E2E), Playwright (UI E2E pada task berikutnya)
 
@@ -45,10 +45,13 @@ PetaWarga adalah personal neighborhood map untuk memetakan rumah, mengenali teta
    pnpm test:e2e
    pnpm build
    ```
-5. Jalankan dev server:
-   - API: `pnpm --filter @petawarga/api dev` -> `http://127.0.0.1:3001/api/v1/health/live` & `/health/ready`
-   - Web: `pnpm --filter @petawarga/web dev` -> `http://localhost:3000` (rewrite `/api/v1/*` ke `API_INTERNAL_URL` agar same-origin; catatan: untuk `next start`, `rewrites()` dibaca saat `next build`, sedangkan di produksi reverse proxy same-origin menangani `/api/v1/*`)
-   - Jika port `3000`/`3001` sedang dipakai aplikasi lokal lain, override misalnya `API_PORT=3101` dan `API_INTERNAL_URL=http://127.0.0.1:3101` pada `next dev -p 3100`.
+5. Jalankan API & Web sekaligus:
+   ```bash
+   pnpm dev
+   ```
+   - Web: `http://localhost:4000` (rewrite `/api/v1/*` ke `API_INTERNAL_URL` agar same-origin; catatan: untuk `next start`, `rewrites()` dibaca saat `next build`, sedangkan di produksi reverse proxy same-origin menangani `/api/v1/*`)
+   - API: `http://127.0.0.1:4001/api/v1/health/live` & `/health/ready`
+   - Atau jalankan terpisah: `pnpm --filter @petawarga/api dev` dan `pnpm --filter @petawarga/web dev`.
 
 ## Docker Compose (Opsional — Linux / Parity CI)
 ```bash

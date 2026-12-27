@@ -165,6 +165,28 @@ export const VIEWPORT_MAX_SPAN_DEG = 0.02; // D23
 export const VIEWPORT_MAX_BUILDINGS = 500; // D23
 export const BUILDING_MAX_VERTICES = 500; // D23
 
+export type DiscoveryJobStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+
+export interface DiscoveryJobDto {
+  jobId: string;
+  workspaceId: string;
+  areaId: string;
+  provider: string;
+  status: DiscoveryJobStatus;
+  attempts: number;
+  pagesProcessed: number;
+  processedCount: number;
+  errorCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const DISCOVERY_MAX_PAGES = 10; // D23
+export const DISCOVERY_MAX_CANDIDATES = 500; // D23
+export const DISCOVERY_MAX_RETRIES = 3; // D23
+export const DISCOVERY_TIMEOUT_MS = 30_000; // D23
+export const DISCOVERY_LEASE_MS = 5 * 60_000; // D23
+
 export const API_PREFIX = '/api/v1';
 export const SESSION_COOKIE_NAME = 'pw_session';
 export const PROD_SESSION_COOKIE_NAME = '__Host-pw_session';
