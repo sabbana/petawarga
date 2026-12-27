@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgis/postgis:18-3.7
+        env:
+          POSTGRES_USER: petawarga
+          POSTGRES_PASSWORD: petawarga_ci_password
+          POSTGRES_DB: petawarga_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U petawarga -d petawarga_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      API_PORT: 3001
+      DATABASE_URL: postgresql://petawarga:petawarga_ci_password@127.0.0.1:5432/petawarga_test
+      DB_CONNECT_TIMEOUT_MS: 5000
+      DB_STATEMENT_TIMEOUT_MS: 5000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      API_INTERNAL_URL: http://127.0.0.1:3001
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+
+      - name: Install pnpm
+        run: npm install -g pnpm@12.31.0
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared contracts
+        run: pnpm --filter @petawarga/contracts build
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Run database migrations
+        run: pnpm db:migrate
+
+      - name: Verify migration idempotence
+        run: pnpm db:migrate
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: API E2E tests
+        run: pnpm test:e2e
+
+      - name: Build all packages
+        run: env -u NODE_ENV pnpm build

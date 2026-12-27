@@ -39,10 +39,26 @@
       ],
       "title": "pnpm monorepo, Next/Nest, PostGIS, CI, contract harness",
       "acceptance": "frozen install, health/live/ready, DB unavailable readiness, migration, lint/typecheck/test/build green",
-      "status": "in_progress",
+      "status": "in_review",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-01-foundation (base main 5b6704a); no tracked .env or secrets",
+        "pnpm install --frozen-lockfile passed (76ms, supply-chain policy OK); pnpm peers check: No peer dependency issues; pnpm audit --audit-level=high: No known vulnerabilities",
+        "Node.js v26.13.1 + NestJS 12.7.6 CommonJS verified via native require(esm) and live Nest bootstrap",
+        "Native Homebrew PostgreSQL 18.7 + PostGIS 3.7.1 on 127.0.0.1:5433 (Homebrew postgis 3.7.1 targets PG 18/19; CI/Compose aligned to postgis/postgis:18-3.7)",
+        "pnpm db:migrate run 1 applied EnablePostgis1735261200001; run 2 reported No migrations are pending",
+        "pnpm lint passed; pnpm typecheck passed; pnpm test passed (contracts 1/1, api 3/3, web 1/1)",
+        "pnpm test:integration passed (db.integration.spec.ts 2/2: ST_SRID=4326 synthetic point + idempotence)",
+        "pnpm test:e2e passed (health.e2e-spec.ts 4/4: live 200, DB down sanitized 503, PostGIS missing sanitized 503, live PostGIS 200)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web Next.js 16.5.3 Turbopack)",
+        "Live smoke on isolated ports (API 3101, next dev 3100): /health/live 200, /health/ready 200, / PetaWarga h1 200, same-origin rewrite /api/v1/health/{live,ready} 200"
+      ],
+      "review": {
+        "status": "awaiting_review",
+        "reviewer": null,
+        "date": null,
+        "notes": "PW-01 complete and verified. Stop for review before PW-02."
+      }
     },
     {
       "id": "PW-02",
