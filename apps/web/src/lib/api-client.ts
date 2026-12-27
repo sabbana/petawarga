@@ -4,6 +4,9 @@ import {
   type ApiEnvelope,
   type ApiErrorDetail,
   type ApiListEnvelope,
+  type AreaBoundary,
+  type AreaDto,
+  type AreaKind,
   type AuthUserDto,
   type CsrfTokenDto,
   type WorkspaceDto,
@@ -138,5 +141,69 @@ export async function createWorkspace(name: string): Promise<WorkspaceDto> {
     body: JSON.stringify({ name }),
   });
   const body = await parseJsonOrThrow<ApiEnvelope<WorkspaceDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function listAreas(workspaceId: string): Promise<AreaDto[]> {
+  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  const body = await parseJsonOrThrow<ApiListEnvelope<AreaDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function createArea(
+  workspaceId: string,
+  input: {
+    name: string;
+    kind: AreaKind;
+    parentId?: string | null;
+    boundary?: AreaBoundary | null;
+  },
+): Promise<AreaDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: {
+      'content-type': 'application/json',
+      [CSRF_HEADER_NAME]: csrfToken,
+    },
+    body: JSON.stringify(input),
+  });
+  const body = await parseJsonOrThrow<ApiEnvelope<AreaDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function updateArea(
+  workspaceId: string,
+  areaId: string,
+  version: number,
+  input: {
+    name?: string;
+    kind?: AreaKind;
+    parentId?: string | null;
+    boundary?: AreaBoundary | null;
+  },
+): Promise<AreaDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas/${encodeURIComponent(areaId)}`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        'If-Match': `"${version}"`,
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<AreaDto>>(res);
   return body.response_output.detail;
 }
