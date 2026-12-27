@@ -17,6 +17,7 @@ import {
   type BuildingState,
   type BuildingViewportResponseDto,
   type CreateInvitationResponseDto,
+  type CreatePublicShareResponseDto,
   type CsrfTokenDto,
   type DiscoveryJobDto,
   type FamilyMemberDto,
@@ -31,6 +32,9 @@ import {
   type MappingMethod,
   type OccupancyStatus,
   type PersonDirectoryItemDto,
+  type PublicShareLinkDto,
+  type PublicShareTtlDays,
+  type PublicSharedPointDto,
   type RecognitionInsightsDto,
   type RecognitionStatus,
   type SearchResponseDto,
@@ -709,4 +713,38 @@ export function revokeSharingGrant(
     wsPath(workspaceId, `/sharing-grants/${encodeURIComponent(grantId)}`),
     { method: 'DELETE' },
   );
+}
+
+export function createPublicShare(
+  workspaceId: string,
+  buildingId: string,
+  ttlDays: PublicShareTtlDays,
+): Promise<CreatePublicShareResponseDto> {
+  return getDetail<CreatePublicShareResponseDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/public-shares`),
+    { method: 'POST', body: { ttlDays } },
+  );
+}
+
+export function listPublicShares(
+  workspaceId: string,
+  buildingId: string,
+): Promise<PublicShareLinkDto[]> {
+  return getList<PublicShareLinkDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/public-shares`),
+  );
+}
+
+export function revokePublicShare(
+  workspaceId: string,
+  shareId: string,
+): Promise<PublicShareLinkDto> {
+  return getDetail<PublicShareLinkDto>(
+    wsPath(workspaceId, `/public-shares/${encodeURIComponent(shareId)}`),
+    { method: 'DELETE' },
+  );
+}
+
+export function getPublicSharedPoint(token: string): Promise<PublicSharedPointDto> {
+  return getDetail<PublicSharedPointDto>(`/public/shares/${encodeURIComponent(token)}`);
 }

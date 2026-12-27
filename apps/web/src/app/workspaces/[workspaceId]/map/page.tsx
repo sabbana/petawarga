@@ -135,9 +135,8 @@ export default function MapPage() {
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const workspaceCtx = useWorkspaceContext();
   const currentWorkspace = workspaceCtx?.workspace ?? null;
-  const canManageSharing = Boolean(
-    currentWorkspace && currentWorkspace.role === 'OWNER' && currentWorkspace.visibility === 'SHARED',
-  );
+  const isOwner = Boolean(currentWorkspace && currentWorkspace.role === 'OWNER');
+  const canManageSharing = Boolean(isOwner && currentWorkspace?.visibility === 'SHARED');
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
@@ -1119,6 +1118,7 @@ export default function MapPage() {
               building={selectedDetail}
               classifications={localizedClassifications}
               canManageSharing={canManageSharing}
+              isOwner={isOwner}
               onUpdated={(updated, message) => {
                 toast.success(message);
                 setSelectedDetail(updated);
