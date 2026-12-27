@@ -1,9 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` Phase 1 release gate audit started (`in_progress`).
+Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` Phase 1 release gate audited (`blocked` on external PO/staging/legal gates — **no prod deploy**).
 - Current phase: Phase 1 — Release Gate (`PW-11`).
-- Current task: PW-11 (`in_progress`).
-- Next gate: Complete Phase 1 release audit (`docs/RELEASE_GATE_PHASE1.md`), backup/restore drill, security audit, and stop for Product Owner sign-off.
-- Branch/commit: `feat/pw-11-release-gate`.
+- Current task: PW-11 (`blocked` — code & local verification pass; awaiting external gates & PO sign-off).
+- Next gate: Product Owner resolves/approves external items in `docs/RELEASE_GATE_PHASE1.md` before marking `PW-11` `done` or deploying Phase 1.
+- Branch/commit: `feat/pw-11-release-gate` (base `main` `248f984`).
+- Tests: Full Phase 1 suite passed (`frozen install`, `peers`, `audit`, `lint`, `typecheck`, `db:migrate` x2, `test` 1/1 + 16/16 + 11/11, `test:integration` 11/11, `test:e2e` 27/27, `build`), local `pg_dump`/`pg_restore` drill passed (17 tables, 9 migrations, PostGIS 3.7), security audit passed, Esri v2 live check returned `HTTP 200`.
 - Tests: `PW-10` unit (contracts 1/1, api 16/16, web 11/11), integration (9 files, 11/11), API E2E (10 files, 27/27), lint, typecheck, build, frozen install, peers, audit, and migration check all passed.
 - Tests: `PW-09` unit (contracts 1/1, api 16/16, web 9/9), integration (9 files, 11/11), API E2E (9 files, 26/26), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
@@ -379,3 +380,20 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-10-insights-pwa` (`fd68d18`..`d538fff`) reviewed and merged to `main`.
 - Status: `done` (zero blocking defects).
 - Next task: `PW-11` (`in_progress`) on branch `feat/pw-11-release-gate`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-11 Phase 1 Release Gate Audit
+- Branch / commit: `feat/pw-11-release-gate` (base `main` `248f984`).
+- Status: `blocked` (automated/local/security/backup checks **PASS**; external PO/staging/legal gates remain open — no production deploy executed).
+- Scope / BR + P IDs: `P01`–`P11`, `BR-01`–`BR-17`, `D11`, `D19`–`D26`.
+- Files created: `docs/RELEASE_GATE_PHASE1.md`.
+- Verified evidence:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm db:migrate` (×2: `No migrations are pending`) — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 16/16, `web` 11/11), `pnpm test:integration` (9 files, 11/11), `pnpm test:e2e` (10 files, 27/27), `env -u NODE_ENV pnpm build` — **PASS**.
+  - Local `pg_dump`/`pg_restore` drill into isolated `petawarga_restore_drill`: dump `60216` bytes (`2s`), restore (`1s`), verified `postgis=3.7`, `migrations=9`, all `17` tables intact, drill DB & dump cleaned up — **PASS**.
+  - Security audit: no tracked `.env` or secret patterns in git, Argon2id, `httpOnly`/`sameSite: 'lax'`/`secure` & `__Host-pw_session` in prod, `CsrfGuard`, `Cache-Control: private, no-store, max-age=0` & `X-Content-Type-Options: nosniff`, `author_user_id` strictly enforced in `recognition-notes` & `search`, zero `console.log` in `apps/api/src`, static-only `sw.js` — **PASS**.
+  - Esri ArcGIS v2 live key check: `HTTP 200` (key never printed).
+  - Overture Maps STAC root: latest release `2026-12-16.0`.
+- Blocking external gates (must be resolved by Product Owner before Go-Live):
+  - Remote Git repo + GitHub Actions CI run, Playwright interactive mobile browser QA (`D26`), authorized RT 013 bounding box & Overture Maps real extract, prod street tile host / S3-R2-Garage storage adapter (`D21`) / hosting / email / scheduled backup, HTTPS staging smoke (`__Host-pw_session` + Redis rate limiter), UU PDP & ODbL legal sign-off (`D25`), confirm old pasted Esri key revoked.
+- Review outcome / next task: `blocked` — STOP for Product Owner review & sign-off before any production deployment or Phase 2 (`PW-12`).
