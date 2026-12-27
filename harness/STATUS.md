@@ -581,3 +581,12 @@ Review outcome / next task:
 - Verified evidence:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `build`, `test:e2e:ui` (`1/1`) — **PASS**.
   - Playwright screenshots (`.../scratch/workspaces-std-qa/`): `Forest Green` (`ID`), `Olive & Sand` (`EN`), `Midnight Blue` (`Dark`, `EN`), `360px` mobile — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 3`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Standardize /areas Page to Design System & Bilingual ID/EN
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `022761e`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/app/workspaces/[workspaceId]/areas/page.tsx`: removed all legacy hardcoded `slate-*` / `green-*` / `amber-*` / `bg-white` classes; migrated to semantic PetaWarga tokens (`surface`, `background`, `border`, `foreground`, `muted-foreground`, `primary`, `accent`), standard `rounded-[10px]` flat cards & `rounded-[8px]` inputs/buttons, `LocateFixed` / `Plus` / `MapPinned` Lucide icons, `AsyncState` (loading/empty), `StatusBadge` (`accent` for area kind, `partial` for `> 1 km²` warning), and complete `ID / EN` bilingual copy.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.3s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`10` static + `6` dynamic routes) — **PASS**.
+  - Playwright screenshots (`.../scratch/areas-std-qa/`): `Forest Green` (`ID`), `Midnight Blue Dark` (`EN`), `Olive & Sand` (`360px` mobile) — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 3`).
