@@ -7,6 +7,7 @@ import type {
   BuildingGeometry,
   BuildingViewportItemDto,
   DiscoveryJobDto,
+  RecognitionInsightsDto,
 } from '@petawarga/contracts';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -18,6 +19,7 @@ import {
   ApiClientError,
   createManualBuilding,
   getBuildingDetail,
+  getRecognitionInsights,
   listAreas,
   listBuildingsViewport,
   listDiscoveryJobs,
@@ -88,6 +90,7 @@ export default function MapPage() {
   const [manualLat, setManualLat] = useState('-7.000000');
   const [jobs, setJobs] = useState<DiscoveryJobDto[]>([]);
   const [discovering, setDiscovering] = useState(false);
+  const [insights, setInsights] = useState<RecognitionInsightsDto | null>(null);
 
   const [userLocation, setUserLocation] = useState<DeviceLocation | null>(null);
   const [centerTarget, setCenterTarget] = useState<MapCenterTarget | null>(null);
@@ -163,6 +166,19 @@ export default function MapPage() {
         // Non-blocking.
       });
   }, [workspaceId]);
+
+  const loadInsights = useCallback(async (): Promise<void> => {
+    try {
+      const data = await getRecognitionInsights(workspaceId, selectedAreaId || undefined);
+      setInsights(data);
+    } catch {
+      // Non-blocking for map interaction.
+    }
+  }, [selectedAreaId, workspaceId]);
+
+  useEffect(() => {
+    void loadInsights();
+  }, [loadInsights]);
 
   const selectedArea = areas.find((a) => a.id === selectedAreaId);
   const latestJob = jobs[0];
@@ -449,6 +465,26 @@ export default function MapPage() {
         </div>
       )}
 
+      {insights && (
+        <div
+          role="status"
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+        >
+          <span>
+            Rumah aktif: <strong>{insights.totalHouses}</strong>
+          </span>
+          <span>
+            Kenal: <strong>{insights.knownCount}</strong> ({insights.knownPercent}%)
+          </span>
+          <span>
+            Sebagian: <strong>{insights.partialCount}</strong>
+          </span>
+          <span>
+            Belum kenal: <strong>{insights.unknownCount}</strong>
+          </span>
+        </div>
+      )}
+
       {latestJob && (
         <div
           role="status"
@@ -635,6 +671,11 @@ export default function MapPage() {
             setSelectedDetail(updated);
             if (!updated) setSelectedBuildingId(null);
             void fetchViewport(bbox);
+            void loadInsights();
+          }}
+          onRecognitionChanged={() => {
+            void fetchViewport(bbox);
+            void loadInsights();
           }}
           onClose={() => setSelectedBuildingId(null)}
         />

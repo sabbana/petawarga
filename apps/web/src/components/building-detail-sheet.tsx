@@ -15,12 +15,14 @@ import {
   updateHouse,
 } from '@/lib/api-client';
 import HouseholdsPanel from './households-panel';
+import RecognitionNotesPanel from './recognition-notes-panel';
 
 interface BuildingDetailSheetProps {
   workspaceId: string;
   building: BuildingDetailDto;
   classifications: Array<{ value: BuildingClassification; label: string }>;
   onUpdated: (updated: BuildingDetailDto | null, message: string) => void;
+  onRecognitionChanged?: () => void;
   onClose: () => void;
 }
 
@@ -29,6 +31,7 @@ export default function BuildingDetailSheet({
   building,
   classifications,
   onUpdated,
+  onRecognitionChanged,
   onClose,
 }: BuildingDetailSheetProps) {
   const [nextClass, setNextClass] = useState<BuildingClassification>(building.classification);
@@ -205,6 +208,11 @@ export default function BuildingDetailSheet({
             </button>
           </div>
           <HouseholdsPanel workspaceId={workspaceId} houseId={house.id} />
+          <RecognitionNotesPanel
+            workspaceId={workspaceId}
+            houseId={house.id}
+            onRecognitionSaved={onRecognitionChanged}
+          />
         </>
       )}
 

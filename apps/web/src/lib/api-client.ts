@@ -20,8 +20,12 @@ import {
   type HouseDto,
   type HouseHoldingDto,
   type HouseholdDto,
+  type HouseNoteDto,
+  type HouseRecognitionDto,
   type MappingMethod,
   type OccupancyStatus,
+  type RecognitionInsightsDto,
+  type RecognitionStatus,
   type WorkspaceDto,
 } from '@petawarga/contracts';
 
@@ -551,4 +555,114 @@ export async function archiveFamilyMember(
     },
   );
   await parseJsonOrThrow<ApiEnvelope<{ id: string; archived: true }>>(res);
+}
+
+export async function getMyRecognition(
+  workspaceId: string,
+  houseId: string,
+): Promise<HouseRecognitionDto> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-recognition`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseRecognitionDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function saveMyRecognition(
+  workspaceId: string,
+  houseId: string,
+  input: { status: RecognitionStatus; isHome?: boolean },
+): Promise<HouseRecognitionDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-recognition`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseRecognitionDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function listMyNotes(workspaceId: string, houseId: string): Promise<HouseNoteDto[]> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-notes`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiListEnvelope<HouseNoteDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function createMyNote(
+  workspaceId: string,
+  houseId: string,
+  bodyText: string,
+): Promise<HouseNoteDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-notes`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify({ body: bodyText }),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseNoteDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function deleteMyNote(workspaceId: string, noteId: string): Promise<void> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/my-notes/${encodeURIComponent(noteId)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+    },
+  );
+  await parseJsonOrThrow<ApiEnvelope<{ deleted: true; id: string }>>(res);
+}
+
+export async function getRecognitionInsights(
+  workspaceId: string,
+  areaId?: string,
+): Promise<RecognitionInsightsDto> {
+  const query = new URLSearchParams();
+  if (areaId) query.set('areaId', areaId);
+  const qs = query.toString();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/insights/recognition${qs ? `?${qs}` : ''}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<RecognitionInsightsDto>>(res);
+  return body.response_output.detail;
 }
