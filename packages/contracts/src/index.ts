@@ -77,6 +77,56 @@ export interface WorkspaceDto {
   updatedAt: string;
 }
 
+export type InvitableWorkspaceRole = Exclude<WorkspaceRole, 'OWNER'>;
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+
+export interface WorkspaceMemberDto {
+  id: string;
+  userId: string;
+  displayName: string;
+  role: WorkspaceRole;
+  status: WorkspaceMemberStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkspaceInvitationDto {
+  id: string;
+  workspaceId: string;
+  role: InvitableWorkspaceRole;
+  inviteeEmail: string | null;
+  status: InvitationStatus;
+  expiresAt: string;
+  usedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateInvitationResponseDto {
+  invitation: WorkspaceInvitationDto;
+  /** Plaintext opaque token returned strictly once on creation; server stores SHA-256 hash only. */
+  inviteToken: string;
+}
+
+export interface AcceptInvitationResponseDto {
+  workspaceId: string;
+  role: InvitableWorkspaceRole;
+}
+
+export interface AuditEventDto {
+  id: string;
+  workspaceId: string;
+  actorUserId: string | null;
+  action: string;
+  objectId: string | null;
+  traceId: string;
+  outcome: 'ok' | 'denied' | 'error';
+  createdAt: string;
+}
+
+export const INVITATION_DEFAULT_TTL_HOURS = 72;
+export const INVITATION_MAX_TTL_HOURS = 168;
+
 export type AreaKind = 'CUSTOM' | 'VILLAGE' | 'HAMLET' | 'RW' | 'RT';
 
 export type GeoJsonPosition = [number, number];

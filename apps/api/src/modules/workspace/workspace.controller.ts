@@ -1,16 +1,26 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
   HttpStatus,
+  Param,
   Patch,
   Post,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { ApiEnvelope, ApiListEnvelope, WorkspaceDto } from '@petawarga/contracts';
+import type {
+  ApiEnvelope,
+  ApiListEnvelope,
+  AuditEventDto,
+  CreateInvitationResponseDto,
+  WorkspaceDto,
+  WorkspaceInvitationDto,
+  WorkspaceMemberDto,
+} from '@petawarga/contracts';
 import type { Response } from 'express';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
 import {
@@ -23,9 +33,18 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
-import { parseQuotedIfMatch } from '../../common/validation/uuid';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
+import { assertUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
-import { CreateWorkspaceDto, UpdateWorkspaceDto } from './workspace.dto';
+import {
+  CreateInvitationDto,
+  CreateWorkspaceDto,
+  UpdateMemberRoleDto,
+  UpdateWorkspaceDto,
+} from './workspace.dto';
 import { WorkspaceService } from './workspace.service';
 
 @Controller('workspaces')
@@ -90,8 +109,10 @@ export class WorkspaceController {
   }
 
   @Patch(':workspaceId')
-  @UseGuards(CsrfGuard, WorkspaceAccessGuard)
+  @UseGuards(CsrfGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER')
   async update(
+    @CurrentActor() actor: AuthActor,
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Headers('if-match') ifMatch: string | undefined,
     @Body() dto: UpdateWorkspaceDto,
@@ -106,13 +127,165 @@ export class WorkspaceController {
       });
     }
 
-    const updated = await this.workspaceService.updateAuthorized(access, expectedVersion, dto);
+    const updated = await this.workspaceService.updateAuthorized(
+      access,
+      actor.userId,
+      expectedVersion,
+      dto,
+      traceId,
+    );
     res.setHeader('ETag', `"${updated.version}"`);
     return buildDetailEnvelope(
       traceId,
       'PW-WORKSPACE-200',
       { id: 'Ruang kerja diperbarui', en: 'Workspace updated' },
       updated,
+    );
+  }
+
+  @Get(':workspaceId/memberships')
+  @UseGuards(WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async listMembers(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<WorkspaceMemberDto>> {
+    const items = await this.workspaceService.listMembers(access.workspaceId);
+    return buildListEnvelope(
+      traceId,
+      'PW-MEMBER-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
+    );
+  }
+
+  @Patch(':workspaceId/memberships/:memberId')
+  @UseGuards(CsrfGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async updateMemberRole(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('memberId') memberId: string,
+    @Body() dto: UpdateMemberRoleDto,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<WorkspaceMemberDto>> {
+    assertUuid(memberId, 'PW-INVALID-MEMBER-ID');
+    const updated = await this.workspaceService.updateMemberRole(
+      access,
+      actor.userId,
+      memberId,
+      dto.role,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-MEMBER-200',
+      { id: 'Peran anggota diperbarui', en: 'Member role updated' },
+      updated,
+    );
+  }
+
+  @Delete(':workspaceId/memberships/:memberId')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async revokeMember(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('memberId') memberId: string,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<{ revoked: true; id: string }>> {
+    assertUuid(memberId, 'PW-INVALID-MEMBER-ID');
+    await this.workspaceService.revokeMember(access, actor.userId, memberId, traceId);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-MEMBER-200',
+      { id: 'Akses anggota dicabut', en: 'Member access revoked' },
+      { revoked: true, id: memberId },
+    );
+  }
+
+  @Post(':workspaceId/invitations')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(CsrfGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async createInvitation(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Body() dto: CreateInvitationDto,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<CreateInvitationResponseDto>> {
+    const created = await this.workspaceService.createInvitation(
+      access,
+      actor.userId,
+      dto,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-INVITE-201',
+      { id: 'Undangan dibuat', en: 'Invitation created' },
+      created,
+    );
+  }
+
+  @Get(':workspaceId/invitations')
+  @UseGuards(WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async listInvitations(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<WorkspaceInvitationDto>> {
+    const items = await this.workspaceService.listInvitations(access.workspaceId);
+    return buildListEnvelope(
+      traceId,
+      'PW-INVITE-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
+    );
+  }
+
+  @Post(':workspaceId/invitations/:invitationId/revoke')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async revokeInvitation(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('invitationId') invitationId: string,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<WorkspaceInvitationDto>> {
+    assertUuid(invitationId, 'PW-INVALID-INVITATION-ID');
+    const updated = await this.workspaceService.revokeInvitation(
+      access,
+      actor.userId,
+      invitationId,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-INVITE-200',
+      { id: 'Undangan dicabut', en: 'Invitation revoked' },
+      updated,
+    );
+  }
+
+  @Get(':workspaceId/audit-events')
+  @UseGuards(WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async listAuditEvents(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<AuditEventDto>> {
+    const items = await this.workspaceService.listAuditEvents(access.workspaceId);
+    return buildListEnvelope(
+      traceId,
+      'PW-AUDIT-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
     );
   }
 }

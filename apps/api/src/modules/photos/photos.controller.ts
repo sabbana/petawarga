@@ -30,12 +30,16 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
 import { assertUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import { PhotosService } from './photos.service';
 
 @Controller('workspaces/:workspaceId')
-@UseGuards(SessionGuard, WorkspaceAccessGuard)
+@UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class PhotosController {
   constructor(private readonly photosService: PhotosService) {}
 
@@ -46,6 +50,7 @@ export class PhotosController {
   @Post('houses/:id/photos')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {
@@ -103,6 +108,7 @@ export class PhotosController {
   @Post('buildings/:id/photos')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {
@@ -175,6 +181,7 @@ export class PhotosController {
   @Delete('photos/:photoId')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async deletePhoto(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('photoId') photoId: string,
