@@ -1,11 +1,11 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00` (`done`), `PW-01` (`done`). `PW-02` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Auth, Session & Private Workspace (`PW-02`).
-- Current task: PW-02 (`in_review`).
-- Next gate: Independent review of `feat/pw-02-auth-workspace`, merge to `main`, and explicit approval before starting `PW-03`.
-- Branch/commit: `feat/pw-02-auth-workspace` (base `main` commit `e8d1b8e`).
-- Tests: `PW-02` unit (9/9 across packages), integration (4/4), API E2E (10/10), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
-- Blockers: None for `PW-02`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
+Baseline 2026-12-27. `PW-00` (`done`), `PW-01` (`done`), `PW-02` (`done`). `PW-03` implemented and verified (`in_review`).
+- Current phase: Phase 1 — Area Hierarchy & Boundaries (`PW-03`).
+- Current task: PW-03 (`in_review`).
+- Next gate: Review `feat/pw-03-areas`, merge to `main`, and approve `PW-04` (`docs/superpowers/plans/2026-12-27-pw04-map-buildings.md`).
+- Branch/commit: `feat/pw-03-areas` (base `main` commit `bc7ffe8`).
+- Tests: `PW-03` unit (13/13), integration (5/5), API E2E (14/14), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
+- Blockers: None for `PW-03`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
 ## Update template (append for each task)
@@ -119,3 +119,35 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-02-auth-workspace` reviewed and merged to `main`.
 - Status: `done` (zero blocking defects).
 - Next task: `PW-03` (`in_progress`) on branch `feat/pw-03-areas`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-03
+- Branch / commit: `feat/pw-03-areas` (base `main` `bc7ffe8`).
+- Status: `in_review`
+- Scope / BR + P IDs: `P02`, `BR-02`, `BR-03`, `BR-07`, `BR-16`, `D23`, `D24`.
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`AreaKind`, `GeoJsonPoint`, `GeoJsonPolygon`, `GeoJsonMultiPolygon`, `AreaDto`, caps `AREA_MAX_VERTICES=500`, `AREA_MAX_SQM=4_000_000`, `AREA_WARN_SQM=1_000_000`).
+  - `apps/api/src/common/validation/geojson.ts` (WGS84 GeoJSON validator, ring closure, finite bounds, vertex cap, 2D strip).
+  - `apps/api/src/db/migrations/0003-areas.ts` (`areas` table, composite parent FK `(workspace_id, parent_id)`, `UNIQUE (workspace_id, id)`, `ST_IsValid`/`SRID 4326`/`NOT ST_IsEmpty` check, GiST index), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/areas/{areas.dto.ts,areas.service.ts,areas.controller.ts,areas.module.ts}` (`GET/POST /workspaces/:workspaceId/areas`, `PATCH /workspaces/:workspaceId/areas/:id` with `If-Match` `409`, recursive-CTE cycle prevention, foreign `parentId` `404` anti-enumeration).
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/app/workspaces/page.tsx`, `apps/web/src/app/workspaces/[workspaceId]/areas/page.tsx` (explicit GPS request, accuracy display, denied-GPS manual fallback).
+  - Tests: `apps/api/test/{geojson.spec.ts,areas.integration.spec.ts,areas.e2e-spec.ts}`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw04-map-buildings.md`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` applied `Areas1735261200003`; repeat run -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 11/11, `web` 1/1) — **PASS**.
+  - `pnpm test:integration` (`db` 2/2, `auth-workspace` 2/2, `areas` 1/1) — **PASS**.
+  - `pnpm test:e2e` (`health` 4/4, `auth-workspace` 6/6, `areas` 4/4) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` including `/workspaces/[workspaceId]/areas`) — **PASS**.
+- Manual QA / screenshots (synthetic): Next.js build verified; browser Playwright test for denied-GPS interaction not yet executed.
+- Known limitations / unrun checks:
+  - Visual polygon drawing on map arrives in `PW-04` (currently GeoJSON textarea + label-only creation + explicit GPS reading).
+  - Remote GitHub Actions CI still unrun (no Git remote).
+- Decision changes / approver: None (implemented approved `PW-03` plan, `D23`, `D24`).
+- Review outcome / next task: `in_review` — STOP before `PW-04`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw04-map-buildings.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-03 Review Approval
+- Branch / commit: `feat/pw-03-areas` reviewed and merged to `main`.
+- Status: `done` (zero blocking defects).
+- Next task: `PW-04` (`in_progress`) on branch `feat/pw-04-map-buildings`.

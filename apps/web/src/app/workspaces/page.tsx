@@ -1,6 +1,7 @@
 'use client';
 
 import type { AuthUserDto, WorkspaceDto } from '@petawarga/contracts';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import {
@@ -155,6 +156,12 @@ export default function WorkspacesPage() {
                   {ws.visibility} · {ws.role} · v{ws.version}
                 </p>
               </div>
+              <Link
+                href={`/workspaces/${ws.id}/areas`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              >
+                Kelola Area
+              </Link>
             </article>
           ))
         )}
