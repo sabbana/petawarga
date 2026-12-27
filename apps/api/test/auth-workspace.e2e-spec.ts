@@ -250,13 +250,13 @@ describe('Auth, CSRF, private workspace & tenant guard (E2E)', () => {
       .set('Cookie', `pw_session=${userA.sessionCookie}`)
       .expect(400);
 
-    // Phase 1 visibility change rejected -> 403
+    // Phase 2 blocks COMMUNITY mode transition -> 403 (SHARED unlocked in PW-12)
     await request(app.getHttpServer())
       .patch(`/api/v1/workspaces/${wsA.id}`)
       .set('Cookie', `pw_session=${userA.sessionCookie}`)
       .set(CSRF_HEADER_NAME, userA.csrfToken)
       .set('If-Match', '"1"')
-      .send({ visibility: 'SHARED' })
+      .send({ visibility: 'COMMUNITY' })
       .expect(403);
 
     // Missing If-Match -> 400
