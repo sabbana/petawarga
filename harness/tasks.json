@@ -290,10 +290,22 @@
       ],
       "title": "Release gate phase 1",
       "acceptance": "all P01–P11, tests/security, provider/consent/retention approval, backup restore, staging smoke, manual QA; no production deploy without approval",
-      "status": "in_progress",
+      "status": "blocked",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Full report at docs/RELEASE_GATE_PHASE1.md on branch feat/pw-11-release-gate (base main 248f984)",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities), pnpm lint, pnpm typecheck, pnpm db:migrate (x2: No migrations are pending) passed",
+        "pnpm test (contracts 1/1, api 16/16, web 11/11), pnpm test:integration (9 files, 11/11), pnpm test:e2e (10 files, 27/27), env -u NODE_ENV pnpm build passed",
+        "pg_dump/pg_restore drill passed (60216B dump 2s, restore 1s, postgis=3.7, 9 migrations, 17 tables, cleaned up)",
+        "Security audit passed (no tracked .env/secrets, cookie flags, CSRF, private photo headers, author_user_id isolation, static-only sw.js, zero console.log in apps/api/src)",
+        "Esri ArcGIS v2 live check returned HTTP 200 (key not printed); Overture STAC latest 2026-12-16.0"
+      ],
+      "review": {
+        "status": "awaiting_external_gates",
+        "reviewer": null,
+        "date": null,
+        "notes": "Code & local verification pass. Blocked on external PO/staging/legal gates: remote Git CI, Playwright mobile QA, RT 013 Overture extract, prod tile/storage/hosting/email, HTTPS staging smoke, UU PDP & ODbL sign-off, confirm rotated Esri key revoked old key. No production deploy executed."
+      }
     },
     {
       "id": "PW-12",
