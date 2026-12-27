@@ -531,3 +531,12 @@ Review outcome / next task:
   - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` Playwright smoke (`1/1` in `4.2s`) — **PASS**.
   - Chromium `document.fonts` + `getComputedStyle` check: loaded `Geist (100 900)`, `bodyFontFamily: Geist, ...`, `MONO FONT: "Geist Mono", ...`, `h1LetterSpacing: -0.92px`, **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**.
   - Screenshots visually inspected (`.../scratch/geist-qa/`): `/`, `/login`, `/workspaces`, `/map`, `/settings` (desktop + `360px` mobile). Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Sidebar Active Menu Pill Style
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `8511996`, per explicit PO visual reference).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/components/layout/app-shell.tsx`: replaced left vertical active bar with double-outline rounded capsule pill (`rounded-[12px] border-accent/60 bg-accent-surface ring-[3px] ring-focus-ring/25`, `text-foreground font-semibold`, accent icon, right-aligned circular dot indicator; harmonized with PetaWarga light/dark semantic tokens; `border-transparent` on inactive items for zero layout shift). Updated mobile horizontal nav pill (`rounded-[10px]`, `ring-2`, inline dot, `py-2` so ring halo never clips).
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.5s`) — **PASS**.
+  - Playwright screenshots visually inspected (`.../scratch/sidebar-qa/`): desktop `1280px` light (`/map`, `/settings`), desktop `1280px` dark (`/settings`), tablet `768px` compact rail, mobile `360px` — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 2`).

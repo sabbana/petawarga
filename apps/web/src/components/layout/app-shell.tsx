@@ -180,25 +180,27 @@ export default function AppShell({
                         aria-label={item.label}
                         aria-current={active ? 'page' : undefined}
                         title={item.label}
-                        className={`relative flex min-h-[42px] items-center justify-center gap-2.5 rounded-[8px] px-2.5 text-[13px] transition-colors min-[791px]:justify-start min-[791px]:px-3 ${
+                        className={`flex min-h-[42px] items-center justify-center gap-2.5 rounded-[12px] border px-2.5 text-[13px] transition-colors min-[791px]:justify-start min-[791px]:px-3 ${
                           active
-                            ? 'bg-accent-surface font-semibold text-accent'
-                            : 'font-medium text-muted-foreground hover:bg-background hover:text-foreground'
+                            ? 'border-accent/60 bg-accent-surface font-semibold text-foreground ring-[3px] ring-focus-ring/25'
+                            : 'border-transparent font-medium text-muted-foreground hover:bg-background hover:text-foreground'
                         }`}
                       >
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-accent"
-                          />
-                        )}
                         <Icon
                           className={`h-[18px] w-[18px] shrink-0 ${
                             active ? 'text-accent' : 'text-muted-foreground'
                           }`}
                           aria-hidden="true"
                         />
-                        <span className="hidden truncate min-[791px]:inline">{item.label}</span>
+                        <span className="hidden flex-1 truncate min-[791px]:inline">
+                          {item.label}
+                        </span>
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="hidden h-2 w-2 shrink-0 rounded-full bg-accent min-[791px]:inline-block"
+                          />
+                        )}
                       </Link>
                     </li>
                   );
@@ -263,7 +265,7 @@ export default function AppShell({
         </div>
         <nav
           aria-label="Menu utama"
-          className="flex gap-1 overflow-x-auto border-t border-border px-2 py-1"
+          className="flex gap-1.5 overflow-x-auto border-t border-border px-2.5 py-2"
         >
           {allNavItems.map((item) => {
             const Icon = item.icon;
@@ -273,14 +275,23 @@ export default function AppShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] px-3 text-[13px] whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-accent-surface font-semibold text-accent'
-                    : 'font-medium text-muted-foreground hover:bg-background hover:text-foreground'
+                    ? 'border-accent/60 bg-accent-surface font-semibold text-foreground ring-2 ring-focus-ring/25'
+                    : 'border-transparent font-medium text-muted-foreground hover:bg-background hover:text-foreground'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-muted-foreground'}`}
+                  aria-hidden="true"
+                />
                 <span>{item.label}</span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  />
+                )}
               </Link>
             );
           })}
