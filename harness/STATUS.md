@@ -478,3 +478,31 @@ Review outcome / next task:
   - Granular field-level & per-record sharing policy arrives in **`PW-13`** — keep `PW-12` strictly on **synthetic fixtures** until `PW-13` + formal UU PDP/ODbL legal review (`D30`, `D33`) are completed.
   - Interactive Playwright multi-user browser flow for `/settings` & `/invitations/accept` not yet added (covered by API E2E).
 - Review outcome / next task: `in_review` — STOP for review before merging `feat/pw-12-shared-invitations` and starting **`PW-13` — Field + per-record policy and audit**.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-13 Field + Per-Record Sharing Policy & Audit
+- Branch / commit: `feat/pw-13-sharing-policy` (base `main` `4e451af`).
+- Status: `in_review` (STOP before `PW-14` — external Phase 1/2 production, RT 013, and legal sign-off gates remain OPEN per `D30`/`D32`/`D33`).
+- Scope / BR + P IDs: `P12`, `BR-02`, `BR-11` (private notes/recognition/is_home never shareable), `BR-13` (default deny, policy AND active per-record grant conjunction), `BR-14` (immediate revoke, zero count/search/media oracle leak), `BR-16` (If-Match versioned policy, zero consent payload in `audit_events`).
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`SharingCategory`, `SHARING_CATEGORIES`, `SharingRecordType`, `WorkspaceSharingPolicyDto`, `SharingGrantDto`).
+  - `apps/api/src/db/migrations/0012-sharing-policy.ts` (`workspace_sharing_policies`, `sharing_grants`, `uq_sharing_grants_active`, `idx_sharing_grants_workspace_lookup`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/sharing-policy/{sharing-policy.dto.ts,sharing-policy.service.ts,sharing-policy.controller.ts,sharing-policy.module.ts}` (`@Global()`, default deny `allowedCategories: []`, `version: 0`, `If-Match` incl. `"0"` initial version, `grantedRecordExistsSql`, audit events without `authorizationBasis`).
+  - Enforced `SharingPolicyService` at PostgreSQL query level (zero N+1) across `buildings` (`listViewport`, `getOne`, `getProfile`), `houses` (`list`, `getOne`), `households` (`listByHouse`, `listMembers`, `listPeople`), `photos` (`listByHouse`, `listByBuilding`, `getContent`), `search` (`HOUSE`/`BUILDING`/`HOUSEHOLD`/`MEMBER` gated; `NOTE` strictly author-only), and `recognition-notes` (`getRecognitionInsights`, `getInsightsSummary`).
+  - Web UI: `apps/web/src/lib/api-client.ts`, `apps/web/src/components/sharing-consent-panel.tsx`, `apps/web/src/components/building-detail-sheet.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`, `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx` (**Kebijakan berbagi per kategori** + **Persetujuan berbagi per data** + revoke `ConfirmationDialog`).
+  - Tests: `apps/api/test/sharing-policy.e2e-spec.ts` (new), updated `apps/api/test/invitations.e2e-spec.ts` (photo `404` -> `PHOTOS` policy + `PHOTO` grant -> `200` -> member revoke `404`), updated constructors in `recognition-notes.integration.spec.ts` and `photos-search.integration.spec.ts`.
+- Bugs caught & fixed during PW-13:
+  - `parseQuotedIfMatch` required `>= 1`, blocking initial default-deny `If-Match: "0"` on `PUT /sharing-policy`; allowed `"0"` strictly on `updatePolicy`.
+  - `HouseholdsService` duplicate `type` modifier in `import type` statement fixed.
+  - `BuildingDetailSheet` passed `string | null | undefined` to `SharingConsentPanel.houseId` (`?? null`).
+- Verified evidence:
+  - `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm peers check` (`0` issues), `pnpm audit --audit-level=high` (`0` vulnerabilities) — **PASS**.
+  - `pnpm --filter @petawarga/contracts build` — **PASS**.
+  - `pnpm --filter @petawarga/api db:migrate` (`×2`: `12` migrations loaded, repeat `No migrations are pending`) — **PASS**.
+  - `pnpm --filter @petawarga/api lint`, `typecheck`, `test` (`9` files, `27/27`), `test:integration` (`9` files, `11/11`), `test:e2e` (`13` files, `31/31` with `DISCOVERY_PROVIDER=fake`), `build` — **PASS**.
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (Playwright `360px` smoke `1/1` in `5.0s`) — **PASS**.
+- Manual QA / screenshots (synthetic fixtures, `0` console/page errors, `0px` horizontal overflow):
+  - All 12 realized pages captured at `1280×860` (+ `360px` mobile captures for `/map` & `/settings`) in `.../scratch/pw13-pages/`; visually inspected via `read_file`. Synthetic `pw-e2e-%@example.test` DB rows deleted (`DELETE 6`).
+- Known limitations / unrun checks:
+  - `SharingConsentPanel` on `/map` currently covers `BUILDING_GEOMETRY` & `HOUSE_DETAILS` records; UI panels for creating `HOUSEHOLD`/`FAMILY_MEMBER`/`PHOTO` per-record grants directly from their rows can be refined in `PW-14` polish (API already supports all 5 categories).
+  - External Phase 1/2 gates (`D30`, `D32`, `D33`: remote GitHub Actions CI, HTTPS staging, RT 013 Overture check, prod storage/tiles/email/backups, formal UU PDP & ODbL legal sign-off) remain **OPEN**.
+- Review outcome / next task: `in_review` — STOP for review before merging `feat/pw-13-sharing-policy` and starting **`PW-14` — Phase 2 release gate**.

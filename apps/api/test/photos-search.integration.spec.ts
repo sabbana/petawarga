@@ -13,6 +13,7 @@ import { Households1735261200007 } from '../src/db/migrations/0007-households';
 import { RecognitionNotes1735261200008 } from '../src/db/migrations/0008-recognition-notes';
 import { PhotosSearch1735261200009 } from '../src/db/migrations/0009-photos-search';
 import { SearchService } from '../src/modules/search/search.service';
+import { SharingPolicyService } from '../src/modules/sharing-policy/sharing-policy.service';
 
 describe('Photos DB constraints & actor-private search integration', () => {
   let dataSource: DataSource;
@@ -41,7 +42,7 @@ describe('Photos DB constraints & actor-private search integration', () => {
     });
     await dataSource.initialize();
     await dataSource.runMigrations();
-    searchService = new SearchService(dataSource);
+    searchService = new SearchService(dataSource, new SharingPolicyService(dataSource));
   });
 
   afterAll(async () => {

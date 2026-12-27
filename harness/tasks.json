@@ -341,10 +341,24 @@
       ],
       "title": "Field + per-record policy and audit",
       "acceptance": "default deny, consent grant/revoke, actor-only fields, search/count/media protected, policy versioning",
-      "status": "pending",
+      "status": "in_review",
       "phase": 2,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-13-sharing-policy (base main 4e451af)",
+        "Migration SharingPolicy1735261200012 (workspace_sharing_policies, sharing_grants, uq_sharing_grants_active, idx_sharing_grants_workspace_lookup) applied and idempotent (repeat: No migrations are pending)",
+        "Default-deny SharingPolicyService enforced at PostgreSQL query level across buildings, houses, households/people, photos, search (NOTE strictly author-only), and insights (zero count oracle leak)",
+        "Settings sharing policy/grants UI and BuildingDetailSheet SharingConsentPanel (OWNER + SHARED mode) implemented",
+        "pnpm install --frozen-lockfile --ignore-scripts, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "api: lint, typecheck, unit 27/27, integration 11/11, E2E 31/31 (incl. sharing-policy.e2e-spec.ts & updated invitations.e2e-spec.ts), build",
+        "web: lint, typecheck, unit 20/20, build (10 static + 6 dynamic routes), Playwright smoke 1/1 (5.0s)",
+        "Playwright screenshots captured & visually verified for all 12 realized pages + 2 mobile 360px captures (0 overflow issues, 0 console/page errors; synthetic rows cleaned up)"
+      ],
+      "review": {
+        "status": "in_review",
+        "reviewer": null,
+        "date": "2026-12-27",
+        "notes": "Ready for Product Owner review before merge to main and PW-14 (Phase 2 release gate)."
+      }
     },
     {
       "id": "PW-14",
