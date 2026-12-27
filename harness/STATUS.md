@@ -244,3 +244,8 @@ Review outcome / next task:
   - Interactive Playwright browser QA and remote GitHub Actions CI remain unrun.
 - Decision changes / approver: None.
 - Review outcome / next task: `in_review` — STOP before `PW-07`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw07-households.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-06 Review Approval
+- Branch / commit: `feat/pw-06-classification-houses` (incl. `b4f46d1` MapLibre v6 worker fix) reviewed and merged to `main`.
+- Status: `done` (zero blocking defects).
+- Next task: `PW-07` (`in_progress`) on branch `feat/pw-07-households`.
