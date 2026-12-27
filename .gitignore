@@ -2,6 +2,9 @@
 node_modules/
 .pnpm-store/
 
+# Local private photo uploads (never commit)
+.private-storage/
+
 # Build outputs
 dist/
 .next/
