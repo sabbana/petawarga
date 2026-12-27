@@ -10,6 +10,7 @@ import {
   endHouseholdOccupancy,
   listHouseholdsByHouse,
 } from '@/lib/api-client';
+import { formatHoldingRelation } from '@/lib/labels';
 
 interface HouseholdsPanelProps {
   workspaceId: string;
@@ -72,6 +73,12 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
   }
 
   async function handleArchiveMember(memberId: string, version: number): Promise<void> {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm('Arsipkan anggota keluarga ini dari daftar aktif?')
+    ) {
+      return;
+    }
     setError(null);
     try {
       await archiveFamilyMember(workspaceId, memberId, version);
@@ -82,6 +89,12 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
   }
 
   async function handleEndOccupancy(householdId: string): Promise<void> {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm('Akhiri hunian aktif keluarga ini? Riwayat hunian tetap tersimpan.')
+    ) {
+      return;
+    }
     setError(null);
     try {
       await endHouseholdOccupancy(workspaceId, householdId);
@@ -143,7 +156,8 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
               <p className="text-xs font-medium text-slate-900">
                 {hh.label ?? 'Keluarga tanpa label'}{' '}
                 <span className="font-normal text-slate-500">
-                  ({hh.activeHolding?.relation ?? '—'} · sejak {hh.activeHolding?.startOn ?? '—'})
+                  ({hh.activeHolding ? formatHoldingRelation(hh.activeHolding.relation) : '—'} ·
+                  sejak {hh.activeHolding?.startOn ?? '—'})
                 </span>
               </p>
               <button

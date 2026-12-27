@@ -33,6 +33,15 @@ import {
   type DeviceLocation,
   requestDeviceLocation,
 } from '@/lib/device-location';
+import {
+  formatAreaKind,
+  formatBuildingState,
+  formatClassification,
+  formatMappingMethod,
+  formatRecognition,
+  formatSearchKind,
+  stateBadgeClass,
+} from '@/lib/labels';
 import { type BasemapKind, getBasemapProviders } from '@/lib/map-providers';
 
 const NeighborhoodMap = dynamic(() => import('@/components/neighborhood-map'), {
@@ -403,7 +412,7 @@ export default function MapPage() {
           <option value="">Semua area</option>
           {areas.map((area) => (
             <option key={area.id} value={area.id}>
-              {area.name} ({area.kind})
+              {area.name} ({formatAreaKind(area.kind)})
             </option>
           ))}
         </select>
@@ -514,6 +523,17 @@ export default function MapPage() {
         </div>
       )}
 
+      {viewMode === 'map' && !webGlMissing && drawMode !== 'select' && (
+        <div
+          role="status"
+          className="mt-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900"
+        >
+          {drawMode === 'polygon'
+            ? 'Mode Gambar Poligon: ketuk titik-titik sudut bangunan pada peta, lalu ketuk titik pertama atau klik ganda untuk menyelesaikan.'
+            : 'Mode Taruh Penanda: ketuk satu titik di posisi rumah/bangunan pada peta.'}
+        </div>
+      )}
+
       <form
         onSubmit={(e) => {
           void handleSearchSubmit(e);
@@ -560,8 +580,8 @@ export default function MapPage() {
                     <span className="ml-2 text-xs text-slate-500">{item.subtitle}</span>
                   ) : null}
                 </span>
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-                  {item.kind}
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                  {formatSearchKind(item.kind)}
                 </span>
               </button>
             </li>
@@ -660,23 +680,53 @@ export default function MapPage() {
 
       <div className="mt-4">
         {viewMode === 'map' && !webGlMissing ? (
-          <NeighborhoodMap
-            basemap={activeBasemap}
-            buildings={buildings}
-            drawMode={drawMode}
-            selectedBuildingId={selectedBuildingId}
-            centerTarget={centerTarget}
-            userLocation={userLocation}
-            onViewportChange={setBbox}
-            onSelectBuilding={setSelectedBuildingId}
-            onGeometryCreated={(geom, method) => {
-              void handleGeometryCreated(geom, method);
-            }}
-            onWebGlUnavailable={() => {
-              setWebGlMissing(true);
-              setViewMode('list');
-            }}
-          />
+          <>
+            <NeighborhoodMap
+              basemap={activeBasemap}
+              buildings={buildings}
+              drawMode={drawMode}
+              selectedBuildingId={selectedBuildingId}
+              centerTarget={centerTarget}
+              userLocation={userLocation}
+              onViewportChange={setBbox}
+              onSelectBuilding={setSelectedBuildingId}
+              onGeometryCreated={(geom, method) => {
+                void handleGeometryCreated(geom, method);
+              }}
+              onWebGlUnavailable={() => {
+                setWebGlMissing(true);
+                setViewMode('list');
+              }}
+            />
+            <ul
+              aria-label="Keterangan warna peta"
+              className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+            >
+              <li className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-sm bg-green-700" aria-hidden="true" />
+                Sudah Kenal
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-sm bg-amber-500" aria-hidden="true" />
+                Kenal Sebagian
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-sm bg-slate-500" aria-hidden="true" />
+                Belum Kenal
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span
+                  className="inline-block h-3 w-3 rounded-sm border border-dashed border-slate-500 bg-slate-200"
+                  aria-hidden="true"
+                />
+                Kandidat Otomatis
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-sm bg-blue-600" aria-hidden="true" />
+                Rumah Saya
+              </li>
+            </ul>
+          </>
         ) : (
           <section className="space-y-4" aria-label="Alternatif daftar bangunan">
             <form
@@ -740,21 +790,27 @@ export default function MapPage() {
                     key={item.buildingId}
                     type="button"
                     onClick={() => setSelectedBuildingId(item.buildingId)}
-                    className={`flex w-full items-center justify-between rounded-xl border p-4 text-left ${
+                    className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border p-4 text-left ${
                       selectedBuildingId === item.buildingId
                         ? 'border-green-700 bg-green-50'
-                        : 'border-slate-200 bg-white'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
                     }`}
                   >
                     <div>
-                      <p className="font-mono text-xs text-slate-500">{item.buildingId}</p>
                       <p className="text-sm font-medium text-slate-900">
-                        {item.classification} · {item.state}
+                        {formatClassification(item.classification)}
+                        {item.isHome ? ' · Rumah Saya' : ''}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {formatMappingMethod(item.mappingMethod)}
+                        {item.recognition ? ` · ${formatRecognition(item.recognition)}` : ''}
+                        {item.overlapStatus === 'PARTIAL' ? ' · Sebagian di luar batas' : ''}
                       </p>
                     </div>
-                    <span className="text-xs text-slate-600">
-                      {item.mappingMethod} · v{item.version}
-                      {item.overlapStatus === 'PARTIAL' ? ' · Parsial' : ''}
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${stateBadgeClass(item.state)}`}
+                    >
+                      {formatBuildingState(item.state)}
                     </span>
                   </button>
                 ))}

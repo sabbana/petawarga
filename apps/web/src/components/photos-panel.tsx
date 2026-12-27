@@ -58,6 +58,9 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
   }
 
   async function handleDelete(photoId: string): Promise<void> {
+    if (typeof window !== 'undefined' && !window.confirm('Hapus foto rumah ini secara permanen?')) {
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);

@@ -85,6 +85,12 @@ export default function RecognitionNotesPanel({
   }
 
   async function handleDeleteNote(noteId: string): Promise<void> {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm('Hapus catatan pribadi ini secara permanen?')
+    ) {
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);

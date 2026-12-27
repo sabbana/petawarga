@@ -55,10 +55,11 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await expect(page.getByRole('heading', { name: /Ringkasan Lingkungan/i })).toBeVisible();
     await expect(page.getByText('0%')).toBeVisible();
 
-    // 6. Navigate to Map (verify search bar, GPS button, and list fallback)
+    // 6. Navigate to Map (verify search bar, legend, GPS button, and list fallback)
     await page.goto(`/workspaces/${workspaceId}/map`);
     await expect(page.getByRole('heading', { name: 'Peta Lingkungan' })).toBeVisible();
     await expect(page.getByRole('search')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Keterangan warna peta' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Daftar' })).toBeVisible();
     await page.getByRole('tab', { name: 'Daftar' }).click();
     await expect(page.getByLabel('Longitude')).toBeVisible();

@@ -14,6 +14,12 @@ import {
   getHouseDetail,
   updateHouse,
 } from '@/lib/api-client';
+import {
+  formatBuildingState,
+  formatClassification,
+  formatMappingMethod,
+  stateBadgeClass,
+} from '@/lib/labels';
 import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
@@ -79,6 +85,13 @@ export default function BuildingDetailSheet({
   }
 
   async function handleAction(action: 'ignore' | 'restore' | 'archive'): Promise<void> {
+    if (
+      action === 'archive' &&
+      typeof window !== 'undefined' &&
+      !window.confirm('Arsipkan bangunan ini? Data tidak dihapus permanen, namun disembunyikan dari peta dan ringkasan.')
+    ) {
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -122,20 +135,27 @@ export default function BuildingDetailSheet({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            {building.label ?? 'Bangunan tanpa label'}
-          </h2>
-          <p className="text-xs text-slate-500">
-            {building.state} · {building.classification} · {building.mappingMethod} · v
-            {building.version}
-            {building.overlapStatus === 'PARTIAL' ? ' · Parsial' : ''}
-            {building.houseId ? ` · Rumah: ${building.houseId.slice(0, 8)}…` : ''}
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold text-slate-900">
+              {building.label ?? formatClassification(building.classification)}
+            </h2>
+            <span
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${stateBadgeClass(building.state)}`}
+            >
+              {formatBuildingState(building.state)}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {formatClassification(building.classification)} ·{' '}
+            {formatMappingMethod(building.mappingMethod)}
+            {building.overlapStatus === 'PARTIAL' ? ' · Sebagian di luar batas area' : ''}
+            {building.isHome ? ' · Rumah Saya' : ''}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[36px] rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700"
+          className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           Tutup
         </button>
