@@ -682,6 +682,28 @@ export class BuildingsService {
         });
       }
 
+      const activeHouseId = await this.housesService.findActiveHouseIdByBuilding(
+        manager,
+        workspaceId,
+        buildingId,
+      );
+      if (activeHouseId) {
+        const activeHoldings = await manager.query<Array<{ id: string }>>(
+          `
+            SELECT id FROM house_holdings
+            WHERE workspace_id = $1 AND house_id = $2 AND end_on IS NULL
+            LIMIT 1
+          `,
+          [workspaceId, activeHouseId],
+        );
+        if (activeHoldings[0]) {
+          throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-ACTIVE-OCCUPANCY-EXISTS', {
+            id: 'Arsipkan atau akhiri hunian keluarga aktif sebelum mengarsipkan bangunan ini',
+            en: 'End active household occupancy before archiving this building',
+          });
+        }
+      }
+
       await this.housesService.archiveByBuilding(manager, workspaceId, buildingId);
 
       const result = await manager.query<[BuildingRow[], number]>(
