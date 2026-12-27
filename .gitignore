@@ -18,6 +18,9 @@ coverage/
 playwright-report/
 test-results/
 
+# Generated static worker copied from node_modules/maplibre-gl
+apps/web/public/maplibre-gl-worker.mjs
+
 # OS / editor
 .DS_Store
 *.log

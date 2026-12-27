@@ -2,7 +2,13 @@ import tseslint from 'typescript-eslint';
 
 export default [
   {
-    ignores: ['**/dist/**', '**/.next/**', '**/node_modules/**', '**/coverage/**'],
+    ignores: [
+      '**/dist/**',
+      '**/.next/**',
+      '**/node_modules/**',
+      '**/coverage/**',
+      '**/public/maplibre-gl-worker.mjs',
+    ],
   },
   ...tseslint.configs.recommended,
   {

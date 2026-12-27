@@ -112,6 +112,9 @@ export default function NeighborhoodMap({
       const maplibre = await import('maplibre-gl');
       if (cancelled || !containerRef.current) return;
 
+      // MapLibre GL v6 loads maplibre-gl-worker.mjs via import.meta.url, which breaks under Turbopack.
+      maplibre.setWorkerUrl('/maplibre-gl-worker.mjs');
+
       const map = new maplibre.Map({
         container: containerRef.current,
         style: basemap.styleUrl,
