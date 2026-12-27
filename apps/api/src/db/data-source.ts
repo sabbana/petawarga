@@ -10,6 +10,7 @@ import { Buildings1735261200004 } from './migrations/0004-buildings';
 import { Discovery1735261200005 } from './migrations/0005-discovery';
 import { Houses1735261200006 } from './migrations/0006-houses';
 import { Households1735261200007 } from './migrations/0007-households';
+import { RecognitionNotes1735261200008 } from './migrations/0008-recognition-notes';
 
 const config = validateEnv(process.env);
 
@@ -26,6 +27,7 @@ const AppDataSource = new DataSource({
     Discovery1735261200005,
     Houses1735261200006,
     Households1735261200007,
+    RecognitionNotes1735261200008,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,
