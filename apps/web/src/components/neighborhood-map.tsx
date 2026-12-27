@@ -8,6 +8,11 @@ import { TerraDraw, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMod
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { DeviceLocation } from '@/lib/device-location';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
+import {
+  getAllMarkerSpriteDefinitions,
+  getPolygonCenter,
+  resolveMarkerStyle,
+} from '@/lib/map-markers';
 import type { BasemapProviderConfig } from '@/lib/map-providers';
 
 export type DrawToolMode = 'select' | 'polygon' | 'point';
@@ -33,6 +38,7 @@ interface NeighborhoodMapProps {
 }
 
 const BUILDINGS_SOURCE_ID = 'pw-buildings-source';
+const POLYGON_BADGES_SOURCE_ID = 'pw-polygon-badges-source';
 // Neutral synthetic default center (non-residential public/synthetic reference point).
 const DEFAULT_CENTER: [number, number] = [110.0, -7.0];
 const DEFAULT_ZOOM = 16;
@@ -53,20 +59,97 @@ function toFeatureCollection(
 ): GeoJSON.FeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: buildings.map((item) => ({
+    features: buildings.map((item) => {
+      const style = resolveMarkerStyle({
+        classification: item.classification,
+        state: item.state,
+        recognition: item.recognition,
+        isHome: item.isHome,
+      });
+      const selected = item.buildingId === selectedId;
+      return {
+        type: 'Feature',
+        id: item.buildingId,
+        properties: {
+          buildingId: item.buildingId,
+          state: item.state,
+          classification: item.classification,
+          recognition: item.recognition ?? 'UNKNOWN',
+          isHome: Boolean(item.isHome),
+          selected,
+          markerColor: style.color,
+          pinIcon: selected ? `pw-pin-${style.spriteKey}-selected` : `pw-pin-${style.spriteKey}`,
+        },
+        geometry: item.geometry as unknown as GeoJSON.Geometry,
+      };
+    }),
+  };
+}
+
+function toPolygonBadgeCollection(
+  buildings: BuildingViewportItemDto[],
+  selectedId: string | null,
+): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  for (const item of buildings) {
+    if (item.geometry.type === 'Point') continue;
+    // Keep candidate footprints clean and show badges on registered non-residential / own-home / selected polygons.
+    const showBadge =
+      item.state === 'REGISTERED' &&
+      (Boolean(item.isHome) ||
+        item.classification !== 'RESIDENTIAL' ||
+        item.buildingId === selectedId);
+    if (!showBadge) continue;
+
+    const center = getPolygonCenter(item.geometry);
+    if (!center) continue;
+
+    const style = resolveMarkerStyle({
+      classification: item.classification,
+      state: item.state,
+      recognition: item.recognition,
+      isHome: item.isHome,
+    });
+    const selected = item.buildingId === selectedId;
+    features.push({
       type: 'Feature',
       id: item.buildingId,
       properties: {
         buildingId: item.buildingId,
-        state: item.state,
-        classification: item.classification,
-        recognition: item.recognition ?? 'UNKNOWN',
-        isHome: Boolean(item.isHome),
-        selected: item.buildingId === selectedId,
+        selected,
+        badgeIcon: selected
+          ? `pw-badge-${style.spriteKey}-selected`
+          : `pw-badge-${style.spriteKey}`,
       },
-      geometry: item.geometry as unknown as GeoJSON.Geometry,
-    })),
-  };
+      geometry: {
+        type: 'Point',
+        coordinates: center,
+      },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+function loadSvgImage(svg: string, width: number, height: number): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image(width, height);
+    img.onload = () => resolve(img);
+    img.onerror = (err) => reject(err);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
+}
+
+async function registerMarkerSprites(map: MapLibreMap): Promise<void> {
+  const defs = getAllMarkerSpriteDefinitions();
+  await Promise.all(
+    defs.map(async (def) => {
+      if (map.hasImage(def.id)) return;
+      const img = await loadSvgImage(def.svg, def.width, def.height);
+      if (!map.hasImage(def.id)) {
+        map.addImage(def.id, img, { pixelRatio: 2 });
+      }
+    }),
+  );
 }
 
 function clampBboxToMaxSpan(west: number, south: number, east: number, north: number): string {
@@ -168,11 +251,20 @@ export default function NeighborhoodMap({
         );
       };
 
-      const syncLayers = (): void => {
+      const syncLayers = async (): Promise<void> => {
+        await registerMarkerSprites(map);
+        if (cancelled) return;
+
         if (!map.getSource(BUILDINGS_SOURCE_ID)) {
           map.addSource(BUILDINGS_SOURCE_ID, {
             type: 'geojson',
             data: toFeatureCollection(buildingsRef.current, selectedIdRef.current),
+          });
+        }
+        if (!map.getSource(POLYGON_BADGES_SOURCE_ID)) {
+          map.addSource(POLYGON_BADGES_SOURCE_ID, {
+            type: 'geojson',
+            data: toPolygonBadgeCollection(buildingsRef.current, selectedIdRef.current),
           });
         }
         if (!map.getLayer('pw-buildings-fill')) {
@@ -186,15 +278,7 @@ export default function NeighborhoodMap({
                 'case',
                 ['get', 'selected'],
                 MAP_STATUS_COLORS.selected,
-                ['get', 'isHome'],
-                MAP_STATUS_COLORS.ownHomeOverlay,
-                ['==', ['get', 'state'], 'CANDIDATE'],
-                MAP_STATUS_COLORS.candidate,
-                ['==', ['get', 'recognition'], 'KNOWN'],
-                MAP_STATUS_COLORS.known,
-                ['==', ['get', 'recognition'], 'PARTIAL'],
-                MAP_STATUS_COLORS.partial,
-                MAP_STATUS_COLORS.unknown,
+                ['get', 'markerColor'],
               ],
               'fill-opacity': [
                 'case',
@@ -204,7 +288,7 @@ export default function NeighborhoodMap({
                 0.34,
                 ['==', ['get', 'state'], 'CANDIDATE'],
                 0.16,
-                0.28,
+                0.3,
               ],
             },
           });
@@ -220,43 +304,40 @@ export default function NeighborhoodMap({
                 'case',
                 ['get', 'selected'],
                 MAP_STATUS_COLORS.selectedStroke,
-                ['get', 'isHome'],
-                MAP_STATUS_COLORS.ownHomeOverlay,
-                ['==', ['get', 'state'], 'CANDIDATE'],
-                MAP_STATUS_COLORS.candidate,
-                ['==', ['get', 'recognition'], 'KNOWN'],
-                MAP_STATUS_COLORS.known,
-                ['==', ['get', 'recognition'], 'PARTIAL'],
-                MAP_STATUS_COLORS.partial,
-                MAP_STATUS_COLORS.unknown,
+                ['get', 'markerColor'],
               ],
               'line-width': ['case', ['get', 'selected'], 3.5, ['get', 'isHome'], 2.5, 1.5],
               'line-dasharray': [2, 1],
             },
           });
         }
+        if (!map.getLayer('pw-buildings-polygon-badge')) {
+          map.addLayer({
+            id: 'pw-buildings-polygon-badge',
+            type: 'symbol',
+            source: POLYGON_BADGES_SOURCE_ID,
+            minzoom: 15.5,
+            layout: {
+              'icon-image': ['get', 'badgeIcon'],
+              'icon-size': ['case', ['get', 'selected'], 1.15, 0.95],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            },
+          });
+        }
         if (!map.getLayer('pw-buildings-point')) {
           map.addLayer({
             id: 'pw-buildings-point',
-            type: 'circle',
+            type: 'symbol',
             source: BUILDINGS_SOURCE_ID,
             filter: ['==', ['geometry-type'], 'Point'],
-            paint: {
-              'circle-radius': ['case', ['get', 'selected'], 10, ['get', 'isHome'], 9, 7],
-              'circle-color': [
-                'case',
-                ['get', 'selected'],
-                MAP_STATUS_COLORS.selected,
-                ['get', 'isHome'],
-                MAP_STATUS_COLORS.ownHomeOverlay,
-                ['==', ['get', 'recognition'], 'KNOWN'],
-                MAP_STATUS_COLORS.known,
-                ['==', ['get', 'recognition'], 'PARTIAL'],
-                MAP_STATUS_COLORS.partial,
-                MAP_STATUS_COLORS.unknown,
-              ],
-              'circle-stroke-width': 2,
-              'circle-stroke-color': MAP_STATUS_COLORS.halo,
+            layout: {
+              'icon-image': ['get', 'pinIcon'],
+              'icon-anchor': 'bottom',
+              'icon-size': ['case', ['get', 'selected'], 1.18, 1],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+              'symbol-sort-key': ['case', ['get', 'selected'], 2, ['get', 'isHome'], 1, 0],
             },
           });
         }
@@ -264,38 +345,40 @@ export default function NeighborhoodMap({
 
       map.on('load', () => {
         if (cancelled) return;
-        syncLayers();
+        void syncLayers().then(() => {
+          if (cancelled) return;
 
-        const draw = new TerraDraw({
-          adapter: new TerraDrawMapLibreGLAdapter({ map }),
-          modes: [
-            new TerraDrawSelectMode({ flags: {} }),
-            new TerraDrawPolygonMode(),
-            new TerraDrawPointMode(),
-          ],
+          const draw = new TerraDraw({
+            adapter: new TerraDrawMapLibreGLAdapter({ map }),
+            modes: [
+              new TerraDrawSelectMode({ flags: {} }),
+              new TerraDrawPolygonMode(),
+              new TerraDrawPointMode(),
+            ],
+          });
+          draw.start();
+          draw.on('finish', (id) => {
+            const snapshot = draw.getSnapshot();
+            const feature = snapshot.find((item) => item.id === id);
+            if (!feature) return;
+            if (feature.geometry.type === 'Polygon') {
+              onCreatedRef.current(
+                feature.geometry as unknown as BuildingGeometry,
+                'MANUAL_POLYGON',
+              );
+            } else if (feature.geometry.type === 'Point') {
+              onCreatedRef.current(
+                feature.geometry as unknown as BuildingGeometry,
+                'MANUAL_MARKER',
+              );
+            }
+            draw.removeFeatures([id]);
+            draw.setMode('select');
+          });
+          drawRef.current = draw;
+          setMapReady(true);
+          emitBounds();
         });
-        draw.start();
-        draw.on('finish', (id) => {
-          const snapshot = draw.getSnapshot();
-          const feature = snapshot.find((item) => item.id === id);
-          if (!feature) return;
-          if (feature.geometry.type === 'Polygon') {
-            onCreatedRef.current(
-              feature.geometry as unknown as BuildingGeometry,
-              'MANUAL_POLYGON',
-            );
-          } else if (feature.geometry.type === 'Point') {
-            onCreatedRef.current(
-              feature.geometry as unknown as BuildingGeometry,
-              'MANUAL_MARKER',
-            );
-          }
-          draw.removeFeatures([id]);
-          draw.setMode('select');
-        });
-        drawRef.current = draw;
-        setMapReady(true);
-        emitBounds();
       });
 
       map.on('moveend', () => {
@@ -303,13 +386,19 @@ export default function NeighborhoodMap({
         debounceTimer = setTimeout(emitBounds, 300);
       });
 
-      for (const layerId of ['pw-buildings-fill', 'pw-buildings-point']) {
+      for (const layerId of ['pw-buildings-fill', 'pw-buildings-polygon-badge', 'pw-buildings-point']) {
         map.on('click', layerId, (e) => {
           const feat = e.features?.[0];
           const bid = feat?.properties?.buildingId;
           if (typeof bid === 'string') {
             onSelectRef.current(bid);
           }
+        });
+        map.on('mouseenter', layerId, () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
         });
       }
     }
@@ -362,11 +451,16 @@ export default function NeighborhoodMap({
     }
 
     if (!userMarkerRef.current) {
-      const dot = document.createElement('div');
-      dot.className = 'h-4 w-4 rounded-full border-2 border-white bg-blue-600 shadow-md';
-      dot.setAttribute('role', 'img');
-      dot.setAttribute('aria-label', 'Lokasi perangkat Anda saat ini');
-      userMarkerRef.current = new maplibreRef.current.Marker({ element: dot })
+      const wrapper = document.createElement('div');
+      wrapper.className = 'relative flex h-6 w-6 items-center justify-center';
+      wrapper.setAttribute('role', 'img');
+      wrapper.setAttribute('aria-label', 'Lokasi perangkat Anda saat ini');
+      const halo = document.createElement('span');
+      halo.className = 'h-6 w-6 rounded-full bg-blue-500/20';
+      const dot = document.createElement('span');
+      dot.className = 'absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-blue-600 shadow-md';
+      wrapper.append(halo, dot);
+      userMarkerRef.current = new maplibreRef.current.Marker({ element: wrapper })
         .setLngLat([userLocation.lon, userLocation.lat])
         .addTo(mapRef.current);
     } else {
@@ -384,6 +478,10 @@ export default function NeighborhoodMap({
     if (!mapReady || !mapRef.current) return;
     const source = mapRef.current.getSource(BUILDINGS_SOURCE_ID) as GeoJSONSource | undefined;
     source?.setData(toFeatureCollection(buildings, selectedBuildingId));
+    const badgeSource = mapRef.current.getSource(POLYGON_BADGES_SOURCE_ID) as
+      | GeoJSONSource
+      | undefined;
+    badgeSource?.setData(toPolygonBadgeCollection(buildings, selectedBuildingId));
   }, [buildings, mapReady, selectedBuildingId]);
 
   useEffect(() => {

@@ -11,6 +11,11 @@ import type {
   SearchResultItemDto,
 } from '@petawarga/contracts';
 import {
+  Building2,
+  GraduationCap,
+  HelpCircle,
+  Home,
+  Landmark,
   Layers,
   List,
   LocateFixed,
@@ -20,6 +25,9 @@ import {
   Pentagon,
   Scan,
   Search,
+  Store,
+  Tag,
+  Warehouse,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -40,6 +48,7 @@ import {
   startDiscoveryJob,
 } from '@/lib/api-client';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
+import { BUILDING_TYPE_COLORS } from '@/lib/map-markers';
 import {
   computeBboxAround,
   type DeviceLocation,
@@ -755,27 +764,55 @@ export default function MapPage() {
                   setViewMode('list');
                 }}
               />
-              <ul
-                aria-label="Keterangan warna peta"
-                className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 rounded-[8px] border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground"
-              >
-                {[
-                  { color: MAP_STATUS_COLORS.known, label: 'Sudah dikenal' },
-                  { color: MAP_STATUS_COLORS.partial, label: 'Dikenal sebagian' },
-                  { color: MAP_STATUS_COLORS.unknown, label: 'Belum dikenal' },
-                  { color: MAP_STATUS_COLORS.candidate, label: 'Kandidat', dashed: true },
-                  { color: MAP_STATUS_COLORS.ownHomeOverlay, label: 'Rumah saya' },
-                ].map((item) => (
-                  <li key={item.label} className="flex items-center gap-1.5">
-                    <span
-                      className={`inline-block h-3 w-3 rounded-[3px] ${item.dashed ? 'border border-dashed border-muted-foreground' : ''}`}
-                      style={{ backgroundColor: item.color }}
-                      aria-hidden="true"
-                    />
-                    {item.label}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-2 space-y-2 rounded-[8px] border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground">
+                <ul
+                  aria-label="Keterangan warna peta"
+                  className="flex flex-wrap gap-x-4 gap-y-1.5"
+                >
+                  {[
+                    { color: MAP_STATUS_COLORS.known, label: 'Sudah dikenal' },
+                    { color: MAP_STATUS_COLORS.partial, label: 'Dikenal sebagian' },
+                    { color: MAP_STATUS_COLORS.unknown, label: 'Belum dikenal' },
+                    { color: MAP_STATUS_COLORS.candidate, label: 'Kandidat', dashed: true },
+                    { color: MAP_STATUS_COLORS.ownHomeOverlay, label: 'Rumah saya' },
+                  ].map((item) => (
+                    <li key={item.label} className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-block h-3 w-3 rounded-[3px] ${item.dashed ? 'border border-dashed border-muted-foreground' : ''}`}
+                        style={{ backgroundColor: item.color }}
+                        aria-hidden="true"
+                      />
+                      {item.label}
+                    </li>
+                  ))}
+                </ul>
+                <ul
+                  aria-label="Keterangan ikon jenis bangunan"
+                  className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2"
+                >
+                  {[
+                    { Icon: Home, color: MAP_STATUS_COLORS.known, label: 'Rumah' },
+                    { Icon: Store, color: BUILDING_TYPE_COLORS.COMMERCIAL, label: 'Toko / Usaha' },
+                    { Icon: Landmark, color: BUILDING_TYPE_COLORS.RELIGIOUS, label: 'Tempat Ibadah' },
+                    { Icon: Building2, color: BUILDING_TYPE_COLORS.PUBLIC_FACILITY, label: 'Fasilitas Umum' },
+                    { Icon: GraduationCap, color: BUILDING_TYPE_COLORS.EDUCATION, label: 'Sekolah' },
+                    { Icon: Warehouse, color: BUILDING_TYPE_COLORS.STORAGE, label: 'Gudang' },
+                    { Icon: Tag, color: BUILDING_TYPE_COLORS.OTHER, label: 'Lainnya' },
+                    { Icon: HelpCircle, color: BUILDING_TYPE_COLORS.UNKNOWN, label: 'Belum Diketahui' },
+                  ].map(({ Icon, color, label: itemLabel }) => (
+                    <li key={itemLabel} className="flex items-center gap-1.5">
+                      <span
+                        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-white"
+                        style={{ backgroundColor: color }}
+                        aria-hidden="true"
+                      >
+                        <Icon className="h-2.5 w-2.5" strokeWidth={2.4} />
+                      </span>
+                      {itemLabel}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </>
           ) : (
             <section className="space-y-3" aria-label="Alternatif daftar bangunan">
