@@ -23,6 +23,7 @@ import {
   type HouseNoteDto,
   type HousePhotoDto,
   type HouseRecognitionDto,
+  type InsightsSummaryDto,
   type MappingMethod,
   type OccupancyStatus,
   type RecognitionInsightsDto,
@@ -745,5 +746,24 @@ export async function searchWorkspace(
     },
   );
   const body = await parseJsonOrThrow<ApiEnvelope<SearchResponseDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function getInsightsSummary(
+  workspaceId: string,
+  areaId?: string,
+): Promise<InsightsSummaryDto> {
+  const query = new URLSearchParams();
+  if (areaId) query.set('areaId', areaId);
+  const qs = query.toString();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/insights/summary${qs ? `?${qs}` : ''}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<InsightsSummaryDto>>(res);
   return body.response_output.detail;
 }

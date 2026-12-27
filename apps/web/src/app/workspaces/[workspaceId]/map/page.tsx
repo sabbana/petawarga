@@ -351,6 +351,12 @@ export default function MapPage() {
           <Link href="/workspaces" className="text-sm font-medium text-green-700 hover:underline">
             ← Kembali ke Ruang Kerja
           </Link>
+          <Link
+            href={`/workspaces/${workspaceId}/insights`}
+            className="ml-4 text-sm font-medium text-slate-700 hover:underline"
+          >
+            Ringkasan →
+          </Link>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Peta Lingkungan
           </h1>
