@@ -3,8 +3,10 @@ import type {
   BuildingGeometry,
   BuildingState,
   MappingMethod,
+  OperationalStatus,
 } from '@petawarga/contracts';
 import {
+  IsBoolean,
   IsIn,
   IsObject,
   IsOptional,
@@ -28,6 +30,13 @@ export const BUILDING_CLASSIFICATIONS: readonly BuildingClassification[] = [
 export const MANUAL_MAPPING_METHODS: readonly MappingMethod[] = [
   'MANUAL_POLYGON',
   'MANUAL_MARKER',
+];
+export const OPERATIONAL_STATUSES: readonly OperationalStatus[] = [
+  'UNKNOWN',
+  'ACTIVE',
+  'TEMPORARILY_CLOSED',
+  'UNDER_RENOVATION',
+  'INACTIVE',
 ];
 
 export class CreateBuildingDto {
@@ -82,4 +91,38 @@ export class ClassifyBuildingDto {
   @IsString()
   @MaxLength(160)
   label?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  confirmArchiveEmptyHouse?: boolean;
+}
+
+export class UpsertBuildingProfileDto {
+  @IsOptional()
+  @ValidateIf((_obj, value) => value !== null)
+  @IsString()
+  @MaxLength(80)
+  categorySubtype?: string | null;
+
+  @IsOptional()
+  @IsIn(OPERATIONAL_STATUSES)
+  operationalStatus?: OperationalStatus;
+
+  @IsOptional()
+  @ValidateIf((_obj, value) => value !== null)
+  @IsString()
+  @MaxLength(120)
+  operatingHours?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_obj, value) => value !== null)
+  @IsString()
+  @MaxLength(120)
+  contactLabel?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_obj, value) => value !== null)
+  @IsString()
+  @MaxLength(300)
+  shortDescription?: string | null;
 }

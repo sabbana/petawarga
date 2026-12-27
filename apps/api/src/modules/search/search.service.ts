@@ -101,8 +101,8 @@ export class SearchService {
             b.id,
             b.id AS building_id,
             h.id AS house_id,
-            COALESCE(NULLIF(b.label, ''), 'Bangunan') AS title,
-            b.classification AS subtitle,
+            COALESCE(NULLIF(b.label, ''), NULLIF(bp.category_subtype, ''), 'Bangunan') AS title,
+            NULLIF(CONCAT_WS(' · ', b.classification, NULLIF(bp.category_subtype, ''), NULLIF(bp.contact_label, '')), '') AS subtitle,
             ST_X(ST_Centroid(b.geometry)) AS lon,
             ST_Y(ST_Centroid(b.geometry)) AS lat
           FROM buildings b
@@ -110,10 +110,19 @@ export class SearchService {
             ON h.workspace_id = b.workspace_id
            AND h.building_id = b.id
            AND h.archived_at IS NULL
+          LEFT JOIN building_profiles bp
+            ON bp.workspace_id = b.workspace_id
+           AND bp.building_id = b.id
+           AND bp.archived_at IS NULL
           WHERE b.workspace_id = $1
             AND b.archived_at IS NULL
             ${areaClause}
-            AND COALESCE(b.label, '') ILIKE $3 ESCAPE '\\'
+            AND (
+              COALESCE(b.label, '') ILIKE $3 ESCAPE '\\'
+              OR COALESCE(bp.category_subtype, '') ILIKE $3 ESCAPE '\\'
+              OR COALESCE(bp.contact_label, '') ILIKE $3 ESCAPE '\\'
+              OR COALESCE(bp.short_description, '') ILIKE $3 ESCAPE '\\'
+            )
 
           UNION ALL
 
@@ -186,22 +195,22 @@ export class SearchService {
             'NOTE'::text AS kind,
             n.id,
             b.id AS building_id,
-            h.id AS house_id,
+            n.house_id AS house_id,
             LEFT(n.body, 80) AS title,
             'Catatan pribadi'::text AS subtitle,
             ST_X(ST_Centroid(b.geometry)) AS lon,
             ST_Y(ST_Centroid(b.geometry)) AS lat
           FROM house_notes n
-          INNER JOIN houses h
+          INNER JOIN buildings b
+            ON b.workspace_id = n.workspace_id
+           AND b.id = n.building_id
+           AND b.archived_at IS NULL
+          LEFT JOIN houses h
             ON h.workspace_id = n.workspace_id
            AND h.id = n.house_id
-           AND h.archived_at IS NULL
-          INNER JOIN buildings b
-            ON b.workspace_id = h.workspace_id
-           AND b.id = h.building_id
-           AND b.archived_at IS NULL
           WHERE n.workspace_id = $1
             AND n.author_user_id = $2
+            AND (n.house_id IS NULL OR h.archived_at IS NULL)
             ${areaClause}
             AND n.body ILIKE $3 ESCAPE '\\'
         )

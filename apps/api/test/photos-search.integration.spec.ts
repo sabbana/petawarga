@@ -116,15 +116,15 @@ describe('Photos DB constraints & actor-private search integration', () => {
 
     // Duplicate object_key in same workspace rejected
     await dataSource.query(
-      `INSERT INTO house_photos (id, workspace_id, house_id, uploaded_by_user_id, object_key, content_type, byte_size, width, height)
-       VALUES ($1, $2, $3, $4, 'same/key.jpg', 'image/jpeg', 100, 10, 10)`,
-      [randomUUID(), wsId, houseId, ownerId],
+      `INSERT INTO house_photos (id, workspace_id, building_id, house_id, uploaded_by_user_id, object_key, content_type, byte_size, width, height)
+       VALUES ($1, $2, $3, $4, $5, 'same/key.jpg', 'image/jpeg', 100, 10, 10)`,
+      [randomUUID(), wsId, bldId, houseId, ownerId],
     );
     await expect(
       dataSource.query(
-        `INSERT INTO house_photos (id, workspace_id, house_id, uploaded_by_user_id, object_key, content_type, byte_size, width, height)
-         VALUES ($1, $2, $3, $4, 'same/key.jpg', 'image/jpeg', 100, 10, 10)`,
-        [randomUUID(), wsId, houseId, ownerId],
+        `INSERT INTO house_photos (id, workspace_id, building_id, house_id, uploaded_by_user_id, object_key, content_type, byte_size, width, height)
+         VALUES ($1, $2, $3, $4, $5, 'same/key.jpg', 'image/jpeg', 100, 10, 10)`,
+        [randomUUID(), wsId, bldId, houseId, ownerId],
       ),
     ).rejects.toThrow();
 
@@ -139,9 +139,9 @@ describe('Photos DB constraints & actor-private search integration', () => {
       [randomUUID(), wsId, houseId, hhId],
     );
     await dataSource.query(
-      `INSERT INTO house_notes (id, workspace_id, house_id, author_user_id, body)
-       VALUES ($1, $2, $3, $4, 'SecretTokenXYZ private note')`,
-      [randomUUID(), wsId, houseId, otherUserId],
+      `INSERT INTO house_notes (id, workspace_id, building_id, house_id, author_user_id, body)
+       VALUES ($1, $2, $3, $4, $5, 'SecretTokenXYZ private note')`,
+      [randomUUID(), wsId, bldId, houseId, otherUserId],
     );
 
     const ownerSecretSearch = await searchService.search(wsId, ownerId, 'SecretTokenXYZ');

@@ -150,6 +150,55 @@ export class RecognitionNotesController {
     );
   }
 
+  @Get('buildings/:id/my-notes')
+  async listMyNotesByBuilding(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<HouseNoteDto>> {
+    this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
+    const items = await this.recognitionNotesService.listMyNotesByBuilding(
+      access.workspaceId,
+      actor.userId,
+      buildingId,
+    );
+    return buildListEnvelope(
+      traceId,
+      'PW-NOTE-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
+    );
+  }
+
+  @Post('buildings/:id/my-notes')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(CsrfGuard)
+  async createMyNoteByBuilding(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Body() dto: CreateHouseNoteDto,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<HouseNoteDto>> {
+    this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
+    const created = await this.recognitionNotesService.createMyNoteByBuilding(
+      access.workspaceId,
+      actor.userId,
+      buildingId,
+      dto,
+    );
+    res.setHeader('ETag', `"${created.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-NOTE-201',
+      { id: 'Catatan pribadi ditambahkan', en: 'Private note created' },
+      created,
+    );
+  }
+
   @Patch('my-notes/:id')
   @UseGuards(CsrfGuard)
   async updateMyNote(

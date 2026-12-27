@@ -23,10 +23,10 @@ export async function assertActiveRegisteredHouse(
   manager: EntityManager,
   workspaceId: string,
   houseId: string,
-): Promise<void> {
-  const rows = await manager.query<Array<{ id: string }>>(
+): Promise<string> {
+  const rows = await manager.query<Array<{ id: string; building_id: string }>>(
     `
-      SELECT h.id
+      SELECT h.id, h.building_id
       FROM houses h
       INNER JOIN buildings b
         ON b.workspace_id = h.workspace_id
@@ -43,6 +43,31 @@ export async function assertActiveRegisteredHouse(
     throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-HOUSE-NOT-FOUND', {
       id: 'Rumah tidak ditemukan',
       en: 'House not found',
+    });
+  }
+  return rows[0].building_id;
+}
+
+export async function assertActiveRegisteredBuilding(
+  manager: EntityManager,
+  workspaceId: string,
+  buildingId: string,
+): Promise<void> {
+  const rows = await manager.query<Array<{ id: string }>>(
+    `
+      SELECT id
+      FROM buildings
+      WHERE workspace_id = $1
+        AND id = $2
+        AND archived_at IS NULL
+        AND state = 'REGISTERED'
+    `,
+    [workspaceId, buildingId],
+  );
+  if (!rows[0]) {
+    throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-BUILDING-NOT-FOUND', {
+      id: 'Bangunan terdaftar tidak ditemukan',
+      en: 'Registered building not found',
     });
   }
 }

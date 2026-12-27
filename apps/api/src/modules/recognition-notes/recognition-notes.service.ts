@@ -1,5 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type {
+  BuildingClassification,
+  BuildingTypeCountDto,
   HouseNoteDto,
   HouseRecognitionDto,
   InsightsSummaryDto,
@@ -11,6 +13,7 @@ import { DataSource } from 'typeorm';
 import { extractReturningRows } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import {
+  assertActiveRegisteredBuilding,
   assertActiveRegisteredHouse,
   assertAreaInWorkspace,
 } from '../../common/tenant/tenant-lookups';
@@ -22,7 +25,8 @@ import type {
 
 interface NoteRow {
   id: string;
-  house_id: string;
+  building_id: string;
+  house_id: string | null;
   body: string;
   version: number;
   created_at: Date;
@@ -39,6 +43,7 @@ interface RecognitionRow {
 function toNoteDto(row: NoteRow): HouseNoteDto {
   return {
     id: row.id,
+    buildingId: row.building_id,
     houseId: row.house_id,
     body: row.body,
     version: row.version,
@@ -155,7 +160,7 @@ export class RecognitionNotesService {
     // BR-11: strictly filtered by author_user_id = actorUserId (even for workspace owners).
     const rows = await this.dataSource.query<NoteRow[]>(
       `
-        SELECT id, house_id, body, version, created_at, updated_at
+        SELECT id, building_id, house_id, body, version, created_at, updated_at
         FROM house_notes
         WHERE workspace_id = $1
           AND house_id = $2
@@ -163,6 +168,26 @@ export class RecognitionNotesService {
         ORDER BY created_at DESC, id ASC
       `,
       [workspaceId, houseId, actorUserId],
+    );
+    return rows.map(toNoteDto);
+  }
+
+  async listMyNotesByBuilding(
+    workspaceId: string,
+    actorUserId: string,
+    buildingId: string,
+  ): Promise<HouseNoteDto[]> {
+    await assertActiveRegisteredBuilding(this.dataSource.manager, workspaceId, buildingId);
+    const rows = await this.dataSource.query<NoteRow[]>(
+      `
+        SELECT id, building_id, house_id, body, version, created_at, updated_at
+        FROM house_notes
+        WHERE workspace_id = $1
+          AND building_id = $2
+          AND author_user_id = $3
+        ORDER BY created_at DESC, id ASC
+      `,
+      [workspaceId, buildingId, actorUserId],
     );
     return rows.map(toNoteDto);
   }
@@ -182,19 +207,56 @@ export class RecognitionNotesService {
     }
 
     return this.dataSource.transaction(async (manager) => {
-      await assertActiveRegisteredHouse(manager, workspaceId, houseId);
+      const buildingId = await assertActiveRegisteredHouse(manager, workspaceId, houseId);
       const id = randomUUID();
       const rows = await manager.query<NoteRow[]>(
         `
-          INSERT INTO house_notes (id, workspace_id, house_id, author_user_id, body, version)
-          VALUES ($1, $2, $3, $4, $5, 1)
-          RETURNING id, house_id, body, version, created_at, updated_at
+          INSERT INTO house_notes (id, workspace_id, building_id, house_id, author_user_id, body, version)
+          VALUES ($1, $2, $3, $4, $5, $6, 1)
+          RETURNING id, building_id, house_id, body, version, created_at, updated_at
         `,
-        [id, workspaceId, houseId, actorUserId, body],
+        [id, workspaceId, buildingId, houseId, actorUserId, body],
       );
       const created = rows[0];
       if (!created) {
         throw new Error('House note insert returned no row');
+      }
+      return toNoteDto(created);
+    });
+  }
+
+  async createMyNoteByBuilding(
+    workspaceId: string,
+    actorUserId: string,
+    buildingId: string,
+    dto: CreateHouseNoteDto,
+  ): Promise<HouseNoteDto> {
+    const body = dto.body.trim();
+    if (!body) {
+      throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-NOTE-BODY-EMPTY', {
+        id: 'Isi catatan tidak boleh kosong',
+        en: 'Note body cannot be empty',
+      });
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      await assertActiveRegisteredBuilding(manager, workspaceId, buildingId);
+      const houseRows = await manager.query<Array<{ id: string }>>(
+        `SELECT id FROM houses WHERE workspace_id = $1 AND building_id = $2 AND archived_at IS NULL`,
+        [workspaceId, buildingId],
+      );
+      const id = randomUUID();
+      const rows = await manager.query<NoteRow[]>(
+        `
+          INSERT INTO house_notes (id, workspace_id, building_id, house_id, author_user_id, body, version)
+          VALUES ($1, $2, $3, $4, $5, $6, 1)
+          RETURNING id, building_id, house_id, body, version, created_at, updated_at
+        `,
+        [id, workspaceId, buildingId, houseRows[0]?.id ?? null, actorUserId, body],
+      );
+      const created = rows[0];
+      if (!created) {
+        throw new Error('Building note insert returned no row');
       }
       return toNoteDto(created);
     });
@@ -250,7 +312,7 @@ export class RecognitionNotesService {
             AND id = $2
             AND author_user_id = $3
             AND version = $5
-          RETURNING id, house_id, body, version, created_at, updated_at
+          RETURNING id, building_id, house_id, body, version, created_at, updated_at
         `,
         [workspaceId, noteId, actorUserId, body, expectedVersion],
       );
@@ -447,6 +509,27 @@ export class RecognitionNotesService {
       candParams,
     );
 
+    const typeRows = await this.dataSource.query<
+      Array<{ classification: BuildingClassification; count: string }>
+    >(
+      `
+        SELECT b.classification, COUNT(*)::text AS count
+        FROM buildings b
+        WHERE b.workspace_id = $1
+          AND b.archived_at IS NULL
+          AND b.state = 'REGISTERED'
+          ${candAreaClause}
+        GROUP BY b.classification
+        ORDER BY b.classification ASC
+      `,
+      candParams,
+    );
+
+    const buildingTypeCounts: BuildingTypeCountDto[] = typeRows.map((row) => ({
+      classification: row.classification,
+      count: Number(row.count),
+    }));
+
     const hr = houseRows[0];
     const registeredHouses = Number(hr?.registered_houses ?? '0');
     const knownCount = Number(hr?.known_count ?? '0');
@@ -467,6 +550,7 @@ export class RecognitionNotesService {
       partialCount,
       unknownRecognitionCount,
       knownPercent,
+      buildingTypeCounts,
     };
   }
 }
