@@ -74,20 +74,24 @@ Executed against local dev database into isolated database `petawarga_restore_dr
 
 ---
 
-## 5. Open External / Product Owner / Legal Gates (BLOCKING Go-Live)
+## 5. Product Owner Q&A Sign-Off Decisions (2026-12-27 — `D27`–`D30`)
 
-These items cannot be completed or approved solely by local automated tests and must be resolved before marking `PW-11` `done` or deploying to production:
+| Item | Product Owner Decision | Status |
+|---|---|---|
+| Old Esri API key revocation | Confirmed revoked/deleted; rotated key in `.env` verified `HTTP 200` | **RESOLVED** (`D27`) |
+| Phase 1 target scope | Local/private staging (personal POC) — **no public/prod deploy** | **RESOLVED** (`D27`) |
+| Street basemap & photo storage | Self-hosted **Protomaps PMTiles** + **Cloudflare R2 / AWS S3** (never MinIO) | **RESOLVED** (`D28`) |
+| Playwright E2E & Overture bbox | Verify with synthetic bbox first; real RT 013 bbox follows later | **RESOLVED** (`D29`) |
+| Git remote & remote CI | Keep local Git for POC; attach GitHub remote when staging is ready | **DEFERRED to staging** (`D29`) |
+| UU PDP & ODbL legal posture | Internal `/privacy` notice + retention rules for single-owner POC; **formal legal review mandatory before Phase 2/public** | **POC ACCEPTED / PROD DEFERRED** (`D30`) |
 
-1. **Remote Git repository & CI run:** No Git remote is configured yet (`git remote -v` empty), so `.github/workflows/ci.yml` has not executed remotely.
-2. **Interactive Playwright browser E2E & manual mobile QA:** Run full scripted browser flows across `360px` mobile viewport (Chrome/Safari matrix per `D26`) including keyboard navigation, PWA install prompt, offline toggle, and Esri satellite rendering.
-3. **Authorized RT 013 bounding box & Overture Maps real extract:** Replace/gate `FakeDiscoveryProvider` with real Overture Maps extract check and verify building footprint density & satellite alignment over the authorized area.
-4. **Production infrastructure & providers (`D19`, `D21`, `D22`):**
-   - Final street tile host (**Protomaps PMTiles self-host** vs **MapTiler Flex**).
-   - Production **object storage adapter** behind `ObjectStorageProvider` (**Garage / S3 / R2** — never MinIO).
-   - Hosting, domain, TLS, email provider, and scheduled DB + object storage backup automation.
-5. **HTTPS staging smoke test:** Verify `__Host-pw_session` + `Secure` cookie behavior, CORS/Origin, CSP, and real rate limiting behind production proxy (replace in-memory `AuthRateLimiter` before multi-instance scale).
-6. **Legal & compliance sign-off (`D25`):**
-   - **UU PDP (Law 27/2022)** privacy notice (including third-party map tile requests disclosing viewed area/IP).
-   - Data retention & deletion policy review.
-   - **OSM ODbL** share-alike posture review for footprint derivatives.
-7. **Security reminder:** Confirm the previously pasted ArcGIS API key was deleted/revoked in the dashboard and only the fresh rotated key remains active in `.env`.
+### Immediate Approved POC Readiness Work
+1. Add internal `/privacy` notice page disclosing third-party map tiles, client-only GPS, EXIF stripping, actor-only notes/recognition, and retention/deletion policy.
+2. Add `S3CompatibleStorageProvider` seam (AWS S3 / Cloudflare R2 via `@aws-sdk/client-s3`) behind `ObjectStorageProvider` (never MinIO).
+3. Add & execute Playwright E2E suite on `360px` mobile viewport with synthetic fixtures only.
+
+### Still Blocking Public / Multi-User / Production Rollout
+- Attach GitHub remote repository & verify remote GitHub Actions CI.
+- Provision real staging/production HTTPS domain, TLS, email provider, Protomaps PMTiles hosting, R2/S3 bucket + scheduled backups, and multi-instance rate limiter.
+- Verify authorized RT 013 bounding box & Overture Maps real footprint coverage.
+- Complete formal legal sign-off on UU PDP (Law 27/2022) & OSM ODbL Share-Alike before Phase 2 or non-owner access.

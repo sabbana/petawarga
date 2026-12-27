@@ -29,6 +29,10 @@ Status legend: AGREED = explicit conversation/Product Owner decision; PROPOSED =
 | D24 | Schema & API clarifications `C1`–`C10` resolved per `docs/ASSESSMENT.md` §6 (`building_photos` on registered buildings, `overlap_status` field for `BR-04`, `btree_gist` + `[start_on, end_on)` half-open interval for `house_holdings`, dependency matrix for reclassification, missing endpoints listed in `C6`, signed-URL/proxy separation + `X-CSRF-Token`, foreign-ID `404` anti-enumeration, explicit hard-delete vs soft-archive matrix, single nullable primary `area_id` in Phase 1) | AGREED (2026-12-27, Product Owner) |
 | D25 | Legal/privacy & ops gate before real resident data enters staging/prod (`PW-11`): UU PDP (Law 27/2022) + ODbL Share-Alike review, retention & deletion SLA `≤ 72h`; backup daily encrypted, `RPO ≤ 24h`, `RTO ≤ 4h`, quarterly restore drill | AGREED (2026-12-27, Product Owner) |
 | D26 | Browser/device support: latest 2 versions of Chrome/Safari/Firefox/Edge, 360px mobile baseline, non-map list fallback when WebGL is unavailable | AGREED (2026-12-27, Product Owner) |
+| D27 | Phase 1 target deployment is **local/private staging (personal POC)** first — no public/production deploy yet. Old Esri API key exposed in chat confirmed revoked/deleted; only the rotated active key remains in `.env` (`HTTP 200` verified) | AGREED (2026-12-27, Product Owner) |
+| D28 | Production basemap & storage choices confirmed: self-hosted **Protomaps PMTiles** (daily OSM, highest privacy) + **Cloudflare R2 / AWS S3** compatible object storage for private house photos (never MinIO) | AGREED (2026-12-27, Product Owner) |
+| D29 | Phase 1 personal POC keeps local Git only (no remote yet; attach GitHub remote when staging is ready) and verifies Playwright E2E + Overture Maps against synthetic bbox first (real RT 013 bbox follows later) | AGREED (2026-12-27, Product Owner) |
+| D30 | UU PDP (Law 27/2022) & OSM ODbL posture for Phase 1 personal POC (single owner, no third-party access): publish internal `/privacy` notice + explicit retention/deletion SLA (`≤72h` request); **formal legal review remains mandatory before Phase 2 or any public/multi-user rollout** | AGREED (2026-12-27, Product Owner) |
 
 ## Approved decision updates (PW-00 Q&A — 2026-12-27)
 | Ref | Decision Summary | Approver | Date | Affected Tasks |
@@ -47,7 +51,8 @@ Status legend: AGREED = explicit conversation/Product Owner decision; PROPOSED =
 | OD-12 | Latest 2 versions Chrome/Safari/Firefox/Edge, 360px mobile, non-map fallback (D26) | Product Owner | 2026-12-27 | PW-04, PW-10 |
 
 ## Remaining future gates (deferred to later tasks)
-- Authorized RT 013 bounding box / coverage & satellite imagery recency check (before `PW-05` real POC / `PW-11`).
-- Final production map tile host (Protomaps self-host vs MapTiler Flex), hosting/domain/TLS, and email provider (`PW-11`).
-- Legal review of ODbL Share-Alike & UU PDP (Law 27/2022) + ClamAV decision vs `sharp` re-encode (`PW-09` / `PW-11`).
-- Verification of `argon2`/`sharp` native ARM64 prebuilds under Node 26 (`PW-01` / `PW-09`).
+- Authorized RT 013 bounding box / coverage & satellite imagery recency check (before real neighborhood rollout).
+- Attach GitHub remote repository & run `.github/workflows/ci.yml` + HTTPS staging smoke (`__Host-pw_session`, multi-instance rate limiter).
+- Provision production hosting/domain/TLS, email provider, self-hosted Protomaps PMTiles archive, and Cloudflare R2/S3 bucket credentials + scheduled backup job.
+- Formal legal sign-off on ODbL Share-Alike & UU PDP (Law 27/2022) mandatory before Phase 2 or any non-owner/public access.
+- Completed verifications: `argon2@0.45.3` & `sharp@0.35.6` native ARM64 Node 26 builds verified (`PW-02` / `PW-09`); old Esri key revoked (`D27`).
