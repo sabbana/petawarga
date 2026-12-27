@@ -453,10 +453,20 @@ export default function MapPage() {
     setDiscovering(true);
     try {
       const job = await retryDiscoveryJob(workspaceId, jobId);
-      toast.info(`Mengulang pemindaian (${job.provider})...`);
+      toast.info(
+        isEn
+          ? `Retrying scan (${job.provider})...`
+          : `Mengulang pemindaian (${job.provider})...`,
+      );
       await pollDiscoveryJob(jobId);
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengulang job pemindaian.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to retry scanning job.'
+            : 'Gagal mengulang job pemindaian.',
+      );
     } finally {
       setDiscovering(false);
     }
