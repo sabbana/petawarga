@@ -9,6 +9,7 @@ import type {
   DiscoveryJobDto,
   RecognitionInsightsDto,
   SearchResultItemDto,
+  WorkspaceDto,
 } from '@petawarga/contracts';
 import {
   Building2,
@@ -123,6 +124,7 @@ export default function MapPage() {
 
   const toast = useToast();
   const [areas, setAreas] = useState<AreaDto[]>([]);
+  const [currentWorkspace, setCurrentWorkspace] = useState<WorkspaceDto | null>(null);
   const [canManageSharing, setCanManageSharing] = useState(false);
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
@@ -219,7 +221,8 @@ export default function MapPage() {
       if (jobsRes.status === 'fulfilled') setJobs(jobsRes.value);
       if (insightsRes.status === 'fulfilled') setInsights(insightsRes.value);
       if (wsRes.status === 'fulfilled') {
-        const currentWs = wsRes.value.find((w) => w.id === workspaceId);
+        const currentWs = wsRes.value.find((w) => w.id === workspaceId) ?? null;
+        setCurrentWorkspace(currentWs);
         setCanManageSharing(
           Boolean(currentWs && currentWs.role === 'OWNER' && currentWs.visibility === 'SHARED'),
         );
@@ -442,7 +445,7 @@ export default function MapPage() {
   }
 
   return (
-    <AppShell workspaceId={workspaceId} fullBleed>
+    <AppShell workspaceId={workspaceId} workspace={currentWorkspace} fullBleed>
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
         <div className="min-w-0">

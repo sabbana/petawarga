@@ -351,7 +351,8 @@
         "pnpm install --frozen-lockfile --ignore-scripts, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
         "api: lint, typecheck, unit 27/27, integration 11/11, E2E 31/31 (incl. sharing-policy.e2e-spec.ts & updated invitations.e2e-spec.ts), build",
         "web: lint, typecheck, unit 20/20, build (10 static + 6 dynamic routes), Playwright smoke 1/1 (5.0s)",
-        "Playwright screenshots captured & visually verified for all 12 realized pages + 2 mobile 360px captures (0 overflow issues, 0 console/page errors; synthetic rows cleaned up)"
+        "Playwright screenshots captured & visually verified for all 12 realized pages + 2 mobile 360px captures (0 overflow issues, 0 console/page errors; synthetic rows cleaned up)",
+        "Sidebar UI/UX enhancement (AppShell 228px fixed desktop / 68px tablet, workspace context card, grouped nav with Area & Batas, accurate visibility badge, Privasi & Data footer) verified via lint/typecheck/test/build/Playwright across 320-1440px (0px overflow, light/dark/scrolled/tablet/mobile)"
       ],
       "review": {
         "status": "in_review",
