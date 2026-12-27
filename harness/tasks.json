@@ -166,10 +166,23 @@
       ],
       "title": "Classification and registered house lifecycle",
       "acceptance": "candidate unknown no house, residential atomic house, ignore/restore, geometry upgrade identity preserved, archive/reclassify blocked with dependencies",
-      "status": "in_progress",
+      "status": "in_review",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-06-classification-houses (base main 37fc12a); no tracked .env or secrets",
+        "Migration Houses1735261200006 applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 14/14, web 3/3) passed",
+        "pnpm test:integration passed (8/8: uq_houses_active_building, cross-workspace FK, occupancy CHECK, discovery, buildings, areas, auth/workspace, PostGIS)",
+        "pnpm test:e2e passed (22/22: UNKNOWN/non-res no house, RESIDENTIAL atomic idempotent house, reclassify blocked 409, ignore/restore + rediscovery preserves IGNORED, upgrade preserves buildingId & houseId, archive soft-delete, house PATCH If-Match 409, foreign 404, prior suites)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web)"
+      ],
+      "review": {
+        "status": "awaiting_review",
+        "reviewer": null,
+        "date": null,
+        "notes": "PW-06 complete and verified. Stop for review before PW-07 (plan at docs/superpowers/plans/2026-12-27-pw07-households.md)."
+      }
     },
     {
       "id": "PW-07",
