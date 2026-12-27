@@ -240,7 +240,7 @@
       ],
       "title": "Secure house photos & search",
       "acceptance": "reject malicious image and cross-tenant access, EXIF strip, search scoped, tap result map",
-      "status": "in_review",
+      "status": "done",
       "phase": 1,
       "evidence": [
         "Branch feat/pw-09-photos-search; no tracked .env or secrets; .private-storage/ gitignored",
@@ -252,10 +252,10 @@
         "env -u NODE_ENV pnpm build passed (contracts, api, web 6 routes)"
       ],
       "review": {
-        "status": "awaiting_review",
-        "reviewer": null,
-        "date": null,
-        "notes": "PW-09 verified and stopped before PW-10. Next plan at docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md."
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-10."
       }
     },
     {
@@ -265,7 +265,7 @@
       ],
       "title": "Insights + PWA + mobile polish",
       "acceptance": "counts exclude candidates/archived, installable shell, offline warning, no personal cache, keyboard/touch",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

@@ -1,9 +1,9 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-08` (`done`). `PW-09` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Secure House Photos & Search (`PW-09`).
-- Current task: PW-09 (`in_review`).
-- Next gate: Review `feat/pw-09-photos-search`, merge to `main`, and approve `PW-10` (`docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`).
-- Branch/commit: `feat/pw-09-photos-search`.
+Baseline 2026-12-27. `PW-00`–`PW-09` (`done`). `PW-10` started (`in_progress`).
+- Current phase: Phase 1 — Insights + PWA + Mobile Polish (`PW-10`).
+- Current task: PW-10 (`in_progress`).
+- Next gate: Complete `PW-10` (`docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`), verify, and stop `in_review` before `PW-11`.
+- Branch/commit: `feat/pw-10-insights-pwa`.
 - Tests: `PW-09` unit (contracts 1/1, api 16/16, web 9/9), integration (9 files, 11/11), API E2E (9 files, 26/26), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
 - Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
@@ -342,3 +342,8 @@ Review outcome / next task:
   - Interactive Playwright browser E2E, remote GitHub Actions CI, and valid rotated `NEXT_PUBLIC_ESRI_API_KEY` remain pending.
 - Decision changes / approver: None.
 - Review outcome / next task: `in_review` — STOP before `PW-10`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-09 Review Approval
+- Branch / commit: `feat/pw-09-photos-search` (`f007bd2`..`71b886b`) reviewed and merged to `main`.
+- Status: `done` (zero blocking defects).
+- Next task: `PW-10` (`in_progress`) on branch `feat/pw-10-insights-pwa`.
