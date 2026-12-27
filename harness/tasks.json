@@ -354,7 +354,8 @@
         "Playwright screenshots captured & visually verified for all 12 realized pages + 2 mobile 360px captures (0 overflow issues, 0 console/page errors; synthetic rows cleaned up)",
         "Sidebar UI/UX enhancement (AppShell 228px fixed desktop / 68px tablet, workspace context card, grouped nav with Area & Batas, accurate visibility badge, Privasi & Data footer) verified via lint/typecheck/test/build/Playwright across 320-1440px (0px overflow, light/dark/scrolled/tablet/mobile)",
         "PO-approved typography upgrade from Inter to Geist & Geist Mono (next/font/google, zero extra packages) verified via Chromium document.fonts, lint/typecheck/test/build/Playwright across 320-1440px (0px overflow, 0 errors)",
-        "Application theme selector (Forest Green, Ocean Teal, Midnight Blue, Nusantara Clay, Olive & Sand + System/Light/Dark) and bilingual ID/EN foundation verified via unit tests (22/22), Playwright reload persistence, 6 themed screenshots, 0px overflow across 320-1440px, 0 errors"
+        "Application theme selector (Forest Green, Ocean Teal, Midnight Blue, Nusantara Clay, Olive & Sand + System/Light/Dark) and bilingual ID/EN foundation verified via unit tests (22/22), Playwright reload persistence, 6 themed screenshots, 0px overflow across 320-1440px, 0 errors",
+        "Full-app ID/EN localization audit across all pages, forms, placeholders, cards, modals, toasts, and api-client error envelopes verified (web lint/typecheck/unit 23/23/build/Playwright smoke 1/1 + 14-view Playwright EN audit: 0 leaks, 0px overflow, 0 errors; 8 EN screenshots inspected)"
       ],
       "review": {
         "status": "in_review",
