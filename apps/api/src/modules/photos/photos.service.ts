@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { HousePhotoDto, PhotoContentType } from '@petawarga/contracts';
+import type { HousePhotoDto, PhotoContentType, WorkspaceRole } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { extractReturningRows } from '../../common/db/pg-helpers';
@@ -8,6 +8,10 @@ import {
   assertActiveRegisteredBuilding,
   assertActiveRegisteredHouse,
 } from '../../common/tenant/tenant-lookups';
+import {
+  grantedRecordExistsSql,
+  SharingPolicyService,
+} from '../sharing-policy/sharing-policy.service';
 import { ImageSanitizationError, sanitizeAndStripImage } from './image-sanitizer';
 import { OBJECT_STORAGE_PROVIDER, type ObjectStorageProvider } from './object-storage.port';
 
@@ -48,6 +52,7 @@ export class PhotosService {
     private readonly dataSource: DataSource,
     @Inject(OBJECT_STORAGE_PROVIDER)
     private readonly storage: ObjectStorageProvider,
+    private readonly sharingPolicyService: SharingPolicyService,
   ) {}
 
   private async storePhoto(
@@ -143,13 +148,41 @@ export class PhotosService {
     );
   }
 
-  async listByHouse(workspaceId: string, houseId: string): Promise<HousePhotoDto[]> {
+  async listByHouse(
+    workspaceId: string,
+    houseId: string,
+    role?: WorkspaceRole,
+  ): Promise<HousePhotoDto[]> {
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (!accessFilter.unrestricted) {
+      const houseGranted = await this.sharingPolicyService.isRecordGranted(
+        workspaceId,
+        role,
+        'HOUSE_DETAILS',
+        'HOUSE',
+        houseId,
+      );
+      if (!houseGranted) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-HOUSE-NOT-FOUND', {
+          id: 'Rumah tidak ditemukan',
+          en: 'House not found',
+        });
+      }
+      if (!accessFilter.allowedCategories.has('PHOTOS')) {
+        return [];
+      }
+    }
+
     await assertActiveRegisteredHouse(this.dataSource.manager, workspaceId, houseId);
+    const grantClause = accessFilter.unrestricted
+      ? ''
+      : `AND ${grantedRecordExistsSql('$1', 'PHOTOS', 'PHOTO', 'house_photos.id')}`;
     const rows = await this.dataSource.query<Array<Omit<PhotoRow, 'object_key'>>>(
       `
         SELECT id, building_id, house_id, content_type, byte_size, width, height, created_at
         FROM house_photos
         WHERE workspace_id = $1 AND house_id = $2
+          ${grantClause}
         ORDER BY created_at DESC, id ASC
       `,
       [workspaceId, houseId],
@@ -157,13 +190,41 @@ export class PhotosService {
     return rows.map(toPhotoDto);
   }
 
-  async listByBuilding(workspaceId: string, buildingId: string): Promise<HousePhotoDto[]> {
+  async listByBuilding(
+    workspaceId: string,
+    buildingId: string,
+    role?: WorkspaceRole,
+  ): Promise<HousePhotoDto[]> {
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (!accessFilter.unrestricted) {
+      const buildingGranted = await this.sharingPolicyService.isRecordGranted(
+        workspaceId,
+        role,
+        'BUILDING_GEOMETRY',
+        'BUILDING',
+        buildingId,
+      );
+      if (!buildingGranted) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+      if (!accessFilter.allowedCategories.has('PHOTOS')) {
+        return [];
+      }
+    }
+
     await assertActiveRegisteredBuilding(this.dataSource.manager, workspaceId, buildingId);
+    const grantClause = accessFilter.unrestricted
+      ? ''
+      : `AND ${grantedRecordExistsSql('$1', 'PHOTOS', 'PHOTO', 'house_photos.id')}`;
     const rows = await this.dataSource.query<Array<Omit<PhotoRow, 'object_key'>>>(
       `
         SELECT id, building_id, house_id, content_type, byte_size, width, height, created_at
         FROM house_photos
         WHERE workspace_id = $1 AND building_id = $2
+          ${grantClause}
         ORDER BY created_at DESC, id ASC
       `,
       [workspaceId, buildingId],
@@ -174,7 +235,22 @@ export class PhotosService {
   async getContent(
     workspaceId: string,
     photoId: string,
+    role?: WorkspaceRole,
   ): Promise<{ buffer: Buffer; contentType: PhotoContentType; filename: string }> {
+    const granted = await this.sharingPolicyService.isRecordGranted(
+      workspaceId,
+      role,
+      'PHOTOS',
+      'PHOTO',
+      photoId,
+    );
+    if (!granted) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-PHOTO-NOT-FOUND', {
+        id: 'Foto tidak ditemukan',
+        en: 'Photo not found',
+      });
+    }
+
     const rows = await this.dataSource.query<
       Array<{ id: string; object_key: string; content_type: PhotoContentType }>
     >(

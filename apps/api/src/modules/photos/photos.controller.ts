@@ -95,7 +95,11 @@ export class PhotosController {
     @TraceId() traceId: string,
   ): Promise<ApiListEnvelope<HousePhotoDto>> {
     this.assertUuid(houseId, 'PW-INVALID-HOUSE-ID');
-    const items = await this.photosService.listByHouse(access.workspaceId, houseId);
+    const items = await this.photosService.listByHouse(
+      access.workspaceId,
+      houseId,
+      access.role,
+    );
     return buildListEnvelope(
       traceId,
       'PW-PHOTO-200',
@@ -153,7 +157,11 @@ export class PhotosController {
     @TraceId() traceId: string,
   ): Promise<ApiListEnvelope<HousePhotoDto>> {
     this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
-    const items = await this.photosService.listByBuilding(access.workspaceId, buildingId);
+    const items = await this.photosService.listByBuilding(
+      access.workspaceId,
+      buildingId,
+      access.role,
+    );
     return buildListEnvelope(
       traceId,
       'PW-PHOTO-200',
@@ -170,7 +178,11 @@ export class PhotosController {
     @Res() res: Response,
   ): Promise<void> {
     this.assertUuid(photoId, 'PW-INVALID-PHOTO-ID');
-    const file = await this.photosService.getContent(access.workspaceId, photoId);
+    const file = await this.photosService.getContent(
+      access.workspaceId,
+      photoId,
+      access.role,
+    );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');

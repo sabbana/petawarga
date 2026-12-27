@@ -63,7 +63,7 @@ export class HouseholdsController {
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @TraceId() traceId: string,
   ): Promise<ApiListEnvelope<PersonDirectoryItemDto>> {
-    const items = await this.householdsService.listPeople(access.workspaceId);
+    const items = await this.householdsService.listPeople(access.workspaceId, access.role);
     return buildListEnvelope(
       traceId,
       'PW-PEOPLE-200',
@@ -80,7 +80,11 @@ export class HouseholdsController {
     @TraceId() traceId: string,
   ): Promise<ApiListEnvelope<HouseholdDto>> {
     this.assertUuid(houseId, 'PW-INVALID-HOUSE-ID');
-    const items = await this.householdsService.listByHouse(access.workspaceId, houseId);
+    const items = await this.householdsService.listByHouse(
+      access.workspaceId,
+      houseId,
+      access.role,
+    );
     return buildListEnvelope(
       traceId,
       'PW-HOUSEHOLD-200',
@@ -195,7 +199,11 @@ export class HouseholdsController {
     @TraceId() traceId: string,
   ): Promise<ApiListEnvelope<FamilyMemberDto>> {
     this.assertUuid(householdId, 'PW-INVALID-HOUSEHOLD-ID');
-    const items = await this.householdsService.listMembers(access.workspaceId, householdId);
+    const items = await this.householdsService.listMembers(
+      access.workspaceId,
+      householdId,
+      access.role,
+    );
     return buildListEnvelope(
       traceId,
       'PW-MEMBER-200',

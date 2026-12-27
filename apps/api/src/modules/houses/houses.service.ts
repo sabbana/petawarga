@@ -1,8 +1,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { HouseDto, OccupancyStatus } from '@petawarga/contracts';
+import type { HouseDto, OccupancyStatus, WorkspaceRole } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { ApiHttpException } from '../../common/errors/api-error';
+import {
+  grantedRecordExistsSql,
+  SharingPolicyService,
+} from '../sharing-policy/sharing-policy.service';
 import type { UpdateHouseDto } from './houses.dto';
 
 interface HouseRow {
@@ -44,7 +48,10 @@ function normalizeOptionalText(value: string | null | undefined, fallback: strin
 
 @Injectable()
 export class HousesService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly sharingPolicyService: SharingPolicyService,
+  ) {}
 
   /**
    * Ensures exactly one active house row exists for a registered residential building.
@@ -118,6 +125,7 @@ export class HousesService {
       occupancy?: OccupancyStatus;
       page: number;
       rowsPerPage: number;
+      role?: WorkspaceRole;
     },
   ): Promise<{ items: HouseDto[]; total: number }> {
     if (filters.areaId) {
@@ -133,6 +141,14 @@ export class HousesService {
       }
     }
 
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(
+      workspaceId,
+      filters.role,
+    );
+    if (!accessFilter.unrestricted && !accessFilter.allowedCategories.has('HOUSE_DETAILS')) {
+      return { items: [], total: 0 };
+    }
+
     const params: unknown[] = [workspaceId];
     const conditions: string[] = [
       'h.workspace_id = $1',
@@ -140,6 +156,9 @@ export class HousesService {
       'b.archived_at IS NULL',
       "b.state = 'REGISTERED'",
     ];
+    if (!accessFilter.unrestricted) {
+      conditions.push(grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id'));
+    }
 
     if (filters.areaId) {
       params.push(filters.areaId);
@@ -196,7 +215,25 @@ export class HousesService {
     };
   }
 
-  async getOne(workspaceId: string, houseId: string): Promise<HouseDto> {
+  async getOne(
+    workspaceId: string,
+    houseId: string,
+    role?: WorkspaceRole,
+  ): Promise<HouseDto> {
+    const granted = await this.sharingPolicyService.isRecordGranted(
+      workspaceId,
+      role,
+      'HOUSE_DETAILS',
+      'HOUSE',
+      houseId,
+    );
+    if (!granted) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+        id: 'Rumah tidak ditemukan',
+        en: 'House not found',
+      });
+    }
+
     const rows = await this.dataSource.query<HouseRow[]>(
       `
         SELECT
