@@ -308,6 +308,28 @@ export default function MapPage() {
     setSearchResults([]);
   }
 
+  async function pollDiscoveryJob(jobId: string): Promise<void> {
+    const maxAttempts = 30;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      const latestJobs = await listDiscoveryJobs(workspaceId);
+      setJobs(latestJobs);
+      const current = latestJobs.find((j) => j.jobId === jobId);
+      if (!current || current.status === 'SUCCEEDED' || current.status === 'FAILED') {
+        await fetchViewport(bbox);
+        if (current?.status === 'SUCCEEDED') {
+          setNotice(
+            `Pemindaian selesai (${current.provider}): ${current.processedCount} kandidat diproses.`,
+          );
+        } else if (current?.status === 'FAILED') {
+          setError(`Pemindaian gagal (${current.errorCode ?? 'UNKNOWN'}). Coba ulangi.`);
+        }
+        return;
+      }
+    }
+    setNotice('Pemindaian masih berjalan di latar belakang. Geser peta untuk menyegarkan.');
+  }
+
   async function handleStartDiscovery(): Promise<void> {
     if (!selectedAreaId) return;
     setError(null);
@@ -316,9 +338,13 @@ export default function MapPage() {
     try {
       const job = await startDiscoveryJob(workspaceId, selectedAreaId);
       setJobs((prev) => [job, ...prev.filter((j) => j.jobId !== job.jobId)]);
-      setNotice(`Job pemindaian (${job.status}) dikirim.`);
-      setJobs(await listDiscoveryJobs(workspaceId));
-      await fetchViewport(bbox);
+      setNotice(`Job pemindaian (${job.provider}) sedang diproses...`);
+      if (job.status === 'PENDING' || job.status === 'RUNNING') {
+        await pollDiscoveryJob(job.jobId);
+      } else {
+        setJobs(await listDiscoveryJobs(workspaceId));
+        await fetchViewport(bbox);
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Gagal memulai pemindaian bangunan.');
     } finally {
@@ -328,12 +354,15 @@ export default function MapPage() {
 
   async function handleRetryJob(jobId: string): Promise<void> {
     setError(null);
+    setDiscovering(true);
     try {
-      await retryDiscoveryJob(workspaceId, jobId);
-      setJobs(await listDiscoveryJobs(workspaceId));
-      await fetchViewport(bbox);
+      const job = await retryDiscoveryJob(workspaceId, jobId);
+      setNotice(`Mengulang pemindaian (${job.provider})...`);
+      await pollDiscoveryJob(jobId);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Gagal mengulang job pemindaian.');
+    } finally {
+      setDiscovering(false);
     }
   }
 
