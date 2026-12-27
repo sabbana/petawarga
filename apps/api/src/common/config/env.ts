@@ -8,6 +8,13 @@ export interface AppConfig {
   dbStatementTimeoutMs: number;
   corsOrigin: string;
   logLevel: string;
+  photoStorageBackend: 'local' | 's3';
+  photoStorageDir: string | undefined;
+  discoveryProvider: 'fake' | 'overture';
+  overtureStacCatalogUrl: string;
+  overtureRelease: string | undefined;
+  overtureMaxShards: number;
+  overtureFetchTimeoutMs: number;
 }
 
 const VALID_NODE_ENVS: ReadonlySet<string> = new Set(['development', 'test', 'production']);
@@ -54,6 +61,23 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     throw new Error('DATABASE_URL must use postgres:// or postgresql:// scheme');
   }
 
+  const discoveryProviderRaw = (input.DISCOVERY_PROVIDER ?? 'fake').trim().toLowerCase();
+  if (discoveryProviderRaw !== 'fake' && discoveryProviderRaw !== 'overture') {
+    throw new Error('Invalid DISCOVERY_PROVIDER configuration (expected fake or overture)');
+  }
+
+  const overtureStacCatalogUrl =
+    input.OVERTURE_STAC_CATALOG_URL?.trim() || 'https://stac.overturemaps.org/catalog.json';
+  let parsedStacUrl: URL;
+  try {
+    parsedStacUrl = new URL(overtureStacCatalogUrl);
+  } catch {
+    throw new Error('Invalid URL format for OVERTURE_STAC_CATALOG_URL');
+  }
+  if (parsedStacUrl.protocol !== 'https:' && parsedStacUrl.protocol !== 'http:') {
+    throw new Error('OVERTURE_STAC_CATALOG_URL must use https:// or http:// scheme');
+  }
+
   return {
     nodeEnv: nodeEnvRaw as NodeEnv,
     apiPort: parsePositiveInt(input.API_PORT, 4001, 'API_PORT', 1, 65535),
@@ -74,5 +98,25 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     ),
     corsOrigin: input.CORS_ORIGIN?.trim() || 'http://localhost:4000',
     logLevel: input.LOG_LEVEL?.trim() || 'info',
+    photoStorageBackend:
+      (input.PHOTO_STORAGE_BACKEND ?? 'local').trim().toLowerCase() === 's3' ? 's3' : 'local',
+    photoStorageDir: input.PHOTO_STORAGE_DIR?.trim() || undefined,
+    discoveryProvider: discoveryProviderRaw,
+    overtureStacCatalogUrl,
+    overtureRelease: input.OVERTURE_RELEASE?.trim() || undefined,
+    overtureMaxShards: parsePositiveInt(
+      input.OVERTURE_MAX_SHARDS_PER_QUERY,
+      4,
+      'OVERTURE_MAX_SHARDS_PER_QUERY',
+      1,
+      16,
+    ),
+    overtureFetchTimeoutMs: parsePositiveInt(
+      input.OVERTURE_FETCH_TIMEOUT_MS,
+      15000,
+      'OVERTURE_FETCH_TIMEOUT_MS',
+      500,
+      60000,
+    ),
   };
 }

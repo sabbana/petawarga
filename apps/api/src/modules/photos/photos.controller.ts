@@ -30,7 +30,7 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
-import { isUuid } from '../../common/validation/uuid';
+import { assertUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import { PhotosService } from './photos.service';
 
@@ -40,12 +40,7 @@ export class PhotosController {
   constructor(private readonly photosService: PhotosService) {}
 
   private assertUuid(value: string, code: string): void {
-    if (!isUuid(value)) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, code, {
-        id: 'Format ID tidak valid',
-        en: 'Invalid ID format',
-      });
-    }
+    assertUuid(value, code);
   }
 
   @Post('houses/:id/photos')
@@ -96,6 +91,63 @@ export class PhotosController {
   ): Promise<ApiListEnvelope<HousePhotoDto>> {
     this.assertUuid(houseId, 'PW-INVALID-HOUSE-ID');
     const items = await this.photosService.listByHouse(access.workspaceId, houseId);
+    return buildListEnvelope(
+      traceId,
+      'PW-PHOTO-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
+    );
+  }
+
+  @Post('buildings/:id/photos')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(CsrfGuard)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_PHOTO_BYTES,
+        files: 1,
+      },
+    }),
+  )
+  async uploadForBuilding(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @UploadedFile() file: { buffer?: Buffer } | undefined,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<HousePhotoDto>> {
+    this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
+    if (!file || !file.buffer) {
+      throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-PHOTO-REQUIRED', {
+        id: 'File gambar wajib diunggah',
+        en: 'Image file is required',
+      });
+    }
+
+    const created = await this.photosService.uploadForBuilding(
+      access.workspaceId,
+      actor.userId,
+      buildingId,
+      file.buffer,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-PHOTO-201',
+      { id: 'Foto bangunan diunggah', en: 'Building photo uploaded' },
+      created,
+    );
+  }
+
+  @Get('buildings/:id/photos')
+  async listByBuilding(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<HousePhotoDto>> {
+    this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
+    const items = await this.photosService.listByBuilding(access.workspaceId, buildingId);
     return buildListEnvelope(
       traceId,
       'PW-PHOTO-200',

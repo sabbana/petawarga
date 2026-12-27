@@ -4,9 +4,11 @@ import type {
   HoldingRelation,
   HouseHoldingDto,
   HouseholdDto,
+  PersonDirectoryItemDto,
 } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
+import { extractPgErrorCode } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import type {
   CreateFamilyMemberDto,
@@ -84,13 +86,6 @@ function toMemberDto(row: MemberRow): FamilyMemberDto {
     isHead: row.is_head,
     version: row.version,
   };
-}
-
-function extractPgErrorCode(error: unknown): string {
-  if (typeof error === 'object' && error !== null && 'code' in error) {
-    return String((error as { code: unknown }).code);
-  }
-  return '';
 }
 
 @Injectable()
@@ -179,9 +174,10 @@ export class HouseholdsService {
     return this.dataSource.transaction(async (manager) => {
       await this.assertHouseActive(manager, workspaceId, houseId);
 
-      const hhRows = await manager.query<Array<{ id: string }>>(
+      // Single batched query set (eliminates N+1 per household).
+      const hhRows = await manager.query<HouseholdRow[]>(
         `
-          SELECT hh.id
+          SELECT hh.id, hh.workspace_id, hh.label, hh.version, hh.created_at, hh.updated_at
           FROM households hh
           INNER JOIN house_holdings ho
             ON ho.workspace_id = hh.workspace_id AND ho.household_id = hh.id
@@ -194,12 +190,125 @@ export class HouseholdsService {
         [workspaceId, houseId],
       );
 
-      const result: HouseholdDto[] = [];
-      for (const row of hhRows) {
-        result.push(await this.loadHouseholdDto(manager, workspaceId, row.id));
+      if (hhRows.length === 0) {
+        return [];
       }
-      return result;
+
+      const householdIds = hhRows.map((row) => row.id);
+      const [holdingRows, memberRows] = await Promise.all([
+        manager.query<HoldingRow[]>(
+          `
+            SELECT id, house_id, household_id, relation, start_on, end_on
+            FROM house_holdings
+            WHERE workspace_id = $1
+              AND household_id = ANY($2::uuid[])
+              AND end_on IS NULL
+          `,
+          [workspaceId, householdIds],
+        ),
+        manager.query<MemberRow[]>(
+          `
+            SELECT id, household_id, display_name, nickname, relation, is_head, version
+            FROM family_members
+            WHERE workspace_id = $1
+              AND household_id = ANY($2::uuid[])
+              AND archived_at IS NULL
+            ORDER BY is_head DESC, created_at ASC, id ASC
+          `,
+          [workspaceId, householdIds],
+        ),
+      ]);
+
+      const holdingByHousehold = new Map<string, HoldingRow>();
+      for (const h of holdingRows) {
+        holdingByHousehold.set(h.household_id, h);
+      }
+      const membersByHousehold = new Map<string, FamilyMemberDto[]>();
+      for (const m of memberRows) {
+        const list = membersByHousehold.get(m.household_id) ?? [];
+        list.push(toMemberDto(m));
+        membersByHousehold.set(m.household_id, list);
+      }
+
+      return hhRows.map((hh) => {
+        const holding = holdingByHousehold.get(hh.id);
+        return {
+          id: hh.id,
+          workspaceId: hh.workspace_id,
+          label: hh.label,
+          version: hh.version,
+          activeHolding: holding ? toHoldingDto(holding) : null,
+          members: membersByHousehold.get(hh.id) ?? [],
+          createdAt: new Date(hh.created_at).toISOString(),
+          updatedAt: new Date(hh.updated_at).toISOString(),
+        };
+      });
     });
+  }
+
+  async listPeople(workspaceId: string): Promise<PersonDirectoryItemDto[]> {
+    const rows = await this.dataSource.query<
+      Array<{
+        id: string;
+        household_id: string;
+        household_label: string | null;
+        house_id: string;
+        building_id: string;
+        house_label: string | null;
+        display_name: string | null;
+        nickname: string | null;
+        relation: string | null;
+        is_head: boolean;
+      }>
+    >(
+      `
+        SELECT
+          fm.id,
+          fm.household_id,
+          hh.label AS household_label,
+          h.id AS house_id,
+          h.building_id,
+          h.label AS house_label,
+          fm.display_name,
+          fm.nickname,
+          fm.relation,
+          fm.is_head
+        FROM family_members fm
+        INNER JOIN households hh
+          ON hh.workspace_id = fm.workspace_id
+         AND hh.id = fm.household_id
+         AND hh.archived_at IS NULL
+        INNER JOIN house_holdings ho
+          ON ho.workspace_id = hh.workspace_id
+         AND ho.household_id = hh.id
+         AND ho.end_on IS NULL
+        INNER JOIN houses h
+          ON h.workspace_id = ho.workspace_id
+         AND h.id = ho.house_id
+         AND h.archived_at IS NULL
+        INNER JOIN buildings b
+          ON b.workspace_id = h.workspace_id
+         AND b.id = h.building_id
+         AND b.archived_at IS NULL
+        WHERE fm.workspace_id = $1
+          AND fm.archived_at IS NULL
+        ORDER BY COALESCE(fm.display_name, fm.nickname, '') ASC, fm.created_at ASC
+      `,
+      [workspaceId],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      householdId: row.household_id,
+      householdLabel: row.household_label,
+      houseId: row.house_id,
+      buildingId: row.building_id,
+      houseLabel: row.house_label,
+      displayName: row.display_name,
+      nickname: row.nickname,
+      relation: row.relation,
+      isHead: row.is_head,
+    }));
   }
 
   async createInHouse(

@@ -11,6 +11,7 @@ import {
   type BuildingClassification,
   type BuildingDetailDto,
   type BuildingGeometry,
+  type BuildingProfileDto,
   type BuildingState,
   type BuildingViewportResponseDto,
   type CsrfTokenDto,
@@ -18,7 +19,6 @@ import {
   type FamilyMemberDto,
   type HoldingRelation,
   type HouseDto,
-  type HouseHoldingDto,
   type HouseholdDto,
   type HouseNoteDto,
   type HousePhotoDto,
@@ -26,9 +26,11 @@ import {
   type InsightsSummaryDto,
   type MappingMethod,
   type OccupancyStatus,
+  type PersonDirectoryItemDto,
   type RecognitionInsightsDto,
   type RecognitionStatus,
   type SearchResponseDto,
+  type UpsertBuildingProfileRequest,
   type WorkspaceDto,
 } from '@petawarga/contracts';
 
@@ -50,9 +52,7 @@ export function setCsrfToken(token: string | null): void {
 }
 
 async function ensureCsrfToken(): Promise<string> {
-  if (inMemoryCsrfToken) {
-    return inMemoryCsrfToken;
-  }
+  if (inMemoryCsrfToken) return inMemoryCsrfToken;
   const res = await fetch(`${API_PREFIX}/auth/csrf`, {
     method: 'GET',
     credentials: 'include',
@@ -83,98 +83,117 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   return payload as T;
 }
 
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  formData?: FormData;
+  ifMatch?: number;
+  idempotencyKey?: string;
+  csrf?: boolean;
+  signal?: AbortSignal;
+}
+
+/**
+ * DRY authenticated JSON/FormData request helper.
+ * Automatically attaches session credentials, CSRF token for mutating routes, and If-Match headers.
+ */
+async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? 'GET';
+  const headers: Record<string, string> = {};
+  const needsCsrf = options.csrf ?? method !== 'GET';
+
+  if (needsCsrf) {
+    headers[CSRF_HEADER_NAME] = await ensureCsrfToken();
+  }
+  if (options.ifMatch !== undefined) {
+    headers['If-Match'] = `"${options.ifMatch}"`;
+  }
+  if (options.idempotencyKey) {
+    headers['Idempotency-Key'] = options.idempotencyKey;
+  }
+
+  let body: BodyInit | undefined;
+  if (options.formData) {
+    body = options.formData;
+  } else if (options.body !== undefined) {
+    headers['content-type'] = 'application/json';
+    body = JSON.stringify(options.body);
+  }
+
+  const res = await fetch(`${API_PREFIX}${path}`, {
+    method,
+    credentials: 'include',
+    cache: 'no-store',
+    headers,
+    body,
+    signal: options.signal,
+  });
+  return parseJsonOrThrow<T>(res);
+}
+
+async function getDetail<T>(path: string, options?: RequestOptions): Promise<T> {
+  const env = await apiRequest<ApiEnvelope<T>>(path, options);
+  return env.response_output.detail;
+}
+
+async function getList<T>(path: string, options?: RequestOptions): Promise<T[]> {
+  const env = await apiRequest<ApiListEnvelope<T>>(path, options);
+  return env.response_output.list.content;
+}
+
+function wsPath(workspaceId: string, suffix = ''): string {
+  return `/workspaces/${encodeURIComponent(workspaceId)}${suffix}`;
+}
+
 export async function registerAccount(input: {
   email: string;
   password: string;
   displayName: string;
 }): Promise<AuthUserDto> {
-  const res = await fetch(`${API_PREFIX}/auth/register`, {
+  const detail = await getDetail<{ user: AuthUserDto; csrfToken: string }>('/auth/register', {
     method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(input),
+    body: input,
+    csrf: false,
   });
-  const body = await parseJsonOrThrow<ApiEnvelope<{ user: AuthUserDto; csrfToken: string }>>(res);
-  setCsrfToken(body.response_output.detail.csrfToken);
-  return body.response_output.detail.user;
+  setCsrfToken(detail.csrfToken);
+  return detail.user;
 }
 
 export async function loginAccount(input: {
   email: string;
   password: string;
 }): Promise<AuthUserDto> {
-  const res = await fetch(`${API_PREFIX}/auth/login`, {
+  const detail = await getDetail<{ user: AuthUserDto; csrfToken: string }>('/auth/login', {
     method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(input),
+    body: input,
+    csrf: false,
   });
-  const body = await parseJsonOrThrow<ApiEnvelope<{ user: AuthUserDto; csrfToken: string }>>(res);
-  setCsrfToken(body.response_output.detail.csrfToken);
-  return body.response_output.detail.user;
+  setCsrfToken(detail.csrfToken);
+  return detail.user;
 }
 
 export async function logoutAccount(): Promise<void> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(`${API_PREFIX}/auth/logout`, {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: { [CSRF_HEADER_NAME]: csrfToken },
-  });
-  await parseJsonOrThrow<ApiEnvelope<{ revoked: true }>>(res);
+  await apiRequest<unknown>('/auth/logout', { method: 'POST' });
   setCsrfToken(null);
 }
 
-export async function getCurrentUser(): Promise<AuthUserDto> {
-  const res = await fetch(`${API_PREFIX}/auth/me`, {
-    method: 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-  });
-  const body = await parseJsonOrThrow<ApiEnvelope<AuthUserDto>>(res);
-  return body.response_output.detail;
+export function getCurrentUser(): Promise<AuthUserDto> {
+  return getDetail<AuthUserDto>('/auth/me');
 }
 
-export async function listWorkspaces(): Promise<WorkspaceDto[]> {
-  const res = await fetch(`${API_PREFIX}/workspaces`, {
-    method: 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-  });
-  const body = await parseJsonOrThrow<ApiListEnvelope<WorkspaceDto>>(res);
-  return body.response_output.list.content;
+export function listWorkspaces(): Promise<WorkspaceDto[]> {
+  return getList<WorkspaceDto>('/workspaces');
 }
 
-export async function createWorkspace(name: string): Promise<WorkspaceDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(`${API_PREFIX}/workspaces`, {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-      [CSRF_HEADER_NAME]: csrfToken,
-    },
-    body: JSON.stringify({ name }),
-  });
-  const body = await parseJsonOrThrow<ApiEnvelope<WorkspaceDto>>(res);
-  return body.response_output.detail;
+export function createWorkspace(name: string): Promise<WorkspaceDto> {
+  return getDetail<WorkspaceDto>('/workspaces', { method: 'POST', body: { name } });
 }
 
-export async function listAreas(workspaceId: string): Promise<AreaDto[]> {
-  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas`, {
-    method: 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-  });
-  const body = await parseJsonOrThrow<ApiListEnvelope<AreaDto>>(res);
-  return body.response_output.list.content;
+export function listAreas(workspaceId: string): Promise<AreaDto[]> {
+  return getList<AreaDto>(wsPath(workspaceId, '/areas'));
 }
 
-export async function createArea(
+export function createArea(
   workspaceId: string,
   input: {
     name: string;
@@ -183,22 +202,10 @@ export async function createArea(
     boundary?: AreaBoundary | null;
   },
 ): Promise<AreaDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas`, {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-      [CSRF_HEADER_NAME]: csrfToken,
-    },
-    body: JSON.stringify(input),
-  });
-  const body = await parseJsonOrThrow<ApiEnvelope<AreaDto>>(res);
-  return body.response_output.detail;
+  return getDetail<AreaDto>(wsPath(workspaceId, '/areas'), { method: 'POST', body: input });
 }
 
-export async function updateArea(
+export function updateArea(
   workspaceId: string,
   areaId: string,
   version: number,
@@ -209,26 +216,14 @@ export async function updateArea(
     boundary?: AreaBoundary | null;
   },
 ): Promise<AreaDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas/${encodeURIComponent(areaId)}`,
-    {
-      method: 'PATCH',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        'If-Match': `"${version}"`,
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(input),
-    },
-  );
-  const body = await parseJsonOrThrow<ApiEnvelope<AreaDto>>(res);
-  return body.response_output.detail;
+  return getDetail<AreaDto>(wsPath(workspaceId, `/areas/${encodeURIComponent(areaId)}`), {
+    method: 'PATCH',
+    body: input,
+    ifMatch: version,
+  });
 }
 
-export async function listBuildingsViewport(
+export function listBuildingsViewport(
   workspaceId: string,
   bbox: string,
   options?: {
@@ -238,192 +233,122 @@ export async function listBuildingsViewport(
     signal?: AbortSignal;
   },
 ): Promise<BuildingViewportResponseDto> {
-  const qs = new URLSearchParams({ bbox });
-  if (options?.areaId) qs.set('areaId', options.areaId);
-  if (options?.state) qs.set('state', options.state);
-  if (options?.classification) qs.set('classification', options.classification);
-
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings?${qs.toString()}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-      signal: options?.signal,
-    },
+  const params = new URLSearchParams({ bbox });
+  if (options?.areaId) params.set('areaId', options.areaId);
+  if (options?.state) params.set('state', options.state);
+  if (options?.classification) params.set('classification', options.classification);
+  return getDetail<BuildingViewportResponseDto>(
+    wsPath(workspaceId, `/buildings?${params.toString()}`),
+    { signal: options?.signal },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<BuildingViewportResponseDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function createManualBuilding(
+export function createManualBuilding(
   workspaceId: string,
   input: {
     areaId?: string | null;
     classification: BuildingClassification;
-    mappingMethod: MappingMethod;
+    mappingMethod: Extract<MappingMethod, 'MANUAL_POLYGON' | 'MANUAL_MARKER'>;
     geometry: BuildingGeometry;
     label?: string | null;
   },
 ): Promise<BuildingDetailDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings`, {
+  return getDetail<BuildingDetailDto>(wsPath(workspaceId, '/buildings'), {
     method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-      [CSRF_HEADER_NAME]: csrfToken,
-    },
-    body: JSON.stringify(input),
+    body: input,
   });
-  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function getBuildingDetail(
+export function getBuildingDetail(
   workspaceId: string,
   buildingId: string,
 ): Promise<BuildingDetailDto> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings/${encodeURIComponent(buildingId)}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
+  return getDetail<BuildingDetailDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}`),
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function startDiscoveryJob(
+export function startDiscoveryJob(
   workspaceId: string,
   areaId: string,
-  idempotencyKey = crypto.randomUUID(),
+  idempotencyKey?: string,
 ): Promise<DiscoveryJobDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas/${encodeURIComponent(areaId)}/discovery-jobs`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'Idempotency-Key': idempotencyKey,
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-    },
+  const key = idempotencyKey ?? `ui-${areaId}-${Date.now()}`;
+  return getDetail<DiscoveryJobDto>(
+    wsPath(workspaceId, `/areas/${encodeURIComponent(areaId)}/discovery-jobs`),
+    { method: 'POST', idempotencyKey: key },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<DiscoveryJobDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function listDiscoveryJobs(workspaceId: string): Promise<DiscoveryJobDto[]> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/discovery-jobs`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
-  );
-  const body = await parseJsonOrThrow<ApiListEnvelope<DiscoveryJobDto>>(res);
-  return body.response_output.list.content;
+export function listDiscoveryJobs(workspaceId: string): Promise<DiscoveryJobDto[]> {
+  return getList<DiscoveryJobDto>(wsPath(workspaceId, '/discovery-jobs'));
 }
 
-export async function retryDiscoveryJob(
-  workspaceId: string,
-  jobId: string,
-): Promise<DiscoveryJobDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/discovery-jobs/${encodeURIComponent(jobId)}/retry`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-    },
+export function retryDiscoveryJob(workspaceId: string, jobId: string): Promise<DiscoveryJobDto> {
+  return getDetail<DiscoveryJobDto>(
+    wsPath(workspaceId, `/discovery-jobs/${encodeURIComponent(jobId)}/retry`),
+    { method: 'POST' },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<DiscoveryJobDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function classifyBuilding(
+export function classifyBuilding(
   workspaceId: string,
   buildingId: string,
   version: number,
-  input: { classification: BuildingClassification; label?: string | null },
+  input: {
+    classification: BuildingClassification;
+    label?: string | null;
+    confirmArchiveEmptyHouse?: boolean;
+  },
 ): Promise<BuildingDetailDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings/${encodeURIComponent(buildingId)}/classify`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        'If-Match': `"${version}"`,
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(input),
-    },
+  return getDetail<BuildingDetailDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/classify`),
+    { method: 'POST', body: input, ifMatch: version },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function buildingLifecycleAction(
+export function getBuildingProfile(
+  workspaceId: string,
+  buildingId: string,
+): Promise<BuildingProfileDto | null> {
+  return getDetail<BuildingProfileDto | null>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/profile`),
+  );
+}
+
+export function saveBuildingProfile(
+  workspaceId: string,
+  buildingId: string,
+  input: UpsertBuildingProfileRequest,
+  version?: number,
+): Promise<BuildingProfileDto> {
+  return getDetail<BuildingProfileDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/profile`),
+    { method: 'PUT', body: input, ifMatch: version },
+  );
+}
+
+export function buildingLifecycleAction(
   workspaceId: string,
   buildingId: string,
   version: number,
   action: 'ignore' | 'restore' | 'archive',
 ): Promise<BuildingDetailDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings/${encodeURIComponent(buildingId)}/${action}`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'If-Match': `"${version}"`,
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-    },
+  return getDetail<BuildingDetailDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/${action}`),
+    { method: 'POST', ifMatch: version },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function listHouses(workspaceId: string): Promise<HouseDto[]> {
-  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses`, {
-    method: 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-  });
-  const body = await parseJsonOrThrow<ApiListEnvelope<HouseDto>>(res);
-  return body.response_output.list.content;
+export function listHouses(workspaceId: string): Promise<HouseDto[]> {
+  return getList<HouseDto>(wsPath(workspaceId, '/houses'));
 }
 
-export async function getHouseDetail(workspaceId: string, houseId: string): Promise<HouseDto> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
-  );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseDto>>(res);
-  return body.response_output.detail;
+export function getHouseDetail(workspaceId: string, houseId: string): Promise<HouseDto> {
+  return getDetail<HouseDto>(wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}`));
 }
 
-export async function updateHouse(
+export function updateHouse(
   workspaceId: string,
   houseId: string,
   version: number,
@@ -434,84 +359,49 @@ export async function updateHouse(
     occupancyStatus?: OccupancyStatus;
   },
 ): Promise<HouseDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}`,
-    {
-      method: 'PATCH',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        'If-Match': `"${version}"`,
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(input),
-    },
-  );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseDto>>(res);
-  return body.response_output.detail;
+  return getDetail<HouseDto>(wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}`), {
+    method: 'PATCH',
+    body: input,
+    ifMatch: version,
+  });
 }
 
-export async function listHouseholdsByHouse(
+export function listHouseholdsByHouse(
   workspaceId: string,
   houseId: string,
 ): Promise<HouseholdDto[]> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/households`,
-    { method: 'GET', credentials: 'include', cache: 'no-store' },
+  return getList<HouseholdDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/households`),
   );
-  const body = await parseJsonOrThrow<ApiListEnvelope<HouseholdDto>>(res);
-  return body.response_output.list.content;
 }
 
-export async function createHousehold(
+export function listPeople(workspaceId: string): Promise<PersonDirectoryItemDto[]> {
+  return getList<PersonDirectoryItemDto>(wsPath(workspaceId, '/people'));
+}
+
+export function createHousehold(
   workspaceId: string,
   houseId: string,
   input: { label?: string | null; relation?: HoldingRelation; startOn?: string },
 ): Promise<HouseholdDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/households`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(input),
-    },
+  return getDetail<HouseholdDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/households`),
+    { method: 'POST', body: input },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseholdDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function endHouseholdOccupancy(
+export function endHouseholdOccupancy(
   workspaceId: string,
   householdId: string,
   endOn?: string,
-): Promise<HouseHoldingDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/households/${encodeURIComponent(householdId)}/end-occupancy`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(endOn ? { endOn } : {}),
-    },
+): Promise<HouseholdDto> {
+  return getDetail<HouseholdDto>(
+    wsPath(workspaceId, `/households/${encodeURIComponent(householdId)}/end-occupancy`),
+    { method: 'POST', body: endOn ? { endOn } : {} },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseHoldingDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function createFamilyMember(
+export function createFamilyMember(
   workspaceId: string,
   householdId: string,
   input: {
@@ -521,22 +411,10 @@ export async function createFamilyMember(
     isHead?: boolean;
   },
 ): Promise<FamilyMemberDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/households/${encodeURIComponent(householdId)}/members`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(input),
-    },
+  return getDetail<FamilyMemberDto>(
+    wsPath(workspaceId, `/households/${encodeURIComponent(householdId)}/members`),
+    { method: 'POST', body: input },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<FamilyMemberDto>>(res);
-  return body.response_output.detail;
 }
 
 export async function archiveFamilyMember(
@@ -544,226 +422,145 @@ export async function archiveFamilyMember(
   memberId: string,
   version: number,
 ): Promise<void> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(memberId)}`,
-    {
-      method: 'DELETE',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'If-Match': `"${version}"`,
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-    },
-  );
-  await parseJsonOrThrow<ApiEnvelope<{ id: string; archived: true }>>(res);
+  await apiRequest<unknown>(wsPath(workspaceId, `/members/${encodeURIComponent(memberId)}`), {
+    method: 'DELETE',
+    ifMatch: version,
+  });
 }
 
-export async function getMyRecognition(
+export function getMyRecognition(
   workspaceId: string,
   houseId: string,
 ): Promise<HouseRecognitionDto> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-recognition`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
+  return getDetail<HouseRecognitionDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/my-recognition`),
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseRecognitionDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function saveMyRecognition(
+export function saveMyRecognition(
   workspaceId: string,
   houseId: string,
   input: { status: RecognitionStatus; isHome?: boolean },
 ): Promise<HouseRecognitionDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-recognition`,
-    {
-      method: 'PUT',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify(input),
-    },
+  return getDetail<HouseRecognitionDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/my-recognition`),
+    { method: 'PUT', body: input },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseRecognitionDto>>(res);
-  return body.response_output.detail;
 }
 
-export async function listMyNotes(workspaceId: string, houseId: string): Promise<HouseNoteDto[]> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-notes`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
+export function listMyNotes(workspaceId: string, houseId: string): Promise<HouseNoteDto[]> {
+  return getList<HouseNoteDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/my-notes`),
   );
-  const body = await parseJsonOrThrow<ApiListEnvelope<HouseNoteDto>>(res);
-  return body.response_output.list.content;
 }
 
-export async function createMyNote(
+export function createMyNote(
   workspaceId: string,
   houseId: string,
   bodyText: string,
 ): Promise<HouseNoteDto> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/my-notes`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        'content-type': 'application/json',
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: JSON.stringify({ body: bodyText }),
-    },
+  return getDetail<HouseNoteDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/my-notes`),
+    { method: 'POST', body: { body: bodyText } },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<HouseNoteDto>>(res);
-  return body.response_output.detail;
+}
+
+export function listBuildingNotes(workspaceId: string, buildingId: string): Promise<HouseNoteDto[]> {
+  return getList<HouseNoteDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/my-notes`),
+  );
+}
+
+export function createBuildingNote(
+  workspaceId: string,
+  buildingId: string,
+  bodyText: string,
+): Promise<HouseNoteDto> {
+  return getDetail<HouseNoteDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/my-notes`),
+    { method: 'POST', body: { body: bodyText } },
+  );
 }
 
 export async function deleteMyNote(workspaceId: string, noteId: string): Promise<void> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/my-notes/${encodeURIComponent(noteId)}`,
-    {
-      method: 'DELETE',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-    },
-  );
-  await parseJsonOrThrow<ApiEnvelope<{ deleted: true; id: string }>>(res);
+  await apiRequest<unknown>(wsPath(workspaceId, `/my-notes/${encodeURIComponent(noteId)}`), {
+    method: 'DELETE',
+  });
 }
 
-export async function getRecognitionInsights(
+export function getRecognitionInsights(
   workspaceId: string,
   areaId?: string,
 ): Promise<RecognitionInsightsDto> {
-  const query = new URLSearchParams();
-  if (areaId) query.set('areaId', areaId);
-  const qs = query.toString();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/insights/recognition${qs ? `?${qs}` : ''}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
-  );
-  const body = await parseJsonOrThrow<ApiEnvelope<RecognitionInsightsDto>>(res);
-  return body.response_output.detail;
+  const qs = areaId ? `?areaId=${encodeURIComponent(areaId)}` : '';
+  return getDetail<RecognitionInsightsDto>(wsPath(workspaceId, `/insights/recognition${qs}`));
 }
 
 export function getHousePhotoContentUrl(workspaceId: string, photoId: string): string {
-  return `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/photos/${encodeURIComponent(photoId)}/content`;
+  return `${API_PREFIX}${wsPath(workspaceId, `/photos/${encodeURIComponent(photoId)}/content`)}`;
 }
 
-export async function listHousePhotos(
-  workspaceId: string,
-  houseId: string,
-): Promise<HousePhotoDto[]> {
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/photos`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
+export function listHousePhotos(workspaceId: string, houseId: string): Promise<HousePhotoDto[]> {
+  return getList<HousePhotoDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/photos`),
   );
-  const body = await parseJsonOrThrow<ApiListEnvelope<HousePhotoDto>>(res);
-  return body.response_output.list.content;
 }
 
-export async function uploadHousePhoto(
+export function uploadHousePhoto(
   workspaceId: string,
   houseId: string,
   file: File,
 ): Promise<HousePhotoDto> {
-  const csrfToken = await ensureCsrfToken();
   const formData = new FormData();
   formData.append('file', file);
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/photos`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-      body: formData,
-    },
+  return getDetail<HousePhotoDto>(
+    wsPath(workspaceId, `/houses/${encodeURIComponent(houseId)}/photos`),
+    { method: 'POST', formData },
   );
-  const body = await parseJsonOrThrow<ApiEnvelope<HousePhotoDto>>(res);
-  return body.response_output.detail;
+}
+
+export function listBuildingPhotos(
+  workspaceId: string,
+  buildingId: string,
+): Promise<HousePhotoDto[]> {
+  return getList<HousePhotoDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/photos`),
+  );
+}
+
+export function uploadBuildingPhoto(
+  workspaceId: string,
+  buildingId: string,
+  file: File,
+): Promise<HousePhotoDto> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return getDetail<HousePhotoDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/photos`),
+    { method: 'POST', formData },
+  );
 }
 
 export async function deleteHousePhoto(workspaceId: string, photoId: string): Promise<void> {
-  const csrfToken = await ensureCsrfToken();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/photos/${encodeURIComponent(photoId)}`,
-    {
-      method: 'DELETE',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: {
-        [CSRF_HEADER_NAME]: csrfToken,
-      },
-    },
-  );
-  await parseJsonOrThrow<ApiEnvelope<{ deleted: true; id: string }>>(res);
+  await apiRequest<unknown>(wsPath(workspaceId, `/photos/${encodeURIComponent(photoId)}`), {
+    method: 'DELETE',
+  });
 }
 
-export async function searchWorkspace(
+export function searchWorkspace(
   workspaceId: string,
   query: string,
   areaId?: string,
 ): Promise<SearchResponseDto> {
   const params = new URLSearchParams({ q: query });
   if (areaId) params.set('areaId', areaId);
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/search?${params.toString()}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
-  );
-  const body = await parseJsonOrThrow<ApiEnvelope<SearchResponseDto>>(res);
-  return body.response_output.detail;
+  return getDetail<SearchResponseDto>(wsPath(workspaceId, `/search?${params.toString()}`));
 }
 
-export async function getInsightsSummary(
+export function getInsightsSummary(
   workspaceId: string,
   areaId?: string,
 ): Promise<InsightsSummaryDto> {
-  const query = new URLSearchParams();
-  if (areaId) query.set('areaId', areaId);
-  const qs = query.toString();
-  const res = await fetch(
-    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/insights/summary${qs ? `?${qs}` : ''}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    },
-  );
-  const body = await parseJsonOrThrow<ApiEnvelope<InsightsSummaryDto>>(res);
-  return body.response_output.detail;
+  const qs = areaId ? `?areaId=${encodeURIComponent(areaId)}` : '';
+  return getDetail<InsightsSummaryDto>(wsPath(workspaceId, `/insights/summary${qs}`));
 }

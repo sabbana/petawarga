@@ -2,13 +2,19 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { HousePhotoDto, PhotoContentType } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import { extractReturningRows } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
+import {
+  assertActiveRegisteredBuilding,
+  assertActiveRegisteredHouse,
+} from '../../common/tenant/tenant-lookups';
 import { ImageSanitizationError, sanitizeAndStripImage } from './image-sanitizer';
 import { OBJECT_STORAGE_PROVIDER, type ObjectStorageProvider } from './object-storage.port';
 
 interface PhotoRow {
   id: string;
-  house_id: string;
+  building_id: string;
+  house_id: string | null;
   object_key: string;
   content_type: PhotoContentType;
   byte_size: number;
@@ -20,6 +26,7 @@ interface PhotoRow {
 function toPhotoDto(row: Omit<PhotoRow, 'object_key'>): HousePhotoDto {
   return {
     id: row.id,
+    buildingId: row.building_id,
     houseId: row.house_id,
     contentType: row.content_type,
     byteSize: row.byte_size,
@@ -27,14 +34,6 @@ function toPhotoDto(row: Omit<PhotoRow, 'object_key'>): HousePhotoDto {
     height: row.height,
     createdAt: new Date(row.created_at).toISOString(),
   };
-}
-
-function extractReturningRows<T>(result: unknown): T[] {
-  if (!Array.isArray(result)) return [];
-  if (result.length === 2 && Array.isArray(result[0]) && typeof result[1] === 'number') {
-    return result[0] as T[];
-  }
-  return result as T[];
 }
 
 function extensionForContentType(contentType: PhotoContentType): string {
@@ -51,38 +50,13 @@ export class PhotosService {
     private readonly storage: ObjectStorageProvider,
   ) {}
 
-  private async assertActiveRegisteredHouse(workspaceId: string, houseId: string): Promise<void> {
-    const rows = await this.dataSource.query<Array<{ id: string }>>(
-      `
-        SELECT h.id
-        FROM houses h
-        INNER JOIN buildings b
-          ON b.workspace_id = h.workspace_id
-         AND b.id = h.building_id
-        WHERE h.workspace_id = $1
-          AND h.id = $2
-          AND h.archived_at IS NULL
-          AND b.archived_at IS NULL
-          AND b.state = 'REGISTERED'
-      `,
-      [workspaceId, houseId],
-    );
-    if (!rows[0]) {
-      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-HOUSE-NOT-FOUND', {
-        id: 'Rumah tidak ditemukan',
-        en: 'House not found',
-      });
-    }
-  }
-
-  async uploadForHouse(
+  private async storePhoto(
     workspaceId: string,
     actorUserId: string,
-    houseId: string,
+    buildingId: string,
+    houseId: string | null,
     rawBuffer: Buffer,
   ): Promise<HousePhotoDto> {
-    await this.assertActiveRegisteredHouse(workspaceId, houseId);
-
     let sanitized;
     try {
       sanitized = await sanitizeAndStripImage(rawBuffer);
@@ -97,22 +71,24 @@ export class PhotosService {
     }
 
     const photoId = randomUUID();
-    const objectKey = `workspaces/${workspaceId}/houses/${houseId}/${photoId}.${sanitized.extension}`;
+    const folder = houseId ? `houses/${houseId}` : `buildings/${buildingId}`;
+    const objectKey = `workspaces/${workspaceId}/${folder}/${photoId}.${sanitized.extension}`;
     await this.storage.putObject(objectKey, sanitized.buffer, sanitized.contentType);
 
     try {
       const rows = await this.dataSource.query<Array<Omit<PhotoRow, 'object_key'>>>(
         `
           INSERT INTO house_photos (
-            id, workspace_id, house_id, uploaded_by_user_id, object_key,
+            id, workspace_id, building_id, house_id, uploaded_by_user_id, object_key,
             content_type, byte_size, width, height
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-          RETURNING id, house_id, content_type, byte_size, width, height, created_at
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          RETURNING id, building_id, house_id, content_type, byte_size, width, height, created_at
         `,
         [
           photoId,
           workspaceId,
+          buildingId,
           houseId,
           actorUserId,
           objectKey,
@@ -124,7 +100,7 @@ export class PhotosService {
       );
       const created = rows[0];
       if (!created) {
-        throw new Error('House photo insert returned no row');
+        throw new Error('Photo insert returned no row');
       }
       return toPhotoDto(created);
     } catch (err) {
@@ -133,16 +109,64 @@ export class PhotosService {
     }
   }
 
+  async uploadForHouse(
+    workspaceId: string,
+    actorUserId: string,
+    houseId: string,
+    rawBuffer: Buffer,
+  ): Promise<HousePhotoDto> {
+    const buildingId = await assertActiveRegisteredHouse(
+      this.dataSource.manager,
+      workspaceId,
+      houseId,
+    );
+    return this.storePhoto(workspaceId, actorUserId, buildingId, houseId, rawBuffer);
+  }
+
+  async uploadForBuilding(
+    workspaceId: string,
+    actorUserId: string,
+    buildingId: string,
+    rawBuffer: Buffer,
+  ): Promise<HousePhotoDto> {
+    await assertActiveRegisteredBuilding(this.dataSource.manager, workspaceId, buildingId);
+    const houseRows = await this.dataSource.query<Array<{ id: string }>>(
+      `SELECT id FROM houses WHERE workspace_id = $1 AND building_id = $2 AND archived_at IS NULL`,
+      [workspaceId, buildingId],
+    );
+    return this.storePhoto(
+      workspaceId,
+      actorUserId,
+      buildingId,
+      houseRows[0]?.id ?? null,
+      rawBuffer,
+    );
+  }
+
   async listByHouse(workspaceId: string, houseId: string): Promise<HousePhotoDto[]> {
-    await this.assertActiveRegisteredHouse(workspaceId, houseId);
+    await assertActiveRegisteredHouse(this.dataSource.manager, workspaceId, houseId);
     const rows = await this.dataSource.query<Array<Omit<PhotoRow, 'object_key'>>>(
       `
-        SELECT id, house_id, content_type, byte_size, width, height, created_at
+        SELECT id, building_id, house_id, content_type, byte_size, width, height, created_at
         FROM house_photos
         WHERE workspace_id = $1 AND house_id = $2
         ORDER BY created_at DESC, id ASC
       `,
       [workspaceId, houseId],
+    );
+    return rows.map(toPhotoDto);
+  }
+
+  async listByBuilding(workspaceId: string, buildingId: string): Promise<HousePhotoDto[]> {
+    await assertActiveRegisteredBuilding(this.dataSource.manager, workspaceId, buildingId);
+    const rows = await this.dataSource.query<Array<Omit<PhotoRow, 'object_key'>>>(
+      `
+        SELECT id, building_id, house_id, content_type, byte_size, width, height, created_at
+        FROM house_photos
+        WHERE workspace_id = $1 AND building_id = $2
+        ORDER BY created_at DESC, id ASC
+      `,
+      [workspaceId, buildingId],
     );
     return rows.map(toPhotoDto);
   }

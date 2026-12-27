@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   UseGuards,
@@ -16,6 +17,7 @@ import type {
   ApiEnvelope,
   BuildingClassification,
   BuildingDetailDto,
+  BuildingProfileDto,
   BuildingState,
   BuildingViewportResponseDto,
 } from '@petawarga/contracts';
@@ -40,6 +42,7 @@ import {
   ClassifyBuildingDto,
   CreateBuildingDto,
   UpdateBuildingDto,
+  UpsertBuildingProfileDto,
 } from './buildings.dto';
 import { BuildingsService } from './buildings.service';
 
@@ -308,6 +311,74 @@ export class BuildingsController {
       'PW-BUILDING-200',
       { id: 'Bangunan diarsipkan', en: 'Building archived' },
       updated,
+    );
+  }
+
+  @Get(':id/profile')
+  async getProfile(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingProfileDto | null>> {
+    if (!isUuid(buildingId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-BUILDING-ID', {
+        id: 'Format building ID tidak valid',
+        en: 'Invalid building ID format',
+      });
+    }
+    const profile = await this.buildingsService.getProfile(access.workspaceId, buildingId);
+    if (profile) {
+      res.setHeader('ETag', `"${profile.version}"`);
+    }
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-PROFILE-200',
+      { id: 'Berhasil', en: 'Success' },
+      profile,
+    );
+  }
+
+  @Put(':id/profile')
+  @UseGuards(CsrfGuard)
+  async upsertProfile(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body() dto: UpsertBuildingProfileDto,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingProfileDto>> {
+    if (!isUuid(buildingId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-BUILDING-ID', {
+        id: 'Format building ID tidak valid',
+        en: 'Invalid building ID format',
+      });
+    }
+    let expectedVersion: number | undefined;
+    if (ifMatch !== undefined && ifMatch.trim() !== '') {
+      const parsed = parseQuotedIfMatch(ifMatch);
+      if (parsed === null) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
+          id: 'Header If-Match integer bertanda kutip tidak valid',
+          en: 'Invalid quoted integer If-Match header',
+        });
+      }
+      expectedVersion = parsed;
+    }
+
+    const saved = await this.buildingsService.upsertProfile(
+      access.workspaceId,
+      buildingId,
+      dto,
+      expectedVersion,
+    );
+    res.setHeader('ETag', `"${saved.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-PROFILE-200',
+      { id: 'Profil bangunan disimpan', en: 'Building profile saved' },
+      saved,
     );
   }
 }

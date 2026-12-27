@@ -12,6 +12,7 @@ import { Houses1735261200006 } from './db/migrations/0006-houses';
 import { Households1735261200007 } from './db/migrations/0007-households';
 import { RecognitionNotes1735261200008 } from './db/migrations/0008-recognition-notes';
 import { PhotosSearch1735261200009 } from './db/migrations/0009-photos-search';
+import { BuildingProfiles1735261200010 } from './db/migrations/0010-building-profiles';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
@@ -48,6 +49,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
           Households1735261200007,
           RecognitionNotes1735261200008,
           PhotosSearch1735261200009,
+          BuildingProfiles1735261200010,
         ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,

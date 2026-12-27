@@ -5,6 +5,10 @@ node_modules/
 # Local private photo uploads (never commit)
 .private-storage/
 
+# Playwright artifacts
+test-results/
+playwright-report/
+
 # Build outputs
 dist/
 .next/

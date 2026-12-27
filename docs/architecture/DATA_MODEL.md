@@ -11,12 +11,13 @@ Implementation via reviewed SQL/TypeORM migrations, PostgreSQL PostGIS. UUID pri
 | building_sources | workspace_id,building_id,provider,external_id,source_geometry,source_revision,last_seen_at; unique(workspace_id,provider,external_id) |
 | discovery_jobs | workspace_id,area_id,requested_by,status,cursor,attempts,processed_count,error_code,lease_expires_at,boundary_snapshot/provider config id, idempotency_key; unique active job per area; scoped key |
 | houses | workspace_id,building_id unique, label nullable, house_number/address optional, occupancy_status, archived_at |
+| building_profiles | workspace_id,building_id unique (1:1 optional), category_subtype nullable, operational_status, operating_hours nullable, contact_label nullable, short_description nullable, version, archived_at |
 | households | workspace_id,label nullable, archived_at |
 | house_holdings | workspace_id,house_id,household_id,relation OWNER/TENANT/OTHER/UNKNOWN,start_on,end_on; one active per household; interval constraints, transactional overlap check |
 | family_members | workspace_id,household_id,display_name,nickname optional,relation optional,is_head boolean,archived_at; at most one active head |
-| house_notes | workspace_id,house_id,author_user_id,body; author-only |
-| house_recognition | workspace_id,house_id,user_id,recognition_status,is_home; unique(workspace_id,house_id,user_id); at most one is_home per user/workspace |
-| building_photos | workspace_id,building_id,uploaded_by,object_key private,content_type,size_bytes,scan_status,archived_at |
+| house_notes | workspace_id,building_id not null,house_id nullable,author_user_id,body; author-only (extended to all registered buildings in 0010) |
+| house_recognition | workspace_id,house_id,user_id,recognition_status,is_home; unique(workspace_id,house_id,user_id); at most one is_home per user/workspace (RESIDENTIAL only) |
+| house_photos | workspace_id,building_id not null,house_id nullable,uploaded_by_user_id,object_key private,content_type,byte_size,width,height; EXIF/GPS-stripped (extended to all registered buildings in 0010) |
 | workspace_sharing_policies (Phase 2) | workspace_id unique, allowed_categories, version, changed_by |
 | sharing_grants (Phase 2) | workspace_id,record_type,record_id,category,authorization_basis,granted_by,granted_at,revoked_at; typed references in implementation; no consent document content in logs |
 | workspace_invitations (Phase 2) | workspace_id,role,token_hash,expires_at,used_at,revoked_at,invitee identity; scope/unique token |

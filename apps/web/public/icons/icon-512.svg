@@ -1,5 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PetaWarga">
-  <rect width="512" height="512" rx="96" fill="#15803d"/>
-  <path d="M256 104 116 220v180h96V294h88v106h96V220L256 104Z" fill="#ffffff"/>
-  <circle cx="256" cy="224" r="28" fill="#15803d"/>
+  <rect width="512" height="512" rx="108" fill="#F7F9F8"/>
+  <g transform="translate(68 44) scale(3.76)">
+    <defs>
+      <clipPath id="pw-pin-512">
+        <path d="M50 4C25.5 4 6 23.2 6 47.4C6 71.2 29.2 91.2 46.2 106.5C48.4 108.5 51.6 108.5 53.8 106.5C70.8 91.2 94 71.2 94 47.4C94 23.2 74.5 4 50 4Z"/>
+      </clipPath>
+    </defs>
+    <g clip-path="url(#pw-pin-512)">
+      <path d="M50 4C25.5 4 6 23.2 6 47.4C6 71.2 29.2 91.2 46.2 106.5C48.4 108.5 51.6 108.5 53.8 106.5C70.8 91.2 94 71.2 94 47.4C94 23.2 74.5 4 50 4Z" fill="#145335"/>
+      <path d="M18 52.5 L34 39 L50 52.5 V65.5 H18 Z" fill="#FFFFFF"/>
+      <path d="M50 54.5 L65 42 L80 54.5 V66 H50 Z" fill="#FFFFFF"/>
+      <path d="M11 53.5 Q24 49 34 33 Q44 49 54 53.5" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M46 55 Q56 50.5 65 36.5 Q74 50.5 87 55" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="29.5" y="54.5" width="9" height="8.5" rx="1.5" fill="#145335"/>
+      <rect x="60.5" y="56.5" width="8.5" height="8" rx="1.5" fill="#145335"/>
+      <rect x="48.2" y="50" width="3.6" height="17" fill="#145335"/>
+      <path d="M2 70 Q28 60 54 67 Q76 62 98 69" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M27 104 Q35 77 56 66 L61 67.5 Q42 82 36 108 Z" fill="#FFFFFF"/>
+    </g>
+  </g>
 </svg>

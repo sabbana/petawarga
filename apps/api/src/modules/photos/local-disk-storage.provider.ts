@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
+import { APP_CONFIG } from '../../common/config/config.module';
+import type { AppConfig } from '../../common/config/env';
 import type { ObjectStorageProvider } from './object-storage.port';
 
 const SAFE_KEY_PATTERN = /^[a-zA-Z0-9/_.-]+$/;
@@ -13,9 +15,9 @@ const SAFE_KEY_PATTERN = /^[a-zA-Z0-9/_.-]+$/;
 export class LocalDiskStorageProvider implements ObjectStorageProvider {
   private readonly baseDir: string;
 
-  constructor() {
-    const configured = process.env.PHOTO_STORAGE_DIR?.trim();
-    this.baseDir = resolve(configured && configured.length > 0 ? configured : process.cwd(), configured ? '.' : '.private-storage');
+  constructor(@Inject(APP_CONFIG) config: AppConfig) {
+    const configured = config.photoStorageDir;
+    this.baseDir = configured ? resolve(configured) : resolve(process.cwd(), '.private-storage');
   }
 
   private resolveSafePath(objectKey: string): string {

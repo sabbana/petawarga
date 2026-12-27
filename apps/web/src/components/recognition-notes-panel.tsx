@@ -4,62 +4,76 @@ import type { HouseNoteDto, RecognitionStatus } from '@petawarga/contracts';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   ApiClientError,
+  createBuildingNote,
   createMyNote,
   deleteMyNote,
   getMyRecognition,
+  listBuildingNotes,
   listMyNotes,
   saveMyRecognition,
 } from '@/lib/api-client';
+import { ConfirmationDialog } from './ui/confirmation-dialog';
+import { useToast } from './ui/toast';
 
 interface RecognitionNotesPanelProps {
   workspaceId: string;
-  houseId: string;
+  buildingId?: string;
+  houseId?: string | null;
   onRecognitionSaved?: () => void;
 }
 
 export default function RecognitionNotesPanel({
   workspaceId,
+  buildingId,
   houseId,
   onRecognitionSaved,
 }: RecognitionNotesPanelProps) {
+  const toast = useToast();
   const [status, setStatus] = useState<RecognitionStatus>('UNKNOWN');
   const [isHome, setIsHome] = useState(false);
   const [notes, setNotes] = useState<HouseNoteDto[]>([]);
   const [noteText, setNoteText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
 
   const loadData = useCallback(async (): Promise<void> => {
     try {
-      const [rec, items] = await Promise.all([
-        getMyRecognition(workspaceId, houseId),
-        listMyNotes(workspaceId, houseId),
-      ]);
-      setStatus(rec.status);
-      setIsHome(rec.isHome);
-      setNotes(items);
+      const notesPromise = buildingId
+        ? listBuildingNotes(workspaceId, buildingId)
+        : houseId
+          ? listMyNotes(workspaceId, houseId)
+          : Promise.resolve([]);
+      if (houseId) {
+        const [rec, items] = await Promise.all([
+          getMyRecognition(workspaceId, houseId),
+          notesPromise,
+        ]);
+        setStatus(rec.status);
+        setIsHome(rec.isHome);
+        setNotes(items);
+      } else {
+        setNotes(await notesPromise);
+      }
     } catch {
       // Non-blocking; explicit mutations report errors.
     }
-  }, [houseId, workspaceId]);
+  }, [buildingId, houseId, workspaceId]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
   async function handleSaveRecognition(): Promise<void> {
+    if (!houseId) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const saved = await saveMyRecognition(workspaceId, houseId, { status, isHome });
       setStatus(saved.status);
       setIsHome(saved.isHome);
-      setNotice('Status perkenalan pribadi disimpan.');
+      toast.success('Status perkenalan pribadi disimpan.');
       onRecognitionSaved?.();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan status perkenalan.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan status perkenalan.');
     } finally {
       setBusy(false);
     }
@@ -70,15 +84,19 @@ export default function RecognitionNotesPanel({
     const trimmed = noteText.trim();
     if (!trimmed) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
-      const created = await createMyNote(workspaceId, houseId, trimmed);
-      setNotes((prev) => [created, ...prev]);
-      setNoteText('');
-      setNotice('Catatan pribadi disimpan.');
+      const created = buildingId
+        ? await createBuildingNote(workspaceId, buildingId, trimmed)
+        : houseId
+          ? await createMyNote(workspaceId, houseId, trimmed)
+          : null;
+      if (created) {
+        setNotes((prev) => [created, ...prev]);
+        setNoteText('');
+        toast.success('Catatan pribadi disimpan.');
+      }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan catatan pribadi.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan catatan pribadi.');
     } finally {
       setBusy(false);
     }
@@ -86,14 +104,14 @@ export default function RecognitionNotesPanel({
 
   async function handleDeleteNote(noteId: string): Promise<void> {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await deleteMyNote(workspaceId, noteId);
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
-      setNotice('Catatan pribadi dihapus permanen.');
+      setNoteToDelete(null);
+      toast.success('Catatan pribadi dihapus permanen.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus catatan pribadi.');
+      setNoteToDelete(null);
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menghapus catatan pribadi.');
     } finally {
       setBusy(false);
     }
@@ -101,48 +119,50 @@ export default function RecognitionNotesPanel({
 
   return (
     <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
-      <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-          Perkenalan Pribadi (Hanya Anda)
-        </h3>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Status perkenalan pribadi"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as RecognitionStatus)}
-            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900"
-          >
-            <option value="UNKNOWN">Belum Kenal</option>
-            <option value="PARTIAL">Kenal Sebagian</option>
-            <option value="KNOWN">Sudah Kenal</option>
-          </select>
-          <label className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              checked={isHome}
-              onChange={(e) => setIsHome(e.target.checked)}
-              className="h-4 w-4 accent-green-700"
-            />
-            Rumah saya
-          </label>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              void handleSaveRecognition();
-            }}
-            className="min-h-[40px] rounded-lg border border-green-700 bg-green-50 px-3 text-xs font-medium text-green-800 hover:bg-green-100 disabled:opacity-50"
-          >
-            Simpan
-          </button>
+      {houseId && (
+        <div>
+          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Perkenalan Pribadi (Hanya Anda)
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Status perkenalan pribadi"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as RecognitionStatus)}
+              className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
+            >
+              <option value="UNKNOWN">Belum Kenal</option>
+              <option value="PARTIAL">Kenal Sebagian</option>
+              <option value="KNOWN">Sudah Kenal</option>
+            </select>
+            <label className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground sm:min-h-[36px]">
+              <input
+                type="checkbox"
+                checked={isHome}
+                onChange={(e) => setIsHome(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Rumah saya
+            </label>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                void handleSaveRecognition();
+              }}
+              className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
+            >
+              Simpan Perkenalan
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
           Catatan Pribadi (Privat)
         </h3>
-        <form onSubmit={handleCreateNote} className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <form onSubmit={handleCreateNote} className="mt-2 flex gap-2">
           <input
             type="text"
             aria-label="Tulis catatan pribadi"
@@ -150,12 +170,12 @@ export default function RecognitionNotesPanel({
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             maxLength={2000}
-            className="min-h-[40px] flex-1 rounded-lg border border-slate-300 px-3 text-xs text-slate-900"
+            className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
           />
           <button
             type="submit"
             disabled={busy || !noteText.trim()}
-            className="min-h-[40px] rounded-lg bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
+            className="min-h-[44px] shrink-0 rounded-[8px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground disabled:opacity-50 sm:min-h-[36px]"
           >
             Tambah
           </button>
@@ -172,10 +192,8 @@ export default function RecognitionNotesPanel({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    void handleDeleteNote(note.id);
-                  }}
-                  className="shrink-0 rounded border border-red-200 bg-white px-2 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-50"
+                  onClick={() => setNoteToDelete(note.id)}
+                  className="shrink-0 rounded border border-destructive/30 bg-surface px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
                 >
                   Hapus
                 </button>
@@ -185,16 +203,20 @@ export default function RecognitionNotesPanel({
         )}
       </div>
 
-      {notice && (
-        <p role="status" className="text-xs text-green-700">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
-      )}
+      <ConfirmationDialog
+        open={noteToDelete !== null}
+        tone="danger"
+        title="Hapus catatan pribadi?"
+        description="Catatan ini akan dihapus dari daftar catatan pribadi Anda."
+        callout="Tindakan ini tidak dapat dibatalkan."
+        confirmLabel="Hapus catatan"
+        pendingLabel="Menghapus..."
+        isPending={busy}
+        onCancel={() => setNoteToDelete(null)}
+        onConfirm={() => {
+          if (noteToDelete) return handleDeleteNote(noteToDelete);
+        }}
+      />
     </div>
   );
 }

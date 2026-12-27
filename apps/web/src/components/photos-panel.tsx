@@ -6,28 +6,37 @@ import {
   ApiClientError,
   deleteHousePhoto,
   getHousePhotoContentUrl,
+  listBuildingPhotos,
   listHousePhotos,
+  uploadBuildingPhoto,
   uploadHousePhoto,
 } from '@/lib/api-client';
+import { ConfirmationDialog } from './ui/confirmation-dialog';
+import { useToast } from './ui/toast';
 
 interface PhotosPanelProps {
   workspaceId: string;
-  houseId: string;
+  buildingId?: string;
+  houseId?: string | null;
 }
 
-export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) {
+export default function PhotosPanel({ workspaceId, buildingId, houseId }: PhotosPanelProps) {
+  const toast = useToast();
   const [photos, setPhotos] = useState<HousePhotoDto[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
 
   const loadPhotos = useCallback(async (): Promise<void> => {
     try {
-      setPhotos(await listHousePhotos(workspaceId, houseId));
+      if (buildingId) {
+        setPhotos(await listBuildingPhotos(workspaceId, buildingId));
+      } else if (houseId) {
+        setPhotos(await listHousePhotos(workspaceId, houseId));
+      }
     } catch {
       // Non-blocking for detail sheet.
     }
-  }, [houseId, workspaceId]);
+  }, [buildingId, houseId, workspaceId]);
 
   useEffect(() => {
     void loadPhotos();
@@ -39,19 +48,23 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
     if (!file) return;
 
     if (file.size > MAX_PHOTO_BYTES) {
-      setError('Ukuran foto maksimal 5 MB.');
+      toast.warning('Ukuran foto maksimal 5 MB.');
       return;
     }
 
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
-      const created = await uploadHousePhoto(workspaceId, houseId, file);
-      setPhotos((prev) => [created, ...prev]);
-      setNotice('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
+      const created = buildingId
+        ? await uploadBuildingPhoto(workspaceId, buildingId, file)
+        : houseId
+          ? await uploadHousePhoto(workspaceId, houseId, file)
+          : null;
+      if (created) {
+        setPhotos((prev) => [created, ...prev]);
+        toast.success('Foto diunggah (metadata EXIF/GPS otomatis dibersihkan).');
+      }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal mengunggah foto.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengunggah foto.');
     } finally {
       setBusy(false);
     }
@@ -59,26 +72,26 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
 
   async function handleDelete(photoId: string): Promise<void> {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await deleteHousePhoto(workspaceId, photoId);
       setPhotos((prev) => prev.filter((p) => p.id !== photoId));
-      setNotice('Foto dihapus.');
+      setPhotoToDelete(null);
+      toast.success('Foto dihapus.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menghapus foto.');
+      setPhotoToDelete(null);
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menghapus foto.');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+    <div className="mt-4 space-y-2 border-t border-border pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-          Foto Rumah (Privat, Tanpa EXIF/GPS)
+        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {houseId ? 'Foto Rumah' : 'Foto Bangunan'} (Privat, Tanpa EXIF/GPS)
         </h3>
-        <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-border bg-surface px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]">
           <span>{busy ? 'Mengunggah...' : 'Unggah Foto'}</span>
           <input
             type="file"
@@ -108,10 +121,8 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    void handleDelete(photo.id);
-                  }}
-                  className="font-medium text-red-700 hover:underline"
+                  onClick={() => setPhotoToDelete(photo.id)}
+                  className="font-medium text-destructive hover:underline"
                 >
                   Hapus
                 </button>
@@ -121,16 +132,24 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
         </div>
       )}
 
-      {notice && (
-        <p role="status" className="text-xs text-green-700">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
-      )}
+      <ConfirmationDialog
+        open={photoToDelete !== null}
+        tone="danger"
+        title={houseId ? 'Hapus foto rumah?' : 'Hapus foto bangunan?'}
+        description={
+          houseId
+            ? 'Foto ini akan dihapus dari penyimpanan pribadi rumah ini.'
+            : 'Foto ini akan dihapus dari penyimpanan pribadi bangunan ini.'
+        }
+        callout="Tindakan ini tidak dapat dibatalkan."
+        confirmLabel="Hapus foto"
+        pendingLabel="Menghapus..."
+        isPending={busy}
+        onCancel={() => setPhotoToDelete(null)}
+        onConfirm={() => {
+          if (photoToDelete) return handleDelete(photoToDelete);
+        }}
+      />
     </div>
   );
 }

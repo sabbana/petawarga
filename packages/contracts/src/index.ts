@@ -204,6 +204,19 @@ export interface FamilyMemberDto {
   version: number;
 }
 
+export interface PersonDirectoryItemDto {
+  id: string;
+  householdId: string;
+  householdLabel: string | null;
+  houseId: string;
+  buildingId: string;
+  houseLabel: string | null;
+  displayName: string | null;
+  nickname: string | null;
+  relation: string | null;
+  isHead: boolean;
+}
+
 export interface HouseholdDto {
   id: string;
   workspaceId: string;
@@ -224,9 +237,36 @@ export interface HouseRecognitionDto {
   updatedAt: string | null;
 }
 
+export type OperationalStatus =
+  | 'UNKNOWN'
+  | 'ACTIVE'
+  | 'TEMPORARILY_CLOSED'
+  | 'UNDER_RENOVATION'
+  | 'INACTIVE';
+
+export interface BuildingProfileDto {
+  buildingId: string;
+  categorySubtype: string | null;
+  operationalStatus: OperationalStatus;
+  operatingHours: string | null;
+  contactLabel: string | null;
+  shortDescription: string | null;
+  version: number;
+  updatedAt: string;
+}
+
+export interface UpsertBuildingProfileRequest {
+  categorySubtype?: string | null;
+  operationalStatus?: OperationalStatus;
+  operatingHours?: string | null;
+  contactLabel?: string | null;
+  shortDescription?: string | null;
+}
+
 export interface HouseNoteDto {
   id: string;
-  houseId: string;
+  buildingId?: string;
+  houseId: string | null;
   body: string;
   version: number;
   createdAt: string;
@@ -242,6 +282,11 @@ export interface RecognitionInsightsDto {
   knownPercent: number;
 }
 
+export interface BuildingTypeCountDto {
+  classification: BuildingClassification;
+  count: number;
+}
+
 export interface InsightsSummaryDto {
   areaId: string | null;
   registeredHouses: number;
@@ -254,6 +299,7 @@ export interface InsightsSummaryDto {
   partialCount: number;
   unknownRecognitionCount: number;
   knownPercent: number;
+  buildingTypeCounts?: BuildingTypeCountDto[];
 }
 
 export type PhotoContentType = 'image/jpeg' | 'image/png' | 'image/webp';
@@ -266,7 +312,8 @@ export const ALLOWED_PHOTO_CONTENT_TYPES: readonly PhotoContentType[] = [
 
 export interface HousePhotoDto {
   id: string;
-  houseId: string;
+  buildingId?: string;
+  houseId: string | null;
   contentType: PhotoContentType;
   byteSize: number;
   width: number;

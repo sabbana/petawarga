@@ -1,14 +1,213 @@
 @import 'tailwindcss';
 
+/* PetaWarga semantic design tokens (aligned with docs/design/tokens.css v0.1). */
 :root {
-  --pw-bg: #f8fafc;
-  --pw-surface: #ffffff;
-  --pw-text: #0f172a;
-  --pw-muted: #475569;
-  --pw-accent: #15803d;
+  --pw-background: #F7F9F8;
+  --pw-surface: #FFFFFF;
+  --pw-foreground: #172E26;
+  --pw-muted-foreground: #667B71;
+  --pw-border: #E0E9E3;
+  --pw-accent: #176448;
+  --pw-accent-surface: #E7F3EB;
+  --pw-primary: #176448;
+  --pw-primary-foreground: #FFFFFF;
+  --pw-destructive: #B42318;
+  --pw-destructive-surface: #FEF2F2;
+  --pw-destructive-foreground: #FFFFFF;
+  --pw-focus-ring: #4A9E7A;
+  --pw-warning: #965B17;
+  --pw-warning-surface: #FEF4DF;
+  --pw-warning-foreground: #FFFFFF;
+  --pw-warning-text: #8A5311;
+  --pw-info: #255FB8;
+  --pw-info-surface: #EFF6FF;
+  --pw-info-foreground: #FFFFFF;
+  --pw-map-known: #22815C;
+  --pw-map-partial: #B88726;
+  --pw-map-unknown: #72847C;
+  --pw-map-candidate: #9BA49D;
+  --pw-map-own-home-overlay: #3976CA;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --pw-background: #151C19;
+    --pw-surface: #1E2924;
+    --pw-foreground: #E8F1EB;
+    --pw-muted-foreground: #9EAFA5;
+    --pw-border: #36473D;
+    --pw-accent: #90D8B0;
+    --pw-accent-surface: #30483B;
+    --pw-primary: #A2D8B7;
+    --pw-primary-foreground: #143126;
+    --pw-destructive: #FCA5A5;
+    --pw-destructive-surface: #3B1A1A;
+    --pw-destructive-foreground: #3B0A0A;
+    --pw-focus-ring: #90D8B0;
+    --pw-warning: #E7B55C;
+    --pw-warning-surface: #332714;
+    --pw-warning-foreground: #231807;
+    --pw-warning-text: #F2CE84;
+    --pw-info: #93C5FD;
+    --pw-info-surface: #1A2B44;
+    --pw-info-foreground: #0D2342;
+  }
+}
+
+.dark,
+[data-theme='dark'] {
+  --pw-background: #151C19;
+  --pw-surface: #1E2924;
+  --pw-foreground: #E8F1EB;
+  --pw-muted-foreground: #9EAFA5;
+  --pw-border: #36473D;
+  --pw-accent: #90D8B0;
+  --pw-accent-surface: #30483B;
+  --pw-primary: #A2D8B7;
+  --pw-primary-foreground: #143126;
+  --pw-destructive: #FCA5A5;
+  --pw-destructive-surface: #3B1A1A;
+  --pw-destructive-foreground: #3B0A0A;
+  --pw-focus-ring: #90D8B0;
+  --pw-warning: #E7B55C;
+  --pw-warning-surface: #332714;
+  --pw-warning-foreground: #231807;
+  --pw-warning-text: #F2CE84;
+  --pw-info: #93C5FD;
+  --pw-info-surface: #1A2B44;
+  --pw-info-foreground: #0D2342;
+}
+
+@theme inline {
+  --color-background: var(--pw-background);
+  --color-surface: var(--pw-surface);
+  --color-foreground: var(--pw-foreground);
+  --color-muted-foreground: var(--pw-muted-foreground);
+  --color-border: var(--pw-border);
+  --color-accent: var(--pw-accent);
+  --color-accent-surface: var(--pw-accent-surface);
+  --color-primary: var(--pw-primary);
+  --color-primary-foreground: var(--pw-primary-foreground);
+  --color-destructive: var(--pw-destructive);
+  --color-destructive-surface: var(--pw-destructive-surface);
+  --color-destructive-foreground: var(--pw-destructive-foreground);
+  --color-focus-ring: var(--pw-focus-ring);
+  --color-warning: var(--pw-warning);
+  --color-warning-surface: var(--pw-warning-surface);
+  --color-warning-foreground: var(--pw-warning-foreground);
+  --color-warning-text: var(--pw-warning-text);
+  --color-info: var(--pw-info);
+  --color-info-surface: var(--pw-info-surface);
+  --color-info-foreground: var(--pw-info-foreground);
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--pw-background);
+  color: var(--pw-foreground);
+  overflow-x: hidden;
 }
 
 :focus-visible {
-  outline: 2px solid #15803d;
+  outline: 2px solid var(--pw-focus-ring);
   outline-offset: 2px;
+}
+
+/* Mobile input readability >= 16px to prevent auto-zoom (DESIGN_SYSTEM.md). */
+@media (max-width: 620px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Gentle isometric village scene animations (pauses via data-paused or reduced-motion). */
+@keyframes pw-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pw-drift {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes pw-walk {
+  0%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(12px, -6px);
+  }
+}
+
+@keyframes pw-walk-alt {
+  0%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(-10px, 5px);
+  }
+}
+
+.pw-anim-float {
+  animation: pw-float 3.2s ease-in-out infinite;
+}
+
+.pw-anim-drift {
+  animation: pw-drift 9s ease-in-out infinite;
+}
+
+.pw-anim-walk {
+  animation: pw-walk 7s ease-in-out infinite;
+}
+
+.pw-anim-walk-alt {
+  animation: pw-walk-alt 8s ease-in-out infinite;
+}
+
+[data-paused='true'] .pw-anim-float,
+[data-paused='true'] .pw-anim-drift,
+[data-paused='true'] .pw-anim-walk,
+[data-paused='true'] .pw-anim-walk-alt {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-anim-float,
+  .pw-anim-drift,
+  .pw-anim-walk,
+  .pw-anim-walk-alt,
+  .pw-toast-in {
+    animation: none;
+  }
+}
+
+@keyframes pw-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pw-toast-in {
+  animation: pw-toast-enter 180ms ease-out both;
 }

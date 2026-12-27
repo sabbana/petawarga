@@ -1,10 +1,12 @@
 'use client';
 
 import type { AreaBoundary, AreaDto, AreaKind } from '@petawarga/contracts';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import AppShell from '@/components/layout/app-shell';
+import { useToast } from '@/components/ui/toast';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
+import { formatAreaKind } from '@/lib/labels';
 
 const AREA_KINDS: Array<{ value: AreaKind; label: string }> = [
   { value: 'VILLAGE', label: 'Desa / Kelurahan' },
@@ -25,10 +27,9 @@ export default function AreasPage() {
   const router = useRouter();
   const workspaceId = params.workspaceId;
 
+  const toast = useToast();
   const [areas, setAreas] = useState<AreaDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [gpsReading, setGpsReading] = useState<GpsReading | null>(null);
 
   const [name, setName] = useState('');
@@ -46,11 +47,11 @@ export default function AreasPage() {
         router.replace('/login');
         return;
       }
-      setError(err instanceof ApiClientError ? err.message : 'Gagal memuat daftar area.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memuat daftar area.');
     } finally {
       setLoading(false);
     }
-  }, [router, workspaceId]);
+  }, [router, toast, workspaceId]);
 
   useEffect(() => {
     void loadAreas();
@@ -65,15 +66,14 @@ export default function AreasPage() {
   }, [areas]);
 
   function handleRequestGps(): void {
-    setGpsStatus(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsStatus(
+      toast.warning(
         'Lokasi perangkat tidak tersedia. Anda tetap dapat membuat area secara manual di bawah.',
       );
       return;
     }
 
-    setGpsStatus('Meminta izin lokasi perangkat...');
+    toast.info('Meminta izin lokasi perangkat...');
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setGpsReading({
@@ -83,11 +83,11 @@ export default function AreasPage() {
             ? Math.round(position.coords.accuracy)
             : null,
         });
-        setGpsStatus('Lokasi berhasil diambil (hanya ditampilkan lokal, tidak otomatis disimpan).');
+        toast.success('Lokasi berhasil diambil (hanya ditampilkan lokal, tidak otomatis disimpan).');
       },
       () => {
         setGpsReading(null);
-        setGpsStatus(
+        toast.warning(
           'Izin lokasi ditolak atau gagal. Anda tetap dapat mendefinisikan area secara manual tanpa GPS.',
         );
       },
@@ -97,7 +97,6 @@ export default function AreasPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(null);
 
     let boundary: AreaBoundary | null = null;
     const trimmedBoundary = boundaryText.trim();
@@ -105,7 +104,7 @@ export default function AreasPage() {
       try {
         boundary = JSON.parse(trimmedBoundary) as AreaBoundary;
       } catch {
-        setError('Format JSON batas area tidak valid.');
+        toast.error('Format JSON batas area tidak valid.');
         return;
       }
     }
@@ -121,23 +120,25 @@ export default function AreasPage() {
       setAreas((prev) => [...prev, created]);
       setName('');
       setBoundaryText('');
+      toast.success('Area berhasil disimpan.');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Gagal menyimpan area.');
+      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan area.');
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/workspaces" className="text-sm font-medium text-green-700 hover:underline">
-            ← Kembali ke Ruang Kerja
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Hierarki &amp; Batas Area
-          </h1>
+    <AppShell workspaceId={workspaceId}>
+      <main className="mx-auto max-w-3xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
+              Hierarki &amp; Batas Area
+            </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Kelompokkan rumah per Desa, Dusun, RW, atau RT. Batas peta bersifat opsional.
+          </p>
         </div>
         <button
           type="button"
@@ -148,27 +149,13 @@ export default function AreasPage() {
         </button>
       </div>
 
-      {gpsStatus && (
+      {gpsReading && (
         <div
           role="status"
-          className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+          className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600"
         >
-          {gpsStatus}
-          {gpsReading && (
-            <span className="mt-1 block font-mono text-xs text-slate-600">
-              lon: {gpsReading.lon.toFixed(6)}, lat: {gpsReading.lat.toFixed(6)}
-              {gpsReading.accuracyMeters !== null ? ` (±${gpsReading.accuracyMeters} m)` : ''}
-            </span>
-          )}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-        >
-          {error}
+          lon: {gpsReading.lon.toFixed(6)}, lat: {gpsReading.lat.toFixed(6)}
+          {gpsReading.accuracyMeters !== null ? ` (±${gpsReading.accuracyMeters} m)` : ''}
         </div>
       )}
 
@@ -224,14 +211,20 @@ export default function AreasPage() {
               <option value="">Tanpa induk (level atas)</option>
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
-                  {area.name} ({area.kind})
+                  {area.name} ({formatAreaKind(area.kind)})
                 </option>
               ))}
             </select>
           </div>
 
-          <div>
-            <label htmlFor="area-boundary" className="block text-sm font-medium text-slate-700">
+          <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-slate-700">
+              Pengaturan lanjutan: Tempel batas GeoJSON (opsional)
+            </summary>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Tidak wajib diisi — Anda cukup mengisi Nama dan Jenis Area di atas.
+            </p>
+            <label htmlFor="area-boundary" className="sr-only">
               Batas GeoJSON Polygon/MultiPolygon (opsional)
             </label>
             <textarea
@@ -240,9 +233,9 @@ export default function AreasPage() {
               placeholder='{"type":"Polygon","coordinates":[[[110.0,-7.0],[110.002,-7.0],[110.002,-7.002],[110.0,-7.002],[110.0,-7.0]]]}'
               value={boundaryText}
               onChange={(e) => setBoundaryText(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-mono text-xs text-slate-900"
+              className="mt-2 block w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900"
             />
-          </div>
+          </details>
 
           <button
             type="submit"
@@ -274,12 +267,11 @@ export default function AreasPage() {
                   <div>
                     <h3 className="font-medium text-slate-900">{area.name}</h3>
                     <p className="text-xs text-slate-500">
-                      {area.kind}
+                      {formatAreaKind(area.kind)}
                       {parent ? ` · Induk: ${parent.name}` : ' · Level atas'}
                       {area.areaSqm !== null
-                        ? ` · ${(area.areaSqm / 1_000_000).toFixed(3)} km²`
-                        : ' · Tanpa batas poligon'}
-                      {` · v${area.version}`}
+                        ? ` · ${(area.areaSqm / 1_000_000).toFixed(2)} km²`
+                        : ' · Tanpa batas peta'}
                     </p>
                   </div>
                   {area.areaWarning && (
@@ -294,5 +286,6 @@ export default function AreasPage() {
         )}
       </section>
     </main>
+    </AppShell>
   );
 }

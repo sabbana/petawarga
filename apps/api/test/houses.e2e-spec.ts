@@ -59,6 +59,7 @@ describe('Building classification & registered house lifecycle (E2E)', () => {
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
+    process.env.DISCOVERY_PROVIDER = 'fake';
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -211,7 +212,9 @@ describe('Building classification & registered house lifecycle (E2E)', () => {
       .set('If-Match', `"${idemRes.body.response_output.detail.version}"`)
       .send({ classification: 'COMMERCIAL' })
       .expect(409);
-    expect(blockRes.body.response_output.detail.error_code).toBe('PW-RECLASSIFY-BLOCKED');
+    expect(blockRes.body.response_output.detail.error_code).toBe(
+      'PW-RECLASSIFY-CONFIRM-REQUIRED',
+    );
 
     // Ignoring REGISTERED residential building -> 409
     await request(app.getHttpServer())

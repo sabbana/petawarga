@@ -3,10 +3,12 @@ import {
   type BuildingClassification,
   type BuildingDetailDto,
   type BuildingGeometry,
+  type BuildingProfileDto,
   type BuildingState,
   type BuildingViewportItemDto,
   type BuildingViewportResponseDto,
   type MappingMethod,
+  type OperationalStatus,
   type OverlapStatus,
   type RecognitionStatus,
   VIEWPORT_MAX_BUILDINGS,
@@ -14,13 +16,19 @@ import {
 import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { ApiHttpException } from '../../common/errors/api-error';
+import { assertAreaInWorkspace } from '../../common/tenant/tenant-lookups';
 import {
   type ParsedBbox,
   stripBuildingGeometryTo2D,
   validateBuildingGeometryForMethod,
 } from '../../common/validation/geojson';
 import { HousesService } from '../houses/houses.service';
-import type { ClassifyBuildingDto, CreateBuildingDto, UpdateBuildingDto } from './buildings.dto';
+import type {
+  ClassifyBuildingDto,
+  CreateBuildingDto,
+  UpdateBuildingDto,
+  UpsertBuildingProfileDto,
+} from './buildings.dto';
 
 interface BuildingRow {
   id: string;
@@ -95,23 +103,6 @@ export class BuildingsService {
     private readonly dataSource: DataSource,
     private readonly housesService: HousesService,
   ) {}
-
-  private async assertAreaInWorkspace(
-    manager: EntityManager,
-    workspaceId: string,
-    areaId: string,
-  ): Promise<void> {
-    const rows = await manager.query<Array<{ id: string }>>(
-      `SELECT id FROM areas WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL`,
-      [workspaceId, areaId],
-    );
-    if (!rows[0]) {
-      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-AREA-NOT-FOUND', {
-        id: 'Area tidak ditemukan',
-        en: 'Area not found',
-      });
-    }
-  }
 
   private async validateGeometryWithPostgis(
     manager: EntityManager,
@@ -189,7 +180,7 @@ export class BuildingsService {
     },
   ): Promise<BuildingViewportResponseDto> {
     if (filters.areaId) {
-      await this.assertAreaInWorkspace(this.dataSource.manager, workspaceId, filters.areaId);
+      await assertAreaInWorkspace(this.dataSource.manager, workspaceId, filters.areaId);
     }
 
     const params: unknown[] = [
@@ -287,7 +278,7 @@ export class BuildingsService {
     return this.dataSource.transaction(async (manager) => {
       const areaId = dto.areaId ?? null;
       if (areaId !== null) {
-        await this.assertAreaInWorkspace(manager, workspaceId, areaId);
+        await assertAreaInWorkspace(manager, workspaceId, areaId);
       }
 
       const normalizedGeoJson = await this.validateGeometryWithPostgis(
@@ -420,7 +411,7 @@ export class BuildingsService {
 
       const nextAreaId = dto.areaId !== undefined ? dto.areaId : current.area_id;
       if (nextAreaId !== null) {
-        await this.assertAreaInWorkspace(manager, workspaceId, nextAreaId);
+        await assertAreaInWorkspace(manager, workspaceId, nextAreaId);
       }
 
       const nextMethod = dto.mappingMethod ?? current.mapping_method;
@@ -516,10 +507,52 @@ export class BuildingsService {
         buildingId,
       );
       if (activeHouseId && dto.classification !== 'RESIDENTIAL') {
-        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-RECLASSIFY-BLOCKED', {
-          id: 'Klasifikasi tidak dapat diubah dari RESIDENTIAL saat data rumah masih aktif',
-          en: 'Cannot reclassify away from RESIDENTIAL while an active house record exists',
-        });
+        const depRows = await manager.query<
+          Array<{
+            holdings_count: string;
+            photos_count: string;
+            notes_count: string;
+            recognition_count: string;
+          }>
+        >(
+          `
+            SELECT
+              (SELECT COUNT(*) FROM house_holdings WHERE workspace_id = $1 AND house_id = $2)::text AS holdings_count,
+              (SELECT COUNT(*) FROM house_photos WHERE workspace_id = $1 AND house_id = $2)::text AS photos_count,
+              (SELECT COUNT(*) FROM house_notes WHERE workspace_id = $1 AND house_id = $2)::text AS notes_count,
+              (SELECT COUNT(*) FROM house_recognition WHERE workspace_id = $1 AND house_id = $2 AND (recognition_status <> 'UNKNOWN' OR is_home = true))::text AS recognition_count
+          `,
+          [workspaceId, activeHouseId],
+        );
+        const deps = depRows[0];
+        const blocking: string[] = [];
+        if (Number(deps?.holdings_count ?? '0') > 0) blocking.push('keluarga/riwayat hunian');
+        if (Number(deps?.photos_count ?? '0') > 0) blocking.push('foto rumah');
+        if (Number(deps?.notes_count ?? '0') > 0) blocking.push('catatan pribadi');
+        if (Number(deps?.recognition_count ?? '0') > 0) blocking.push('status perkenalan/Rumah saya');
+
+        if (blocking.length > 0) {
+          throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-RECLASSIFY-BLOCKED', {
+            id: `Tidak dapat mengubah dari Rumah Tinggal karena masih ada ${blocking.join(', ')}. Selesaikan data tersebut terlebih dahulu.`,
+            en: 'Cannot reclassify away from RESIDENTIAL while dependent house records exist',
+          });
+        }
+
+        if (dto.confirmArchiveEmptyHouse !== true) {
+          throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-RECLASSIFY-CONFIRM-REQUIRED', {
+            id: 'Konfirmasi diperlukan: mengubah dari Rumah Tinggal akan mengarsipkan data rumah kosong ini.',
+            en: 'Confirmation required to archive the empty house record when changing classification',
+          });
+        }
+
+        await manager.query(
+          `
+            UPDATE houses
+            SET archived_at = now(), version = version + 1, updated_at = now()
+            WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL
+          `,
+          [workspaceId, activeHouseId],
+        );
       }
 
       const nextLabel =
@@ -698,6 +731,196 @@ export class BuildingsService {
         buildingId,
       );
       return toDetailDto({ ...updated, house_id: houseId });
+    });
+  }
+
+  async getProfile(workspaceId: string, buildingId: string): Promise<BuildingProfileDto | null> {
+    const bRows = await this.dataSource.query<Array<{ id: string }>>(
+      `SELECT id FROM buildings WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL`,
+      [workspaceId, buildingId],
+    );
+    if (!bRows[0]) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+        id: 'Bangunan tidak ditemukan',
+        en: 'Building not found',
+      });
+    }
+
+    const rows = await this.dataSource.query<
+      Array<{
+        building_id: string;
+        category_subtype: string | null;
+        operational_status: OperationalStatus;
+        operating_hours: string | null;
+        contact_label: string | null;
+        short_description: string | null;
+        version: number;
+        updated_at: Date;
+      }>
+    >(
+      `
+        SELECT building_id, category_subtype, operational_status, operating_hours,
+               contact_label, short_description, version, updated_at
+        FROM building_profiles
+        WHERE workspace_id = $1 AND building_id = $2 AND archived_at IS NULL
+      `,
+      [workspaceId, buildingId],
+    );
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      buildingId: row.building_id,
+      categorySubtype: row.category_subtype,
+      operationalStatus: row.operational_status,
+      operatingHours: row.operating_hours,
+      contactLabel: row.contact_label,
+      shortDescription: row.short_description,
+      version: row.version,
+      updatedAt: new Date(row.updated_at).toISOString(),
+    };
+  }
+
+  async upsertProfile(
+    workspaceId: string,
+    buildingId: string,
+    dto: UpsertBuildingProfileDto,
+    expectedVersion?: number,
+  ): Promise<BuildingProfileDto> {
+    const normalizeText = (value: string | null | undefined): string | null => {
+      if (value === undefined || value === null) return null;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    return this.dataSource.transaction(async (manager) => {
+      const bRows = await manager.query<Array<{ id: string; state: BuildingState }>>(
+        `
+          SELECT id, state
+          FROM buildings
+          WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL
+          FOR UPDATE
+        `,
+        [workspaceId, buildingId],
+      );
+      const building = bRows[0];
+      if (!building) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+      if (building.state !== 'REGISTERED') {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-BUILDING-NOT-REGISTERED', {
+          id: 'Klasifikasikan bangunan terlebih dahulu sebelum mengisi profil',
+          en: 'Register building before saving profile details',
+        });
+      }
+
+      const existingRows = await manager.query<Array<{ id: string; version: number }>>(
+        `
+          SELECT id, version
+          FROM building_profiles
+          WHERE workspace_id = $1 AND building_id = $2
+          FOR UPDATE
+        `,
+        [workspaceId, buildingId],
+      );
+      const existing = existingRows[0];
+
+      const categorySubtype = normalizeText(dto.categorySubtype);
+      const operationalStatus: OperationalStatus = dto.operationalStatus ?? 'UNKNOWN';
+      const operatingHours = normalizeText(dto.operatingHours);
+      const contactLabel = normalizeText(dto.contactLabel);
+      const shortDescription = normalizeText(dto.shortDescription);
+
+      type ProfileRow = {
+        building_id: string;
+        category_subtype: string | null;
+        operational_status: OperationalStatus;
+        operating_hours: string | null;
+        contact_label: string | null;
+        short_description: string | null;
+        version: number;
+        updated_at: Date;
+      };
+
+      let saved: ProfileRow | undefined;
+      if (!existing) {
+        const inserted = await manager.query<ProfileRow[]>(
+          `
+            INSERT INTO building_profiles (
+              id, workspace_id, building_id, category_subtype, operational_status,
+              operating_hours, contact_label, short_description, version
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1)
+            RETURNING building_id, category_subtype, operational_status, operating_hours,
+                      contact_label, short_description, version, updated_at
+          `,
+          [
+            randomUUID(),
+            workspaceId,
+            buildingId,
+            categorySubtype,
+            operationalStatus,
+            operatingHours,
+            contactLabel,
+            shortDescription,
+          ],
+        );
+        saved = inserted[0];
+      } else {
+        if (expectedVersion !== undefined && existing.version !== expectedVersion) {
+          throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+            id: 'Versi profil bangunan sudah berubah, muat ulang',
+            en: 'Building profile version conflict',
+          });
+        }
+        const rawUpdated = await manager.query<[ProfileRow[], number]>(
+          `
+            UPDATE building_profiles
+            SET
+              category_subtype = $3,
+              operational_status = $4,
+              operating_hours = $5,
+              contact_label = $6,
+              short_description = $7,
+              version = version + 1,
+              archived_at = NULL,
+              updated_at = now()
+            WHERE workspace_id = $1 AND building_id = $2
+            RETURNING building_id, category_subtype, operational_status, operating_hours,
+                      contact_label, short_description, version, updated_at
+          `,
+          [
+            workspaceId,
+            buildingId,
+            categorySubtype,
+            operationalStatus,
+            operatingHours,
+            contactLabel,
+            shortDescription,
+          ],
+        );
+        const rows = Array.isArray(rawUpdated[0])
+          ? rawUpdated[0]
+          : (rawUpdated as unknown as ProfileRow[]);
+        saved = rows[0];
+      }
+
+      if (!saved) {
+        throw new Error('Building profile upsert returned no row');
+      }
+      return {
+        buildingId: saved.building_id,
+        categorySubtype: saved.category_subtype,
+        operationalStatus: saved.operational_status,
+        operatingHours: saved.operating_hours,
+        contactLabel: saved.contact_label,
+        shortDescription: saved.short_description,
+        version: saved.version,
+        updatedAt: new Date(saved.updated_at).toISOString(),
+      };
     });
   }
 

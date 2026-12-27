@@ -34,7 +34,7 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
-import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
+import { assertIfMatch, assertUuid, isUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import {
   CreateHouseNoteDto,
@@ -49,23 +49,11 @@ export class RecognitionNotesController {
   constructor(private readonly recognitionNotesService: RecognitionNotesService) {}
 
   private assertUuid(value: string, code: string): void {
-    if (!isUuid(value)) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, code, {
-        id: 'Format ID tidak valid',
-        en: 'Invalid ID format',
-      });
-    }
+    assertUuid(value, code);
   }
 
   private assertIfMatch(ifMatch: string | undefined): number {
-    const version = parseQuotedIfMatch(ifMatch);
-    if (version === null) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
-        id: 'Header If-Match integer bertanda kutip wajib dikirim',
-        en: 'Quoted integer If-Match header is required',
-      });
-    }
-    return version;
+    return assertIfMatch(ifMatch);
   }
 
   @Get('houses/:id/my-recognition')
@@ -151,6 +139,55 @@ export class RecognitionNotesController {
       access.workspaceId,
       actor.userId,
       houseId,
+      dto,
+    );
+    res.setHeader('ETag', `"${created.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-NOTE-201',
+      { id: 'Catatan pribadi ditambahkan', en: 'Private note created' },
+      created,
+    );
+  }
+
+  @Get('buildings/:id/my-notes')
+  async listMyNotesByBuilding(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<HouseNoteDto>> {
+    this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
+    const items = await this.recognitionNotesService.listMyNotesByBuilding(
+      access.workspaceId,
+      actor.userId,
+      buildingId,
+    );
+    return buildListEnvelope(
+      traceId,
+      'PW-NOTE-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
+    );
+  }
+
+  @Post('buildings/:id/my-notes')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(CsrfGuard)
+  async createMyNoteByBuilding(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Body() dto: CreateHouseNoteDto,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<HouseNoteDto>> {
+    this.assertUuid(buildingId, 'PW-INVALID-BUILDING-ID');
+    const created = await this.recognitionNotesService.createMyNoteByBuilding(
+      access.workspaceId,
+      actor.userId,
+      buildingId,
       dto,
     );
     res.setHeader('ETag', `"${created.version}"`);

@@ -39,6 +39,7 @@ const apiInternalUrl = process.env.API_INTERNAL_URL ?? rootEnv.API_INTERNAL_URL 
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: { position: 'bottom-left' },
   transpilePackages: ['@petawarga/contracts'],
   env: {
     NEXT_PUBLIC_ESRI_API_KEY:

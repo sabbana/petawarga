@@ -1,10 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` Phase 1 release gate audited (`blocked` on external PO/staging/legal gates — **no prod deploy**).
-- Current phase: Phase 1 — Release Gate (`PW-11`).
-- Current task: PW-11 (`blocked` — code & local verification pass; awaiting external gates & PO sign-off).
-- Next gate: Product Owner resolves/approves external items in `docs/RELEASE_GATE_PHASE1.md` before marking `PW-11` `done` or deploying Phase 1.
-- Branch/commit: `feat/pw-11-release-gate` (base `main` `248f984`).
-- Tests: Full Phase 1 suite passed (`frozen install`, `peers`, `audit`, `lint`, `typecheck`, `db:migrate` x2, `test` 1/1 + 16/16 + 11/11, `test:integration` 11/11, `test:e2e` 27/27, `build`), local `pg_dump`/`pg_restore` drill passed (17 tables, 9 migrations, PostGIS 3.7), security audit passed, Esri v2 live check returned `HTTP 200`.
+Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` personal POC readiness completed (`in_review`; production/public deploy remains gated).
+- Current phase: Phase 1 — Release Gate (`PW-11`, Personal POC ready for sign-off).
+- Current task: PW-11 (`in_review` — PO decisions `D27`–`D30` recorded, `/privacy`, `S3CompatibleStorageProvider`, and Playwright `360px` E2E verified; public/prod deploy still gated).
+- Next gate: Product Owner review of `feat/pw-11-poc-readiness` and final approval before closing `PW-11` for Personal POC (or advancing to staging/Phase 2 `PW-12`).
+- Branch/commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
+- Tests: Full suite passed (`frozen install`, `peers` 0, `audit` 0, `lint`, `typecheck`, `db:migrate`, unit `1/1` + `18/18` + `11/11`, integration `11/11`, API E2E `27/27`, Playwright `360px` mobile E2E `1/1` in `2.1s`, `build` 8 static/dynamic routes incl. `/privacy`), plus `pg_dump`/`pg_restore` drill and Esri v2 `HTTP 200`.
 - Tests: `PW-10` unit (contracts 1/1, api 16/16, web 11/11), integration (9 files, 11/11), API E2E (10 files, 27/27), lint, typecheck, build, frozen install, peers, audit, and migration check all passed.
 - Tests: `PW-09` unit (contracts 1/1, api 16/16, web 9/9), integration (9 files, 11/11), API E2E (9 files, 26/26), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
@@ -397,3 +397,61 @@ Review outcome / next task:
 - Blocking external gates (must be resolved by Product Owner before Go-Live):
   - Remote Git repo + GitHub Actions CI run, Playwright interactive mobile browser QA (`D26`), authorized RT 013 bounding box & Overture Maps real extract, prod street tile host / S3-R2-Garage storage adapter (`D21`) / hosting / email / scheduled backup, HTTPS staging smoke (`__Host-pw_session` + Redis rate limiter), UU PDP & ODbL legal sign-off (`D25`), confirm old pasted Esri key revoked.
 - Review outcome / next task: `blocked` — STOP for Product Owner review & sign-off before any production deployment or Phase 2 (`PW-12`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-11 Personal POC Readiness (`D27`–`D30`)
+- Branch / commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
+- Status: `in_review` (Personal POC scope ready; public/production/multi-user rollout still gated on remote CI, real RT 013 Overture extract, prod Protomaps/R2/TLS/email hosting, HTTPS staging smoke, and formal UU PDP/ODbL legal review).
+- Files added/updated:
+  - `apps/web/src/app/privacy/page.tsx` + links on `/login`, `/register`, `/workspaces` (`D30` internal privacy notice).
+  - `apps/api/package.json` (`@aws-sdk/client-s3@3.1197.0`), `apps/api/src/modules/photos/{s3-storage.provider.ts,photos.module.ts}`, `.env.example`, `apps/api/test/s3-storage.spec.ts` (private S3/Cloudflare R2 adapter seam behind `PHOTO_STORAGE_BACKEND=s3`, never MinIO per `D21`/`D28`).
+  - `apps/web/package.json` (`@playwright/test@1.66.1`, `test:e2e:ui`), `apps/web/playwright.config.ts`, `apps/web/e2e/phase1-smoke.spec.ts`, `.gitignore` (`test-results/`, `playwright-report/`).
+- Commands + actual results:
+  - `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm db:migrate` (`No migrations are pending`) — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 18/18 incl. `s3-storage.spec.ts`, `web` 11/11) — **PASS**.
+  - `pnpm test:integration` (`9 files, 11/11`), `pnpm test:e2e` (`10 files, 27/27`) — **PASS**.
+  - `pnpm --filter @petawarga/web test:e2e:ui` (`360px` mobile Chromium: `/manifest.webmanifest`, `/sw.js`, `/privacy`, `/register` -> `/workspaces` -> `/areas` -> `/insights` `0%` -> `/map` search/list fallback -> offline banner) — **PASS (`2.1s`)**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` incl. `/privacy`) — **PASS**.
+  - Local synthetic Playwright DB rows cleaned up (`DELETE 2`, `DELETE 3`).
+- Review outcome / next task: `in_review` — STOP for final Product Owner sign-off on Personal POC (`PW-11`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Design System v0.1 + P1 Refactor
+- Branch / commit: `feat/pw-11-poc-readiness` (design pack committed separately at `858f751`; API P1 refactor at `549e040`).
+- Status: `in_review`
+- Scope:
+  - Applied `docs/design/` (`DESIGN_SYSTEM.md`, `tokens.css`, `design-tokens.json`, `COMPONENT_SPEC.md`, `SCREEN_SPEC.md`, `UI_QA_CHECKLIST.md`) and appended `Frontend design contract` to `AGENTS.md`.
+  - Installed `lucide-react@1.96.0` (0 peer issues, 0 high vulnerabilities).
+  - API P1 refactor: fixed `HouseholdsService.listByHouse` N+1 (batched `ANY($2::uuid[])`), added shared `common/db/pg-helpers.ts`, `common/tenant/tenant-lookups.ts`, `common/validation/uuid.ts` (`assertUuid`/`assertIfMatch`), injected `APP_CONFIG` in `PhotosModule`/`LocalDiskStorageProvider`, added single-query `GET /workspaces/:workspaceId/people`.
+  - Web: semantic Tailwind v4 tokens (`globals.css`, light + dark), `Inter` (`next/font/google`), `MAP_STATUS_COLORS` (`lib/design-tokens.ts`), DRY `apiRequest<T>` in `lib/api-client.ts`, UI primitives (`ui/{button,badge,async-state}.tsx`), responsive `AppShell` (`172px` desktop / `60px` compact `621–790px` / horizontal mobile `≤620px`), dominant `/map` + right detail panel (`next/dynamic` `BuildingDetailSheet`, `Promise.all` initial load), parallelized `BuildingDetailSheet` fetches directly from `building.houseId`, and added `/houses` (`S04`), `/people` (`S05`), `/settings` (`S07`, Phase 1 `PRIVATE`-only locked).
+- Verified evidence:
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts` 1/1, `api` 18/18, `web` 12/12), `pnpm --filter @petawarga/api test:integration` (`11/11`), `pnpm --filter @petawarga/api test:e2e` (`27/27`), `env -u NODE_ENV pnpm build` (`12` routes incl. `/houses`, `/people`, `/settings`) — **PASS**.
+  - Playwright `UI_QA_CHECKLIST` smoke (`apps/web/e2e/phase1-smoke.spec.ts`): `/privacy`, `/manifest.webmanifest`, `/sw.js`, `/register` -> `/workspaces` -> `/areas` -> `/houses` -> `/people` -> `/settings` (Phase 1 lock) -> `/insights` (`0%`) -> `/map` (search, legend, list fallback, **0px horizontal overflow across `320`, `360`, `390`, `768`, `1024`, `1440`px**), offline banner — **PASS (`4.0s`)**. Synthetic DB rows deleted.
+- Intentional design deviations (`AGENT_HANDOFF.md`):
+  - `isHome` kept strictly separate from `recognition` (`BR-10`), never folded into a status enum.
+  - `SHARED`/`COMMUNITY` settings options shown disabled (`"Tersedia pada tahap berikutnya."`) in Phase 1 (`BR-14`).
+  - Uses MapLibre GL + real API contracts (never prototype mock Canvas/data).
+- Unchecked / deferred UI QA items:
+  - Visual screenshot diff against `prototype.html` in both dark & light themes, 200% zoom manual check, and live satellite imagery contrast check require manual browser review.
+- Review outcome / next task: `in_review` — STOP for Product Owner sign-off before merging `feat/pw-11-poc-readiness` into `main` or starting Phase 2 (`PW-12`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-11 UX, Overture Adapter, Non-Residential Expansion & Gate Path B
+- Branch / commit: `feat/pw-11-poc-readiness` (`572ed74`..`9fd81e1` + doc sync) -> ready to merge into `main` and push to `https://github.com/sabbana/petawarga` per PO instruction (`D32`).
+- Status: `blocked` (code, local automation, security scan, and PG18 `0010` backup/restore drill **PASS**; external Phase 1 gates remain open — NO Phase 2 `PW-12` coding or production deploy until closed).
+- Key additions since `f507b06`:
+  - `572ed74`: widened `/map` right detail sidebar (`340px`/`380px`) and stacked controls vertically.
+  - `5cfef02`, `822bd5d`, `3cec6eb`: redesigned `/`, `/login`, `/register` (interactive isometric village scene), custom vector `BrandLogo` + PWA icons, redesigned `/workspaces` (schematic map thumbnail + Create Workspace modal).
+  - `5e3bb9b`: reusable `ConfirmationDialog` (`AlertDialog` semantics, 4 tones) replacing all `5` `window.confirm` calls.
+  - `e11356f`: real pure-JS **Overture Maps STAC + GeoParquet** discovery adapter (`hyparquet@1.35.3`, `hyparquet-compressors@1.1.5`, default `DISCOVERY_PROVIDER=fake` in CI) + map UI auto-polling; live synthetic Monas bbox verified `21` footprints (`2026-12-16.0:v1`) in `10.7s` (`0ms` warm repeat).
+  - `af3cec3`, `0a6a914`: `48` custom `2x` Retina vector map pin/badge sprites by building type (`BR-10` recognition colors preserved for `RESIDENTIAL`) + `BUILDING_FOCUS_ZOOM = 19`.
+  - `b0fa05d`, `b80dd32` (`D31`): migration `0010-building-profiles.ts` (`building_profiles`, building-level `building_id` backfill on `house_notes`/`house_photos`), contextual non-residential forms, separate `buildingTypeCounts` in `/insights/summary`, safe `PW-RECLASSIFY-CONFIRM-REQUIRED` flow for empty `RESIDENTIAL` houses.
+  - `9fd81e1`: reusable bottom-right `ToastProvider` (`useToast()`) across map, areas, workspaces, and detail panels; moved Next.js dev indicator to `bottom-left`.
+- Verified evidence:
+  - `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - Secret scan (`git ls-files` + `git grep`): no `.env`, no `.private-storage/`, no secret patterns — **PASS**.
+  - `pg_dump`/`pg_restore` drill (PostgreSQL `18.7`, PostGIS `3.7`): `68 KB` dump, `10` migrations, `18` tables incl. `building_profiles`, drill DB & dump deleted — **PASS**.
+  - `contracts` build, `api` (`db:migrate` ×2, `lint`, `typecheck`, unit `27/27`, integration `11/11`, E2E `29/29`, `build`), `web` (`lint`, `typecheck`, unit `20/20`, `build`, Playwright `360px` `1/1` in `3.9s`) — **PASS**.
+- Remaining external Phase 1 gates (`D32`, blocking `PW-12`):
+  - Verify remote GitHub Actions CI run on `https://github.com/sabbana/petawarga`.
+  - Provision HTTPS staging domain, TLS, email provider, self-hosted Protomaps PMTiles, private R2/S3 bucket + scheduled backups, multi-instance rate limiter.
+  - Verify authorized RT 013 bounding box & real Overture Maps footprint coverage (+ per-feature `sources` attribution check).
+  - Complete formal legal sign-off on UU PDP (Law 27/2022) & OSM ODbL Share-Alike (`D30`).

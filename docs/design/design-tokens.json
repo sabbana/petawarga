@@ -1,0 +1,121 @@
+{
+  "version": "0.1",
+  "status": "proposed pending product owner review",
+  "color": {
+    "light": {
+      "background": "#F7F9F8",
+      "surface": "#FFFFFF",
+      "foreground": "#172E26",
+      "mutedForeground": "#667B71",
+      "border": "#E0E9E3",
+      "accent": "#176448",
+      "accentSurface": "#E7F3EB",
+      "primary": "#176448",
+      "primaryForeground": "#FFFFFF",
+      "destructive": "#B42318",
+      "focusRing": "#4A9E7A"
+    },
+    "dark": {
+      "background": "#151C19",
+      "surface": "#1E2924",
+      "foreground": "#E8F1EB",
+      "mutedForeground": "#9EAFA5",
+      "border": "#36473D",
+      "accent": "#90D8B0",
+      "accentSurface": "#30483B",
+      "primary": "#A2D8B7",
+      "primaryForeground": "#143126",
+      "destructive": "#FCA5A5",
+      "focusRing": "#90D8B0"
+    },
+    "mapStatus": {
+      "known": "#22815C",
+      "partial": "#B88726",
+      "unknown": "#72847C",
+      "candidate": "#9BA49D",
+      "ownHomeOverlay": "#3976CA"
+    }
+  },
+  "typography": {
+    "fontFamily": "Inter, system-ui, sans-serif",
+    "pageTitle": {
+      "desktop": {
+        "sizePx": 23,
+        "lineHeightPx": 30,
+        "weight": 680
+      },
+      "mobile": {
+        "sizePx": 20,
+        "lineHeightPx": 28,
+        "weight": 680
+      }
+    },
+    "panelHeading": {
+      "sizePx": 17,
+      "lineHeightPx": 24,
+      "weight": 650
+    },
+    "sectionHeading": {
+      "sizePx": 14,
+      "lineHeightPx": 20,
+      "weight": 650
+    },
+    "body": {
+      "sizePx": 14,
+      "lineHeightPx": 20,
+      "weight": 400
+    },
+    "label": {
+      "sizePx": 13,
+      "lineHeightPx": 20,
+      "weight": 550
+    },
+    "supporting": {
+      "sizePx": 12,
+      "lineHeightPx": 17,
+      "weight": 400
+    },
+    "mapLabelMinPx": 11,
+    "mobileInputMinPx": 16
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48
+  ],
+  "radiusPx": {
+    "control": 8,
+    "surface": 10,
+    "dialog": 14,
+    "circle": 9999
+  },
+  "layout": {
+    "sidebarPx": 172,
+    "compactSidebarPx": 60,
+    "detailPanelPx": 246,
+    "compactDetailPanelPx": 219,
+    "compactBreakpointPx": 790,
+    "mobileBreakpointPx": 620,
+    "mapMinMobileHeightPx": 350,
+    "desktopControlMinHeightPx": 36,
+    "touchTargetMinPx": 44
+  },
+  "iconPx": {
+    "small": 16,
+    "normal": 20
+  },
+  "qaViewportPx": [
+    320,
+    360,
+    390,
+    768,
+    1024,
+    1440
+  ]
+}
