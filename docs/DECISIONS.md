@@ -1,0 +1,53 @@
+# Design decision log
+Status legend: AGREED = explicit conversation/Product Owner decision; PROPOSED = recommendation pending confirmation.
+
+| ID | Decision | Status |
+|---|---|---|
+| D01 | Personal Neighborhood Map first; PetaWarga working name | AGREED |
+| D02 | Hybrid Mapping: select footprint, draw polygon, drop marker | AGREED |
+| D03 | Building Discovery + Manual Mapping; provider candidates not household records | AGREED |
+| D04 | Configurable Private / Shared / Community workspace option | AGREED (direction) |
+| D05 | Private by default, field/record sharing checks, personal notes and recognition remain private | PROPOSED safety baseline |
+| D06 | Next.js TypeScript, NestJS, PostgreSQL/PostGIS, MapLibre GL JS, Terra Draw candidate, Tailwind/shadcn, S3-compatible media (non-MinIO), PWA | PROPOSED (stack pins AGREED via D15/D21) |
+| D07 | Modular monolith, pnpm workspace monorepo, TypeORM (`synchronize: false`), SQL migrations for spatial constraints, REST | PROPOSED (tooling AGREED via D15–D18) |
+| D08 | Phase 1 private; phase 2 shared; phase 3 closed community. RBAC seam early, no inactive sharing endpoints | PROPOSED rollout |
+| D09 | Discovery durable job table with bounded polling/worker; no Redis initially; use DB transaction/locking | PROPOSED |
+| D10 | Session cookie with opaque server-side session, CSRF controls (`X-CSRF-Token` + Origin/Sec-Fetch-Site), same-origin reverse proxy | PROPOSED (handshake clarified via D24) |
+| D11 | Test provider coverage/license/attribution, cost, imagery age and API limits before production choice | PROPOSED release gate (dev defaults AGREED via D19–D20) |
+| D12 | MVP online-first; no offline write queue or public directory | PROPOSED |
+| D13 | No real resident data in fixtures; review permission/consent/retention before production | PROPOSED safety baseline (gate AGREED via D25) |
+| D14 | Household occupancy history separate, active occupancy uniqueness; sharing requires record approval | PROPOSED |
+| D15 | Node.js 26 Active LTS (`26.x`, local `v26.13.1`, EOL 2029-04-30); pinned baseline per `docs/ASSESSMENT.md` §3.2 (`typescript@6.0.3`, `next@16.5.3`, `react@19.3.1`, `@nestjs/*@12.7.6`, `typeorm@1.1.4`, `@nestjs/typeorm@12.0.4`, `pnpm@12.31.0`, `@types/node@26.6.12`, etc.) | AGREED (2026-12-27, Product Owner) |
+| D16 | Local dev DB: native macOS Homebrew `postgresql@17` (`17.12`) + `postgis` (`3.7.1`); CI/Linux uses `postgis/postgis:17-3.7` | AGREED (2026-12-27, Product Owner) |
+| D17 | Backend API DTO validation uses `class-validator` + `class-transformer`; API module format is **CommonJS (CJS)**; test runner is **Vitest** (unit & integration, web + API) + **Playwright** (E2E UI) | AGREED (2026-12-27, Product Owner) |
+| D18 | Initialize local Git repo (`main` + feature branch per task) and add `.github/pull_request_template.md` | AGREED (2026-12-27, Product Owner) |
+| D19 | Map basemap providers: Dev uses **OpenFreeMap** (street) + optional **Esri World Imagery** (satellite if API key provided); prod gate (`PW-11`) evaluates self-hosted **Protomaps PMTiles** or **MapTiler Flex** | AGREED (2026-12-27, Product Owner) |
+| D20 | Building footprint discovery: CI uses deterministic **`FakeDiscoveryProvider`**; dev/prod target is **Overture Maps** (monthly regional extract + per-feature attribution check) | AGREED (2026-12-27, Product Owner) |
+| D21 | Object storage (replacing retired MinIO): local/self-host **Garage**; prod private **AWS S3 (`ap-southeast-3` Jakarta)** or **Cloudflare R2** (needed at `PW-09`) | AGREED (2026-12-27, Product Owner) |
+| D22 | Phase 1 runs local/private without email verification first; hosting/domain/TLS and email provider (Resend/SMTP) selected before `PW-11` gate | AGREED (2026-12-27, Product Owner) |
+| D23 | Operational caps & security defaults: area max `4 km²` (warn >`1 km²`), polygon max `500` vertices, viewport max `0.02° × 0.02°` / `500` buildings, discovery max `10` pages / `500` candidates / `3` retries / `30s` req timeout / `5m` lease, photo max `10 MB` upload / `2048px` max edge / `10` per building / WebP re-encode, session TTL `14d` (14 hari) sliding / `30d` (30 hari) absolute, password min `10` chars + Argon2id, pagination default `25` max `100` | AGREED (2026-12-27, Product Owner) |
+| D24 | Schema & API clarifications `C1`–`C10` resolved per `docs/ASSESSMENT.md` §6 (`building_photos` on registered buildings, `overlap_status` field for `BR-04`, `btree_gist` + `[start_on, end_on)` half-open interval for `house_holdings`, dependency matrix for reclassification, missing endpoints listed in `C6`, signed-URL/proxy separation + `X-CSRF-Token`, foreign-ID `404` anti-enumeration, explicit hard-delete vs soft-archive matrix, single nullable primary `area_id` in Phase 1) | AGREED (2026-12-27, Product Owner) |
+| D25 | Legal/privacy & ops gate before real resident data enters staging/prod (`PW-11`): UU PDP (Law 27/2022) + ODbL Share-Alike review, retention & deletion SLA `≤ 72h`; backup daily encrypted, `RPO ≤ 24h`, `RTO ≤ 4h`, quarterly restore drill | AGREED (2026-12-27, Product Owner) |
+| D26 | Browser/device support: latest 2 versions of Chrome/Safari/Firefox/Edge, 360px mobile baseline, non-map list fallback when WebGL is unavailable | AGREED (2026-12-27, Product Owner) |
+
+## Approved decision updates (PW-00 Q&A — 2026-12-27)
+| Ref | Decision Summary | Approver | Date | Affected Tasks |
+|---|---|---|---|---|
+| OD-01 | Node.js 26 Active LTS + `ASSESSMENT.md` §3.2 pins (`@types/node@26.6.12`, `typescript@6.0.3`, etc.) | Product Owner | 2026-12-27 | PW-01, CI |
+| OD-02 | Native local DB & Homebrew `postgresql@17` + `postgis` (CI keeps `postgis/postgis:17-3.7`) | Product Owner | 2026-12-27 | PW-01, CI |
+| OD-03 | `class-validator` (API DTOs), **CommonJS (CJS)** API module format, **Vitest** (unit/integration) + **Playwright** (E2E UI) | Product Owner | 2026-12-27 | PW-01, all |
+| OD-04 | `git init` locally, `main` + feature branch per task, add `.github/pull_request_template.md` | Product Owner | 2026-12-27 | PW-01 |
+| OD-05 | Dev: OpenFreeMap + optional Esri World Imagery; prod gate `PW-11`: Protomaps self-host / MapTiler Flex | Product Owner | 2026-12-27 | PW-04, PW-11 |
+| OD-06 | CI: `FakeDiscoveryProvider`; dev/prod target: Overture Maps monthly regional extract | Product Owner | 2026-12-27 | PW-05, PW-11 |
+| OD-07 | Local: Garage; prod: private AWS S3 (`ap-southeast-3`) or Cloudflare R2 (no MinIO) | Product Owner | 2026-12-27 | PW-09, PW-11 |
+| OD-08 | Phase 1 local/private without email verification; select hosting/domain/email provider before `PW-11` | Product Owner | 2026-12-27 | PW-02, PW-11 |
+| OD-09 | Operational caps & security defaults (D23) | Product Owner | 2026-12-27 | PW-02..PW-10 |
+| OD-10 | Schema/API clarifications `C1`–`C10` (D24) | Product Owner | 2026-12-27 | PW-02..PW-09 |
+| OD-11 | UU PDP + ODbL review gate & daily backup / RPO ≤ 24h / RTO ≤ 4h (D25) | Product Owner | 2026-12-27 | PW-11 |
+| OD-12 | Latest 2 versions Chrome/Safari/Firefox/Edge, 360px mobile, non-map fallback (D26) | Product Owner | 2026-12-27 | PW-04, PW-10 |
+
+## Remaining future gates (deferred to later tasks)
+- Authorized RT 013 bounding box / coverage & satellite imagery recency check (before `PW-05` real POC / `PW-11`).
+- Final production map tile host (Protomaps self-host vs MapTiler Flex), hosting/domain/TLS, and email provider (`PW-11`).
+- Legal review of ODbL Share-Alike & UU PDP (Law 27/2022) + ClamAV decision vs `sharp` re-encode (`PW-09` / `PW-11`).
+- Verification of `argon2`/`sharp` native ARM64 prebuilds under Node 26 (`PW-01` / `PW-09`).

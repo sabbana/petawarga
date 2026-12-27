@@ -1,0 +1,240 @@
+{
+  "baseline": "2026-12-27",
+  "status_values": [
+    "pending",
+    "in_progress",
+    "blocked",
+    "in_review",
+    "done"
+  ],
+  "tasks": [
+    {
+      "id": "PW-00",
+      "depends_on": [],
+      "title": "Assessment: repo, stack, providers, privacy, deployment, decisions",
+      "acceptance": "docs/ASSESSMENT.md with versions, provider comparison, synthetic footprint POC, attribution/license evidence, cost/limits, review blockers; owner approval",
+      "status": "done",
+      "phase": 0,
+      "evidence": [
+        "docs/ASSESSMENT.md",
+        "Repo check: no .git repository; .github/ missing; local env lacks pnpm/docker/psql/gh; arm64 macOS; nvm has v24.13.0 and v26.13.1",
+        "Live npm registry & peerDependencies validation (2026-12-27): pinned candidate versions; identified typescript@7.1.2 vs eslint-config-next/typescript-eslint (<6.1.0) conflict",
+        "Node.js lifecycle check: Node 22 EOL 2027-04-30; recommended Node 24 LTS (EOL 2028-04-30)",
+        "Docker Hub API check: postgis/postgis:17-3.7, 17-3.7-alpine, 18-3.7 are linux/amd64 only",
+        "Object store check: minio/minio community images/repo archived; recommended Garage/SeaweedFS/R2/S3",
+        "Synthetic POC (public Monas Jakarta bbox, no private residences): Overpass API returned 5 building ways (2026-12-27T01:57:41Z); Overture STAC latest=2026-12-16.0; OpenFreeMap liberty style HTTP/2 200",
+        "Cross-document audit: logged C1-C14 inconsistencies/gaps and OD-01..OD-12 decisions requiring Product Owner approval"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Product Owner",
+        "date": "2026-12-27",
+        "notes": "All OD-01..OD-12 resolved via Q&A and recorded in docs/DECISIONS.md (D15-D26). PW-01 authorized."
+      }
+    },
+    {
+      "id": "PW-01",
+      "depends_on": [
+        "PW-00"
+      ],
+      "title": "pnpm monorepo, Next/Nest, PostGIS, CI, contract harness",
+      "acceptance": "frozen install, health/live/ready, DB unavailable readiness, migration, lint/typecheck/test/build green",
+      "status": "in_progress",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-02",
+      "depends_on": [
+        "PW-01"
+      ],
+      "title": "Auth + session + private workspace + tenant guard",
+      "acceptance": "login/logout, private default, two tenants inaccessible by ID/list, CSRF rejection",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-03",
+      "depends_on": [
+        "PW-02"
+      ],
+      "title": "Area hierarchy & boundary editor",
+      "acceptance": "no cycle/cross-tenant parent, valid polygon, denied GPS fallback",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-04",
+      "depends_on": [
+        "PW-03"
+      ],
+      "title": "Map UI + provider adapter/attribution + viewport + manual geometry",
+      "acceptance": "marker/polygon validation, mobile UI, stale query ignored, caps, optional satellite",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-05",
+      "depends_on": [
+        "PW-04"
+      ],
+      "title": "Discovery job + candidate preview",
+      "acceptance": "stable provider id dedup on retry/concurrency, no overwrite manual edits/ignored, timeout and retry, fake provider test",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-06",
+      "depends_on": [
+        "PW-05"
+      ],
+      "title": "Classification and registered house lifecycle",
+      "acceptance": "candidate unknown no house, residential atomic house, ignore/restore, geometry upgrade identity preserved, archive/reclassify blocked with dependencies",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-07",
+      "depends_on": [
+        "PW-06"
+      ],
+      "title": "Household occupancy & family",
+      "acceptance": "multiple families, move transactional/no overlap, max one head, no mandatory IDs",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-08",
+      "depends_on": [
+        "PW-07"
+      ],
+      "title": "Private notes and personal recognition",
+      "acceptance": "actor-only data incl owner, home uniqueness, vacant conflict, scoped counts and 0% empty",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-09",
+      "depends_on": [
+        "PW-08"
+      ],
+      "title": "Secure house photos & search",
+      "acceptance": "reject malicious image and cross-tenant access, EXIF strip, search scoped, tap result map",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-10",
+      "depends_on": [
+        "PW-09"
+      ],
+      "title": "Insights + PWA + mobile polish",
+      "acceptance": "counts exclude candidates/archived, installable shell, offline warning, no personal cache, keyboard/touch",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-11",
+      "depends_on": [
+        "PW-10"
+      ],
+      "title": "Release gate phase 1",
+      "acceptance": "all P01–P11, tests/security, provider/consent/retention approval, backup restore, staging smoke, manual QA; no production deploy without approval",
+      "status": "pending",
+      "phase": 1,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-12",
+      "depends_on": [
+        "PW-11"
+      ],
+      "title": "Shared workspace & invitation lifecycle",
+      "acceptance": "expiration/replay, immediate revoke, role checks, private downgrade, no auto-restore",
+      "status": "pending",
+      "phase": 2,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-13",
+      "depends_on": [
+        "PW-12"
+      ],
+      "title": "Field + per-record policy and audit",
+      "acceptance": "default deny, consent grant/revoke, actor-only fields, search/count/media protected, policy versioning",
+      "status": "pending",
+      "phase": 2,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-14",
+      "depends_on": [
+        "PW-13"
+      ],
+      "title": "Phase 2 release gate",
+      "acceptance": "P12, full negative permission matrix, approved policy/retention",
+      "status": "pending",
+      "phase": 2,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-15",
+      "depends_on": [
+        "PW-14"
+      ],
+      "title": "Closed community approval/discovery",
+      "acceptance": "closed membership and metadata-only discovery, no anonymous precise locations",
+      "status": "pending",
+      "phase": 3,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-16",
+      "depends_on": [
+        "PW-15"
+      ],
+      "title": "Contributions & moderation",
+      "acceptance": "versioned proposal, permissions, stale conflict, idempotent approval",
+      "status": "pending",
+      "phase": 3,
+      "evidence": [],
+      "review": null
+    },
+    {
+      "id": "PW-17",
+      "depends_on": [
+        "PW-16"
+      ],
+      "title": "Phase 3 release gate",
+      "acceptance": "P13, moderation and privacy tests, operational approval",
+      "status": "pending",
+      "phase": 3,
+      "evidence": [],
+      "review": null
+    }
+  ]
+}

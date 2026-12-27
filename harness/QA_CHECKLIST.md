@@ -1,0 +1,13 @@
+# Release / review checklist
+- [ ] P01–P11 complete (or corresponding phase) and owner accepted.
+- [ ] Tenant negative tests: two users, two workspaces, foreign IDs on CRUD, search, counts, notes, photos.
+- [ ] Geometry validation: reversed/out-of-bounds coordinate, invalid polygon, bbox cap, provider overlap, point upgrade.
+- [ ] Discovery: retry/concurrency idempotency, ignored remains ignored, manual edit preserved, provider outage and cap.
+- [ ] Household: multiple families, atomic move, no overlapping occupancy, unknown names, archive with dependents blocked.
+- [ ] Recognition: actor-private, own-home independent, vacant independent, zero denominator.
+- [ ] UI: 360px, desktop, keyboard, accessible nonmap list, denied GPS, empty/loading/error/offline.
+- [ ] Media: content validation, EXIF stripped, private access, signed expiry/revoke behavior.
+- [ ] Sharing (later): default deny, permission matrix, invitation replay, downgrade, consent revoke, no notes/recognition leak.
+- [ ] Community (later): approved membership, stale proposal, double approve, no anonymous map access.
+- [ ] Provider license/attribution/coverage/cost approved. Actual production privacy, consent, data retention and deletion reviewed.
+- [ ] CI install/lint/types/unit/integration/E2E/build evidence; backup restore, migrations and rollback; staging smoke; deployment owner approval.

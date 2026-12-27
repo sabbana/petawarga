@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:17-3.7
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-petawarga}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petawarga_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-petawarga_dev}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - petawarga_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-petawarga} -d ${POSTGRES_DB:-petawarga_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  petawarga_pgdata:
