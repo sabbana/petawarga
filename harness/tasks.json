@@ -265,7 +265,7 @@
       ],
       "title": "Insights + PWA + mobile polish",
       "acceptance": "counts exclude candidates/archived, installable shell, offline warning, no personal cache, keyboard/touch",
-      "status": "in_review",
+      "status": "done",
       "phase": 1,
       "evidence": [
         "Branch feat/pw-10-insights-pwa; no tracked .env or secrets; no new migration needed",
@@ -277,10 +277,10 @@
         "env -u NODE_ENV pnpm build passed (incl. /manifest.webmanifest and /workspaces/[workspaceId]/insights)"
       ],
       "review": {
-        "status": "awaiting_review",
-        "reviewer": null,
-        "date": null,
-        "notes": "PW-10 verified and stopped before PW-11 (Phase 1 release gate). Plan at docs/superpowers/plans/2026-12-27-pw11-release-gate.md."
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-11 release gate."
       }
     },
     {
@@ -290,7 +290,7 @@
       ],
       "title": "Release gate phase 1",
       "acceptance": "all P01–P11, tests/security, provider/consent/retention approval, backup restore, staging smoke, manual QA; no production deploy without approval",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null
