@@ -3,6 +3,7 @@
 import type {
   AreaDto,
   BuildingClassification,
+  BuildingDetailDto,
   BuildingGeometry,
   BuildingViewportItemDto,
   DiscoveryJobDto,
@@ -11,10 +12,12 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import BuildingDetailSheet from '@/components/building-detail-sheet';
 import type { DrawToolMode } from '@/components/neighborhood-map';
 import {
   ApiClientError,
   createManualBuilding,
+  getBuildingDetail,
   listAreas,
   listBuildingsViewport,
   listDiscoveryJobs,
@@ -62,6 +65,7 @@ export default function MapPage() {
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
   const [drawMode, setDrawMode] = useState<DrawToolMode>('select');
   const [classification, setClassification] = useState<BuildingClassification>('RESIDENTIAL');
   const [selectedAreaId, setSelectedAreaId] = useState('');
@@ -130,6 +134,24 @@ export default function MapPage() {
       abortRef.current?.abort();
     };
   }, [bbox, fetchViewport]);
+
+  useEffect(() => {
+    if (!selectedBuildingId) {
+      setSelectedDetail(null);
+      return;
+    }
+    let active = true;
+    void getBuildingDetail(workspaceId, selectedBuildingId)
+      .then((detail) => {
+        if (active) setSelectedDetail(detail);
+      })
+      .catch(() => {
+        if (active) setSelectedDetail(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedBuildingId, workspaceId]);
 
   async function handleStartDiscovery(): Promise<void> {
     if (!selectedAreaId) return;
@@ -487,6 +509,22 @@ export default function MapPage() {
           </section>
         )}
       </div>
+
+      {selectedDetail && (
+        <BuildingDetailSheet
+          key={`${selectedDetail.id}:${selectedDetail.version}`}
+          workspaceId={workspaceId}
+          building={selectedDetail}
+          classifications={CLASSIFICATIONS}
+          onUpdated={(updated, message) => {
+            setNotice(message);
+            setSelectedDetail(updated);
+            if (!updated) setSelectedBuildingId(null);
+            void fetchViewport(bbox);
+          }}
+          onClose={() => setSelectedBuildingId(null)}
+        />
+      )}
     </main>
   );
 }

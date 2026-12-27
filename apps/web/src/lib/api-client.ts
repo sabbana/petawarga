@@ -15,7 +15,9 @@ import {
   type BuildingViewportResponseDto,
   type CsrfTokenDto,
   type DiscoveryJobDto,
+  type HouseDto,
   type MappingMethod,
+  type OccupancyStatus,
   type WorkspaceDto,
 } from '@petawarga/contracts';
 
@@ -336,5 +338,106 @@ export async function retryDiscoveryJob(
     },
   );
   const body = await parseJsonOrThrow<ApiEnvelope<DiscoveryJobDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function classifyBuilding(
+  workspaceId: string,
+  buildingId: string,
+  version: number,
+  input: { classification: BuildingClassification; label?: string | null },
+): Promise<BuildingDetailDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings/${encodeURIComponent(buildingId)}/classify`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        'If-Match': `"${version}"`,
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function buildingLifecycleAction(
+  workspaceId: string,
+  buildingId: string,
+  version: number,
+  action: 'ignore' | 'restore' | 'archive',
+): Promise<BuildingDetailDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings/${encodeURIComponent(buildingId)}/${action}`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'If-Match': `"${version}"`,
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function listHouses(workspaceId: string): Promise<HouseDto[]> {
+  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  const body = await parseJsonOrThrow<ApiListEnvelope<HouseDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function getHouseDetail(workspaceId: string, houseId: string): Promise<HouseDto> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function updateHouse(
+  workspaceId: string,
+  houseId: string,
+  version: number,
+  input: {
+    label?: string | null;
+    houseNumber?: string | null;
+    address?: string | null;
+    occupancyStatus?: OccupancyStatus;
+  },
+): Promise<HouseDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'content-type': 'application/json',
+        'If-Match': `"${version}"`,
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HouseDto>>(res);
   return body.response_output.detail;
 }
