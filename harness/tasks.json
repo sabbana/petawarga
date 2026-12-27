@@ -90,10 +90,23 @@
       ],
       "title": "Area hierarchy & boundary editor",
       "acceptance": "no cycle/cross-tenant parent, valid polygon, denied GPS fallback",
-      "status": "in_progress",
+      "status": "in_review",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-03-areas (base main bc7ffe8); no tracked .env or secrets",
+        "Migration Areas1735261200003 applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 11/11, web 1/1) passed",
+        "pnpm test:integration passed (5/5: cross-workspace parent FK, self-parent CHECK, invalid bowtie CHECK, GiST index, auth/workspace, PostGIS)",
+        "pnpm test:e2e passed (14/14: label/polygon/MultiPolygon normalize, >1km2 warning, >4km2 cap 422, swapped coords 422, bowtie 422, self & descendant cycle 422, cross-tenant parent 404, If-Match 409, auth/health)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web /workspaces/[workspaceId]/areas)"
+      ],
+      "review": {
+        "status": "awaiting_review",
+        "reviewer": null,
+        "date": null,
+        "notes": "PW-03 complete and verified. Stop for review before PW-04 (plan at docs/superpowers/plans/2026-12-27-pw04-map-buildings.md)."
+      }
     },
     {
       "id": "PW-04",
