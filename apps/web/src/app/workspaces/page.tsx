@@ -180,6 +180,12 @@ export default function WorkspacesPage() {
           ))
         )}
       </section>
+
+      <footer className="mt-8 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
+        <Link href="/privacy" className="underline hover:text-slate-700">
+          Pemberitahuan Privasi & Retensi Data
+        </Link>
+      </footer>
     </main>
   );
 }

@@ -95,6 +95,11 @@ export default function LoginPage() {
             Daftar sekarang
           </Link>
         </p>
+        <p className="mt-2 text-center text-xs text-slate-500">
+          <Link href="/privacy" className="underline hover:text-slate-700">
+            Pemberitahuan Privasi
+          </Link>
+        </p>
       </div>
     </main>
   );
