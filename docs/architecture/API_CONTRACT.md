@@ -41,6 +41,7 @@ Lists use response_output.list = {content:[],pagination:{page:1,total:0,size:0,r
 | GET/PATCH/DELETE | W/memberships, W/memberships/:id | Phase 2 OWNER/ADMIN member list/role/immediate revoke (uses /memberships to avoid clash with family_members W/members/:id) |
 | POST/GET | W/invitations, W/invitations/:id/revoke, /invitations/accept | Phase 2 hashed single-use expiring invitations (SHARED mode only) |
 | GET | W/audit-events | Phase 2 minimal security audit events (zero PII/tokens) |
-| future | W/sharing-policy | Phase 2 PW-13 |
+| GET/PUT | W/sharing-policy | Phase 2 PW-13 default-deny category allowlist (OWNER write with If-Match incl. "0" initial version; rejects NOTES/RECOGNITION/IS_HOME) |
+| GET/POST/DELETE | W/sharing-grants, W/sharing-grants/:grantId | Phase 2 PW-13 per-record consent grant/revoke (OWNER write; OWNER/ADMIN list; zero consent text in audit_events) |
 | future | W/contributions, approve/reject | Phase 3 only |
 Map responses use minimal features {buildingId,geometry,state,classification,houseId?,recognition?,isHome?,version}; no family names/photos/notes by default. Full detail fetched on user interaction. All write paths idempotent where specified, scoped by tenant, validated; limits finalized in assessment, no arbitrary hardcoding.

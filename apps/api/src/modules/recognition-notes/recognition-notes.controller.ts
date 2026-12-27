@@ -264,6 +264,7 @@ export class RecognitionNotesController {
       access.workspaceId,
       actor.userId,
       areaId || undefined,
+      access.role,
     );
     return buildDetailEnvelope(
       traceId,
@@ -290,6 +291,7 @@ export class RecognitionNotesController {
       access.workspaceId,
       actor.userId,
       areaId || undefined,
+      access.role,
     );
     return buildDetailEnvelope(
       traceId,

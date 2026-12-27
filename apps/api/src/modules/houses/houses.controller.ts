@@ -79,6 +79,7 @@ export class HousesController {
       occupancy: validOccupancy,
       page,
       rowsPerPage,
+      role: access.role,
     });
 
     return buildListEnvelope(
@@ -108,7 +109,7 @@ export class HousesController {
         en: 'Invalid house ID format',
       });
     }
-    const house = await this.housesService.getOne(access.workspaceId, houseId);
+    const house = await this.housesService.getOne(access.workspaceId, houseId, access.role);
     res.setHeader('ETag', `"${house.version}"`);
     return buildDetailEnvelope(traceId, 'PW-HOUSE-200', { id: 'Berhasil', en: 'Success' }, house);
   }

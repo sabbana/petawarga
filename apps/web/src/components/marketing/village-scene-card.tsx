@@ -2,6 +2,7 @@
 
 import { HeartHandshake, House, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 
 export type SceneMode = 'village' | 'plan';
@@ -9,8 +10,11 @@ export type SceneMode = 'village' | 'plan';
 interface DemoLot {
   id: string;
   label: string;
+  labelEn: string;
   statusLabel: string;
+  statusLabelEn: string;
   note: string;
+  noteEn: string;
   color: string;
   x: number;
   y: number;
@@ -22,8 +26,11 @@ const DEMO_LOTS: DemoLot[] = [
   {
     id: 'lot-home',
     label: 'Rumah Anda (contoh)',
+    labelEn: 'Your home (sample)',
     statusLabel: 'Rumah saya',
+    statusLabelEn: 'My home',
     note: 'Titik awal untuk memetakan tetangga terdekat.',
+    noteEn: 'Starting point to map nearby neighbors.',
     color: MAP_STATUS_COLORS.ownHomeOverlay,
     x: 92,
     y: 122,
@@ -33,8 +40,11 @@ const DEMO_LOTS: DemoLot[] = [
   {
     id: 'lot-known',
     label: 'Rumah sudut timur',
+    labelEn: 'East corner house',
     statusLabel: 'Sudah dikenal',
+    statusLabelEn: 'Known',
     note: 'Keluarga ramah dekat musala (ilustrasi).',
+    noteEn: 'Friendly family near the prayer hall (illustration).',
     color: MAP_STATUS_COLORS.known,
     x: 196,
     y: 108,
@@ -44,8 +54,11 @@ const DEMO_LOTS: DemoLot[] = [
   {
     id: 'lot-partial',
     label: 'Rumah jalan tengah',
+    labelEn: 'Middle lane house',
     statusLabel: 'Dikenal sebagian',
+    statusLabelEn: 'Partial',
     note: 'Sering berpapasan saat pagi (ilustrasi).',
+    noteEn: 'Often wave in the morning (illustration).',
     color: MAP_STATUS_COLORS.partial,
     x: 204,
     y: 192,
@@ -55,8 +68,11 @@ const DEMO_LOTS: DemoLot[] = [
   {
     id: 'lot-unknown',
     label: 'Rumah dekat sawah',
+    labelEn: 'House by the field',
     statusLabel: 'Belum dikenal',
+    statusLabelEn: 'Unknown',
     note: 'Belum sempat berkenalan (ilustrasi).',
+    noteEn: 'Not yet introduced (illustration).',
     color: MAP_STATUS_COLORS.unknown,
     x: 96,
     y: 204,
@@ -66,8 +82,11 @@ const DEMO_LOTS: DemoLot[] = [
   {
     id: 'lot-candidate',
     label: 'Kandidat bangunan',
+    labelEn: 'Building candidate',
     statusLabel: 'Belum diverifikasi',
+    statusLabelEn: 'Unverified',
     note: 'Perlu dicek apakah rumah tinggal atau fasilitas.',
+    noteEn: 'Check whether it is a residence or facility.',
     color: MAP_STATUS_COLORS.candidate,
     x: 304,
     y: 146,
@@ -87,6 +106,8 @@ export default function VillageSceneCard({
   onModeChange,
   compact = false,
 }: VillageSceneCardProps) {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const [internalMode, setInternalMode] = useState<SceneMode>('village');
   const [paused, setPaused] = useState(false);
   const [selectedLotId, setSelectedLotId] = useState<string>(DEMO_LOTS[1]!.id);
@@ -98,6 +119,9 @@ export default function VillageSceneCard({
   };
 
   const selectedLot = DEMO_LOTS.find((l) => l.id === selectedLotId) ?? DEMO_LOTS[0]!;
+  const selectedLotLabel = isEn ? selectedLot.labelEn : selectedLot.label;
+  const selectedLotStatus = isEn ? selectedLot.statusLabelEn : selectedLot.statusLabel;
+  const selectedLotNote = isEn ? selectedLot.noteEn : selectedLot.note;
 
   return (
     <div
@@ -111,7 +135,7 @@ export default function VillageSceneCard({
         <div
           className="inline-flex rounded-[12px] border border-border/80 bg-surface/95 p-1 shadow-sm"
           role="tablist"
-          aria-label="Pilih tampilan ilustrasi"
+          aria-label={isEn ? 'Choose illustration view' : 'Pilih tampilan ilustrasi'}
         >
           <button
             type="button"
@@ -124,7 +148,7 @@ export default function VillageSceneCard({
                 : 'text-foreground hover:bg-accent-surface'
             }`}
           >
-            Suasana kampung
+            {isEn ? 'Village view' : 'Suasana kampung'}
           </button>
           <button
             type="button"
@@ -137,15 +161,31 @@ export default function VillageSceneCard({
                 : 'text-foreground hover:bg-accent-surface'
             }`}
           >
-            Denah
+            {isEn ? 'Plan' : 'Denah'}
           </button>
         </div>
 
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? 'Putar animasi' : 'Jeda animasi'}
-          title={paused ? 'Putar animasi' : 'Jeda animasi'}
+          aria-label={
+            paused
+              ? isEn
+                ? 'Play animation'
+                : 'Putar animasi'
+              : isEn
+                ? 'Pause animation'
+                : 'Jeda animasi'
+          }
+          title={
+            paused
+              ? isEn
+                ? 'Play animation'
+                : 'Putar animasi'
+              : isEn
+                ? 'Pause animation'
+                : 'Jeda animasi'
+          }
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-accent/50 bg-surface/95 text-foreground shadow-sm transition-colors hover:bg-accent-surface"
         >
           {paused ? (
@@ -161,7 +201,11 @@ export default function VillageSceneCard({
         <svg
           viewBox="0 0 460 320"
           role="img"
-          aria-label="Ilustrasi suasana kampung dengan rumah, pepohonan, persawahan, dan warga saling menyapa"
+          aria-label={
+            isEn
+              ? 'Illustration of a village with houses, trees, rice fields, and neighbors greeting each other'
+              : 'Ilustrasi suasana kampung dengan rumah, pepohonan, persawahan, dan warga saling menyapa'
+          }
           className="absolute inset-0 h-full w-full"
           preserveAspectRatio="xMidYMid slice"
         >
@@ -294,7 +338,7 @@ export default function VillageSceneCard({
               fontWeight="700"
               fill="#172E26"
             >
-              Hai!
+              {isEn ? 'Hi!' : 'Hai!'}
             </text>
           </g>
         </svg>
@@ -302,7 +346,11 @@ export default function VillageSceneCard({
         <svg
           viewBox="0 0 460 320"
           role="img"
-          aria-label="Ilustrasi denah interaktif lingkungan yang bisa dipilih"
+          aria-label={
+            isEn
+              ? 'Interactive neighborhood plan illustration'
+              : 'Ilustrasi denah interaktif lingkungan yang bisa dipilih'
+          }
           className="absolute inset-0 h-full w-full"
           preserveAspectRatio="xMidYMid slice"
         >
@@ -315,12 +363,14 @@ export default function VillageSceneCard({
           {/* Interactive schematic lots */}
           {DEMO_LOTS.map((lot) => {
             const active = lot.id === selectedLot.id;
+            const lotLabel = isEn ? lot.labelEn : lot.label;
+            const lotStatus = isEn ? lot.statusLabelEn : lot.statusLabel;
             return (
               <g
                 key={lot.id}
                 role="button"
                 tabIndex={0}
-                aria-label={`${lot.label} — ${lot.statusLabel}`}
+                aria-label={`${lotLabel} — ${lotStatus}`}
                 onClick={() => setSelectedLotId(lot.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -349,7 +399,7 @@ export default function VillageSceneCard({
                   fontWeight="600"
                   fill="#FFFFFF"
                 >
-                  {lot.statusLabel.split(' ')[0]}
+                  {lotStatus.split(' ')[0]}
                 </text>
               </g>
             );
@@ -369,17 +419,29 @@ export default function VillageSceneCard({
           </span>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold text-foreground">
-              {mode === 'village' ? 'Saling sapa, saling kenal' : selectedLot.label}
+              {mode === 'village'
+                ? isEn
+                  ? 'Greet & get to know'
+                  : 'Saling sapa, saling kenal'
+                : selectedLotLabel}
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
               {mode === 'village'
-                ? 'Mulai dari lingkungan terdekat.'
-                : `${selectedLot.statusLabel} · ${selectedLot.note}`}
+                ? isEn
+                  ? 'Start from your closest neighbors.'
+                  : 'Mulai dari lingkungan terdekat.'
+                : `${selectedLotStatus} · ${selectedLotNote}`}
             </p>
           </div>
         </div>
         <span className="shrink-0 rounded-full border border-border/80 bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-sm">
-          {mode === 'village' ? 'Ilustrasi desa' : 'Ilustrasi denah'}
+          {mode === 'village'
+            ? isEn
+              ? 'Village illustration'
+              : 'Ilustrasi desa'
+            : isEn
+              ? 'Plan illustration'
+              : 'Ilustrasi denah'}
         </span>
       </div>
     </div>

@@ -261,11 +261,35 @@ describe('Shared workspace, invitations, role guards & downgrade revoke (PW-12 E
       .expect(200);
 
     // 5. Role matrix checks
-    // VIEWER can read workspace & photos, CANNOT mutate buildings/areas/members/visibility
+    // VIEWER can read workspace metadata, CANNOT see ungranted photo (PW-13 default deny -> 404)
     await request(app.getHttpServer())
       .get(`/api/v1/workspaces/${wsId}`)
       .set('Cookie', `pw_session=${viewer.sessionCookie}`)
       .expect(200);
+    await request(app.getHttpServer())
+      .get(`/api/v1/workspaces/${wsId}/photos/${photoId}/content`)
+      .set('Cookie', `pw_session=${viewer.sessionCookie}`)
+      .expect(404);
+
+    // Enable PHOTOS policy + per-record PHOTO grant -> VIEWER gets 200
+    await request(app.getHttpServer())
+      .put(`/api/v1/workspaces/${wsId}/sharing-policy`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .set('If-Match', '"0"')
+      .send({ allowedCategories: ['PHOTOS'] })
+      .expect(200);
+    await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${wsId}/sharing-grants`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({
+        recordType: 'PHOTO',
+        recordId: photoId,
+        category: 'PHOTOS',
+        authorizationBasis: 'Synthetic resident consent for photo test',
+      })
+      .expect(201);
     await request(app.getHttpServer())
       .get(`/api/v1/workspaces/${wsId}/photos/${photoId}/content`)
       .set('Cookie', `pw_session=${viewer.sessionCookie}`)

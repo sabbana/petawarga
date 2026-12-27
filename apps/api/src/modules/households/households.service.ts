@@ -5,11 +5,16 @@ import type {
   HouseHoldingDto,
   HouseholdDto,
   PersonDirectoryItemDto,
+  WorkspaceRole,
 } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { extractPgErrorCode } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
+import {
+  grantedRecordExistsSql,
+  SharingPolicyService,
+} from '../sharing-policy/sharing-policy.service';
 import type {
   CreateFamilyMemberDto,
   CreateHouseholdDto,
@@ -90,7 +95,10 @@ function toMemberDto(row: MemberRow): FamilyMemberDto {
 
 @Injectable()
 export class HouseholdsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly sharingPolicyService: SharingPolicyService,
+  ) {}
 
   private async assertHouseActive(
     manager: EntityManager,
@@ -170,7 +178,40 @@ export class HouseholdsService {
     };
   }
 
-  async listByHouse(workspaceId: string, houseId: string): Promise<HouseholdDto[]> {
+  async listByHouse(
+    workspaceId: string,
+    houseId: string,
+    role?: WorkspaceRole,
+  ): Promise<HouseholdDto[]> {
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (!accessFilter.unrestricted) {
+      const houseGranted = await this.sharingPolicyService.isRecordGranted(
+        workspaceId,
+        role,
+        'HOUSE_DETAILS',
+        'HOUSE',
+        houseId,
+      );
+      if (!houseGranted) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-HOUSE-NOT-FOUND', {
+          id: 'Rumah tidak ditemukan',
+          en: 'House not found',
+        });
+      }
+      if (!accessFilter.allowedCategories.has('HOUSEHOLDS')) {
+        return [];
+      }
+    }
+
+    const householdGrantClause = accessFilter.unrestricted
+      ? ''
+      : `AND ${grantedRecordExistsSql('$1', 'HOUSEHOLDS', 'HOUSEHOLD', 'hh.id')}`;
+    const allowMembers =
+      accessFilter.unrestricted || accessFilter.allowedCategories.has('FAMILY_MEMBERS');
+    const memberGrantClause = accessFilter.unrestricted
+      ? ''
+      : `AND ${grantedRecordExistsSql('$1', 'FAMILY_MEMBERS', 'FAMILY_MEMBER', 'family_members.id')}`;
+
     return this.dataSource.transaction(async (manager) => {
       await this.assertHouseActive(manager, workspaceId, houseId);
 
@@ -185,6 +226,7 @@ export class HouseholdsService {
             AND ho.house_id = $2
             AND ho.end_on IS NULL
             AND hh.archived_at IS NULL
+            ${householdGrantClause}
           ORDER BY ho.start_on ASC, hh.created_at ASC
         `,
         [workspaceId, houseId],
@@ -206,17 +248,20 @@ export class HouseholdsService {
           `,
           [workspaceId, householdIds],
         ),
-        manager.query<MemberRow[]>(
-          `
-            SELECT id, household_id, display_name, nickname, relation, is_head, version
-            FROM family_members
-            WHERE workspace_id = $1
-              AND household_id = ANY($2::uuid[])
-              AND archived_at IS NULL
-            ORDER BY is_head DESC, created_at ASC, id ASC
-          `,
-          [workspaceId, householdIds],
-        ),
+        allowMembers
+          ? manager.query<MemberRow[]>(
+              `
+                SELECT id, household_id, display_name, nickname, relation, is_head, version
+                FROM family_members
+                WHERE workspace_id = $1
+                  AND household_id = ANY($2::uuid[])
+                  AND archived_at IS NULL
+                  ${memberGrantClause}
+                ORDER BY is_head DESC, created_at ASC, id ASC
+              `,
+              [workspaceId, householdIds],
+            )
+          : Promise.resolve<MemberRow[]>([]),
       ]);
 
       const holdingByHousehold = new Map<string, HoldingRow>();
@@ -246,7 +291,28 @@ export class HouseholdsService {
     });
   }
 
-  async listPeople(workspaceId: string): Promise<PersonDirectoryItemDto[]> {
+  async listPeople(
+    workspaceId: string,
+    role?: WorkspaceRole,
+  ): Promise<PersonDirectoryItemDto[]> {
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (
+      !accessFilter.unrestricted &&
+      (!accessFilter.allowedCategories.has('FAMILY_MEMBERS') ||
+        !accessFilter.allowedCategories.has('HOUSEHOLDS') ||
+        !accessFilter.allowedCategories.has('HOUSE_DETAILS'))
+    ) {
+      return [];
+    }
+
+    const grantClauses = accessFilter.unrestricted
+      ? ''
+      : `
+          AND ${grantedRecordExistsSql('$1', 'FAMILY_MEMBERS', 'FAMILY_MEMBER', 'fm.id')}
+          AND ${grantedRecordExistsSql('$1', 'HOUSEHOLDS', 'HOUSEHOLD', 'hh.id')}
+          AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}
+        `;
+
     const rows = await this.dataSource.query<
       Array<{
         id: string;
@@ -292,6 +358,7 @@ export class HouseholdsService {
          AND b.archived_at IS NULL
         WHERE fm.workspace_id = $1
           AND fm.archived_at IS NULL
+          ${grantClauses}
         ORDER BY COALESCE(fm.display_name, fm.nickname, '') ASC, fm.created_at ASC
       `,
       [workspaceId],
@@ -522,7 +589,31 @@ export class HouseholdsService {
     }
   }
 
-  async listMembers(workspaceId: string, householdId: string): Promise<FamilyMemberDto[]> {
+  async listMembers(
+    workspaceId: string,
+    householdId: string,
+    role?: WorkspaceRole,
+  ): Promise<FamilyMemberDto[]> {
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (!accessFilter.unrestricted) {
+      const hhGranted = await this.sharingPolicyService.isRecordGranted(
+        workspaceId,
+        role,
+        'HOUSEHOLDS',
+        'HOUSEHOLD',
+        householdId,
+      );
+      if (!hhGranted) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Keluarga tidak ditemukan',
+          en: 'Household not found',
+        });
+      }
+      if (!accessFilter.allowedCategories.has('FAMILY_MEMBERS')) {
+        return [];
+      }
+    }
+
     const hhRows = await this.dataSource.query<Array<{ id: string }>>(
       `SELECT id FROM households WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL`,
       [workspaceId, householdId],
@@ -534,11 +625,16 @@ export class HouseholdsService {
       });
     }
 
+    const memberGrantClause = accessFilter.unrestricted
+      ? ''
+      : `AND ${grantedRecordExistsSql('$1', 'FAMILY_MEMBERS', 'FAMILY_MEMBER', 'family_members.id')}`;
+
     const rows = await this.dataSource.query<MemberRow[]>(
       `
         SELECT id, household_id, display_name, nickname, relation, is_head, version
         FROM family_members
         WHERE workspace_id = $1 AND household_id = $2 AND archived_at IS NULL
+          ${memberGrantClause}
         ORDER BY is_head DESC, created_at ASC, id ASC
       `,
       [workspaceId, householdId],

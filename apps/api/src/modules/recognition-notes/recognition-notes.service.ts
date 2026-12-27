@@ -7,6 +7,7 @@ import type {
   InsightsSummaryDto,
   RecognitionInsightsDto,
   RecognitionStatus,
+  WorkspaceRole,
 } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
@@ -17,6 +18,10 @@ import {
   assertActiveRegisteredHouse,
   assertAreaInWorkspace,
 } from '../../common/tenant/tenant-lookups';
+import {
+  grantedRecordExistsSql,
+  SharingPolicyService,
+} from '../sharing-policy/sharing-policy.service';
 import type {
   CreateHouseNoteDto,
   UpdateHouseNoteDto,
@@ -63,7 +68,10 @@ function toRecognitionDto(row: RecognitionRow): HouseRecognitionDto {
 
 @Injectable()
 export class RecognitionNotesService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly sharingPolicyService: SharingPolicyService,
+  ) {}
 
   async getMyRecognition(
     workspaceId: string,
@@ -352,10 +360,27 @@ export class RecognitionNotesService {
     workspaceId: string,
     actorUserId: string,
     areaId?: string,
+    role?: WorkspaceRole,
   ): Promise<RecognitionInsightsDto> {
     if (areaId) {
       await assertAreaInWorkspace(this.dataSource.manager, workspaceId, areaId);
     }
+
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (!accessFilter.unrestricted && !accessFilter.allowedCategories.has('HOUSE_DETAILS')) {
+      return {
+        areaId: areaId ?? null,
+        totalHouses: 0,
+        knownCount: 0,
+        partialCount: 0,
+        unknownCount: 0,
+        knownPercent: 0,
+      };
+    }
+
+    const grantClause = accessFilter.unrestricted
+      ? ''
+      : `AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`;
 
     const params: unknown[] = [workspaceId, actorUserId];
     let areaClause = '';
@@ -390,6 +415,7 @@ export class RecognitionNotesService {
           AND h.archived_at IS NULL
           AND b.archived_at IS NULL
           AND b.state = 'REGISTERED'
+          ${grantClause}
           ${areaClause}
       `,
       params,
@@ -417,10 +443,29 @@ export class RecognitionNotesService {
     workspaceId: string,
     actorUserId: string,
     areaId?: string,
+    role?: WorkspaceRole,
   ): Promise<InsightsSummaryDto> {
     if (areaId) {
       await assertAreaInWorkspace(this.dataSource.manager, workspaceId, areaId);
     }
+
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    const houseGrantClause = accessFilter.unrestricted
+      ? ''
+      : accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'AND false';
+    const buildingGrantClause = accessFilter.unrestricted
+      ? ''
+      : accessFilter.allowedCategories.has('BUILDING_GEOMETRY')
+        ? `AND ${grantedRecordExistsSql('$1', 'BUILDING_GEOMETRY', 'BUILDING', 'b.id')}`
+        : 'AND false';
+    const householdGrantClause = accessFilter.unrestricted
+      ? ''
+      : accessFilter.allowedCategories.has('HOUSEHOLDS') &&
+          accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `AND ${grantedRecordExistsSql('$1', 'HOUSEHOLDS', 'HOUSEHOLD', 'hh.id')} AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'AND false';
 
     const params: unknown[] = [workspaceId, actorUserId];
     let areaClause = '';
@@ -461,6 +506,7 @@ export class RecognitionNotesService {
           AND h.archived_at IS NULL
           AND b.archived_at IS NULL
           AND b.state = 'REGISTERED'
+          ${houseGrantClause}
           ${areaClause}
       `,
       params,
@@ -480,6 +526,7 @@ export class RecognitionNotesService {
         WHERE b.workspace_id = $1
           AND b.archived_at IS NULL
           AND b.state = 'CANDIDATE'
+          ${buildingGrantClause}
           ${candAreaClause}
       `,
       candParams,
@@ -504,6 +551,7 @@ export class RecognitionNotesService {
          AND b.state = 'REGISTERED'
         WHERE holding.workspace_id = $1
           AND holding.end_on IS NULL
+          ${householdGrantClause}
           ${candAreaClause}
       `,
       candParams,
@@ -518,6 +566,7 @@ export class RecognitionNotesService {
         WHERE b.workspace_id = $1
           AND b.archived_at IS NULL
           AND b.state = 'REGISTERED'
+          ${buildingGrantClause}
           ${candAreaClause}
         GROUP BY b.classification
         ORDER BY b.classification ASC

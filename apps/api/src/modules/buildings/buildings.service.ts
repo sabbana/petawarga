@@ -11,6 +11,7 @@ import {
   type OperationalStatus,
   type OverlapStatus,
   type RecognitionStatus,
+  type WorkspaceRole,
   VIEWPORT_MAX_BUILDINGS,
 } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
@@ -23,6 +24,10 @@ import {
   validateBuildingGeometryForMethod,
 } from '../../common/validation/geojson';
 import { HousesService } from '../houses/houses.service';
+import {
+  grantedRecordExistsSql,
+  SharingPolicyService,
+} from '../sharing-policy/sharing-policy.service';
 import type {
   ClassifyBuildingDto,
   CreateBuildingDto,
@@ -102,6 +107,7 @@ export class BuildingsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly housesService: HousesService,
+    private readonly sharingPolicyService: SharingPolicyService,
   ) {}
 
   private async validateGeometryWithPostgis(
@@ -177,10 +183,19 @@ export class BuildingsService {
       state?: BuildingState;
       classification?: BuildingClassification;
       actorUserId?: string;
+      role?: WorkspaceRole;
     },
   ): Promise<BuildingViewportResponseDto> {
     if (filters.areaId) {
       await assertAreaInWorkspace(this.dataSource.manager, workspaceId, filters.areaId);
+    }
+
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(
+      workspaceId,
+      filters.role,
+    );
+    if (!accessFilter.unrestricted && !accessFilter.allowedCategories.has('BUILDING_GEOMETRY')) {
+      return { items: [], truncated: false };
     }
 
     const params: unknown[] = [
@@ -196,6 +211,9 @@ export class BuildingsService {
       'b.geometry && ST_MakeEnvelope($2, $3, $4, $5, 4326)',
       'ST_Intersects(b.geometry, ST_MakeEnvelope($2, $3, $4, $5, 4326))',
     ];
+    if (!accessFilter.unrestricted) {
+      conditions.push(grantedRecordExistsSql('$1', 'BUILDING_GEOMETRY', 'BUILDING', 'b.id'));
+    }
 
     if (filters.areaId) {
       params.push(filters.areaId);
@@ -209,6 +227,12 @@ export class BuildingsService {
       params.push(filters.classification);
       conditions.push(`b.classification = $${params.length}`);
     }
+
+    const houseJoinFilter = accessFilter.unrestricted
+      ? ''
+      : accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'AND false';
 
     // Actor-scoped recognition join (BR-10 / BR-11): only ever reads requesting user's rows.
     let recognitionJoin = '';
@@ -258,6 +282,7 @@ export class BuildingsService {
           ON h.workspace_id = b.workspace_id
          AND h.building_id = b.id
          AND h.archived_at IS NULL
+         ${houseJoinFilter}
         ${recognitionJoin}
         WHERE ${conditions.join(' AND ')}
         ORDER BY b.updated_at DESC, b.id ASC
@@ -331,7 +356,31 @@ export class BuildingsService {
     workspaceId: string,
     buildingId: string,
     actorUserId?: string,
+    role?: WorkspaceRole,
   ): Promise<BuildingDetailDto> {
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    if (!accessFilter.unrestricted) {
+      const granted = await this.sharingPolicyService.isRecordGranted(
+        workspaceId,
+        role,
+        'BUILDING_GEOMETRY',
+        'BUILDING',
+        buildingId,
+      );
+      if (!granted) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+    }
+
+    const houseJoinFilter = accessFilter.unrestricted
+      ? ''
+      : accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'AND false';
+
     const params: unknown[] = [workspaceId, buildingId];
     let recognitionJoin = '';
     let recognitionSelect = 'NULL::text AS recognition_status, false AS is_home,';
@@ -359,6 +408,7 @@ export class BuildingsService {
           ON h.workspace_id = b.workspace_id
          AND h.building_id = b.id
          AND h.archived_at IS NULL
+         ${houseJoinFilter}
         ${recognitionJoin}
         WHERE b.workspace_id = $1 AND b.id = $2 AND b.archived_at IS NULL
       `,
@@ -734,7 +784,25 @@ export class BuildingsService {
     });
   }
 
-  async getProfile(workspaceId: string, buildingId: string): Promise<BuildingProfileDto | null> {
+  async getProfile(
+    workspaceId: string,
+    buildingId: string,
+    role?: WorkspaceRole,
+  ): Promise<BuildingProfileDto | null> {
+    const granted = await this.sharingPolicyService.isRecordGranted(
+      workspaceId,
+      role,
+      'BUILDING_GEOMETRY',
+      'BUILDING',
+      buildingId,
+    );
+    if (!granted) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+        id: 'Bangunan tidak ditemukan',
+        en: 'Building not found',
+      });
+    }
+
     const bRows = await this.dataSource.query<Array<{ id: string }>>(
       `SELECT id FROM buildings WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL`,
       [workspaceId, buildingId],

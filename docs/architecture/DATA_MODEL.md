@@ -18,8 +18,8 @@ Implementation via reviewed SQL/TypeORM migrations, PostgreSQL PostGIS. UUID pri
 | house_notes | workspace_id,building_id not null,house_id nullable,author_user_id,body; author-only (extended to all registered buildings in 0010) |
 | house_recognition | workspace_id,house_id,user_id,recognition_status,is_home; unique(workspace_id,house_id,user_id); at most one is_home per user/workspace (RESIDENTIAL only) |
 | house_photos | workspace_id,building_id not null,house_id nullable,uploaded_by_user_id,object_key private,content_type,byte_size,width,height; EXIF/GPS-stripped (extended to all registered buildings in 0010) |
-| workspace_sharing_policies (Phase 2) | workspace_id unique, allowed_categories, version, changed_by |
-| sharing_grants (Phase 2) | workspace_id,record_type,record_id,category,authorization_basis,granted_by,granted_at,revoked_at; typed references in implementation; no consent document content in logs |
+| workspace_sharing_policies (Phase 2) | workspace_id unique, allowed_categories text[], version, changed_by_user_id, updated_at (added in 0012; missing row = default deny) |
+| sharing_grants (Phase 2) | workspace_id,record_type,record_id,category,authorization_basis,granted_by_user_id,granted_at,revoked_at,revoked_by_user_id; unique active index uq_sharing_grants_active (added in 0012); no consent payload in audit logs |
 | workspace_invitations (Phase 2) | workspace_id,invited_by_user_id,role(ADMIN/EDITOR/VIEWER),invitee_email_normalized nullable,token_hash unique(SHA-256),expires_at,used_at,used_by_user_id,revoked_at (added in 0011) |
 | contributions (Phase 3) | workspace_id,building_id,submitted_by,base_version,validated proposed changes,status,reviewed_by,reviewed_at; no arbitrary JSON patch paths |
 | audit_events (Phase 2; minimal events earlier) | workspace_id,actor_user_id,action,object_id,trace_id,outcome,created_at; zero PII/payload (added in 0011) |

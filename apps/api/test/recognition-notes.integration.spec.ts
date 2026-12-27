@@ -12,6 +12,7 @@ import { Houses1735261200006 } from '../src/db/migrations/0006-houses';
 import { Households1735261200007 } from '../src/db/migrations/0007-households';
 import { RecognitionNotes1735261200008 } from '../src/db/migrations/0008-recognition-notes';
 import { RecognitionNotesService } from '../src/modules/recognition-notes/recognition-notes.service';
+import { SharingPolicyService } from '../src/modules/sharing-policy/sharing-policy.service';
 
 describe('Recognition & private notes DB constraints and actor isolation integration', () => {
   let dataSource: DataSource;
@@ -39,7 +40,7 @@ describe('Recognition & private notes DB constraints and actor isolation integra
     });
     await dataSource.initialize();
     await dataSource.runMigrations();
-    service = new RecognitionNotesService(dataSource);
+    service = new RecognitionNotesService(dataSource, new SharingPolicyService(dataSource));
   });
 
   afterAll(async () => {

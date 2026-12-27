@@ -127,6 +127,48 @@ export interface AuditEventDto {
 export const INVITATION_DEFAULT_TTL_HOURS = 72;
 export const INVITATION_MAX_TTL_HOURS = 168;
 
+/** Explicit shareable categories for Phase 2 (BR-13). Notes, recognition & isHome are NEVER shareable. */
+export type SharingCategory =
+  | 'BUILDING_GEOMETRY'
+  | 'HOUSE_DETAILS'
+  | 'HOUSEHOLDS'
+  | 'FAMILY_MEMBERS'
+  | 'PHOTOS';
+
+export const SHARING_CATEGORIES: readonly SharingCategory[] = [
+  'BUILDING_GEOMETRY',
+  'HOUSE_DETAILS',
+  'HOUSEHOLDS',
+  'FAMILY_MEMBERS',
+  'PHOTOS',
+];
+
+export type SharingRecordType =
+  | 'BUILDING'
+  | 'HOUSE'
+  | 'HOUSEHOLD'
+  | 'FAMILY_MEMBER'
+  | 'PHOTO';
+
+export interface WorkspaceSharingPolicyDto {
+  workspaceId: string;
+  allowedCategories: SharingCategory[];
+  version: number;
+  updatedAt: string | null;
+}
+
+export interface SharingGrantDto {
+  id: string;
+  workspaceId: string;
+  recordType: SharingRecordType;
+  recordId: string;
+  category: SharingCategory;
+  authorizationBasis: string;
+  grantedByUserId: string;
+  grantedAt: string;
+  revokedAt: string | null;
+}
+
 export type AreaKind = 'CUSTOM' | 'VILLAGE' | 'HAMLET' | 'RW' | 'RT';
 
 export type GeoJsonPosition = [number, number];

@@ -1,30 +1,36 @@
+'use client';
+
 import { Home } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * Decorative schematic map preview thumbnail for workspace cards.
- * Clearly labeled "Ilustrasi peta" — contains zero real coordinates or resident data.
+ * Uses semantic theme tokens (adapts to all 5 palettes and dark mode).
+ * Contains zero real coordinates or resident data.
  */
 export function WorkspaceMapThumb() {
+  const { locale } = useI18n();
+
   return (
-    <div className="relative h-40 w-full shrink-0 overflow-hidden bg-[#DCE8D3] sm:h-auto sm:w-[248px]">
+    <div className="relative h-36 w-full shrink-0 overflow-hidden border-b border-border bg-accent-surface sm:h-auto sm:w-[220px] sm:border-r sm:border-b-0">
       <svg
         viewBox="0 0 260 170"
         className="h-full w-full"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
       >
-        <rect width="260" height="170" fill="#DCE8D3" />
-        {/* Soft parcel lawns */}
-        <path d="M0 0 H110 L82 170 H0 Z" fill="#D1E0C6" />
-        <path d="M168 0 H260 V170 H148 Z" fill="#CDE0C0" />
+        <rect width="260" height="170" fill="var(--pw-accent-surface)" />
+        {/* Soft parcel lots */}
+        <path d="M0 0 H110 L82 170 H0 Z" fill="var(--pw-border)" fillOpacity="0.4" />
+        <path d="M168 0 H260 V170 H148 Z" fill="var(--pw-border)" fillOpacity="0.5" />
 
         {/* Roads */}
-        <path d="M-8 98 L268 74" stroke="#F8FAF8" strokeWidth="14" strokeLinecap="round" />
-        <path d="M118 -8 L138 178" stroke="#F8FAF8" strokeWidth="12" strokeLinecap="round" />
-        <path d="M196 -8 L178 178" stroke="#F4F7F4" strokeWidth="8" strokeLinecap="round" />
+        <path d="M-8 98 L268 74" stroke="var(--pw-surface)" strokeWidth="14" strokeLinecap="round" />
+        <path d="M118 -8 L138 178" stroke="var(--pw-surface)" strokeWidth="12" strokeLinecap="round" />
+        <path d="M196 -8 L178 178" stroke="var(--pw-surface)" strokeWidth="8" strokeLinecap="round" />
 
-        {/* Schematic building blocks */}
-        <g fill="#9BB095" stroke="#859B80" strokeWidth="1">
+        {/* Schematic building footprints */}
+        <g fill="var(--pw-muted-foreground)" fillOpacity="0.34" stroke="var(--pw-muted-foreground)" strokeOpacity="0.45" strokeWidth="1">
           <rect x="20" y="18" width="46" height="30" rx="2" />
           <rect x="24" y="56" width="38" height="22" rx="2" />
           <rect x="74" y="22" width="30" height="44" rx="2" />
@@ -36,12 +42,12 @@ export function WorkspaceMapThumb() {
           <rect x="204" y="96" width="38" height="34" rx="2" />
         </g>
 
-        {/* Subtle dashed area boundary */}
+        {/* Dashed area boundary */}
         <polygon
           points="14,14 236,20 228,154 22,150"
           fill="none"
-          stroke="#176448"
-          strokeOpacity="0.45"
+          stroke="var(--pw-accent)"
+          strokeOpacity="0.55"
           strokeWidth="1.5"
           strokeDasharray="5 4"
         />
@@ -50,13 +56,13 @@ export function WorkspaceMapThumb() {
       {/* Centered house marker badge */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-white bg-primary text-primary-foreground shadow-md"
+        className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-surface bg-primary text-primary-foreground shadow-sm"
       >
         <Home className="h-5 w-5" />
       </span>
 
-      <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-[8px] border border-border/80 bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm">
-        Ilustrasi peta
+      <span className="pointer-events-none absolute bottom-2 left-2 rounded-[6px] border border-border bg-surface/95 px-2 py-0.5 text-[11px] font-medium text-foreground">
+        {locale === 'en' ? 'Map illustration' : 'Ilustrasi peta'}
       </span>
     </div>
   );

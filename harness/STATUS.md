@@ -478,3 +478,154 @@ Review outcome / next task:
   - Granular field-level & per-record sharing policy arrives in **`PW-13`** — keep `PW-12` strictly on **synthetic fixtures** until `PW-13` + formal UU PDP/ODbL legal review (`D30`, `D33`) are completed.
   - Interactive Playwright multi-user browser flow for `/settings` & `/invitations/accept` not yet added (covered by API E2E).
 - Review outcome / next task: `in_review` — STOP for review before merging `feat/pw-12-shared-invitations` and starting **`PW-13` — Field + per-record policy and audit**.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-13 Field + Per-Record Sharing Policy & Audit
+- Branch / commit: `feat/pw-13-sharing-policy` (base `main` `4e451af`).
+- Status: `in_review` (STOP before `PW-14` — external Phase 1/2 production, RT 013, and legal sign-off gates remain OPEN per `D30`/`D32`/`D33`).
+- Scope / BR + P IDs: `P12`, `BR-02`, `BR-11` (private notes/recognition/is_home never shareable), `BR-13` (default deny, policy AND active per-record grant conjunction), `BR-14` (immediate revoke, zero count/search/media oracle leak), `BR-16` (If-Match versioned policy, zero consent payload in `audit_events`).
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`SharingCategory`, `SHARING_CATEGORIES`, `SharingRecordType`, `WorkspaceSharingPolicyDto`, `SharingGrantDto`).
+  - `apps/api/src/db/migrations/0012-sharing-policy.ts` (`workspace_sharing_policies`, `sharing_grants`, `uq_sharing_grants_active`, `idx_sharing_grants_workspace_lookup`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/sharing-policy/{sharing-policy.dto.ts,sharing-policy.service.ts,sharing-policy.controller.ts,sharing-policy.module.ts}` (`@Global()`, default deny `allowedCategories: []`, `version: 0`, `If-Match` incl. `"0"` initial version, `grantedRecordExistsSql`, audit events without `authorizationBasis`).
+  - Enforced `SharingPolicyService` at PostgreSQL query level (zero N+1) across `buildings` (`listViewport`, `getOne`, `getProfile`), `houses` (`list`, `getOne`), `households` (`listByHouse`, `listMembers`, `listPeople`), `photos` (`listByHouse`, `listByBuilding`, `getContent`), `search` (`HOUSE`/`BUILDING`/`HOUSEHOLD`/`MEMBER` gated; `NOTE` strictly author-only), and `recognition-notes` (`getRecognitionInsights`, `getInsightsSummary`).
+  - Web UI: `apps/web/src/lib/api-client.ts`, `apps/web/src/components/sharing-consent-panel.tsx`, `apps/web/src/components/building-detail-sheet.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`, `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx` (**Kebijakan berbagi per kategori** + **Persetujuan berbagi per data** + revoke `ConfirmationDialog`).
+  - Tests: `apps/api/test/sharing-policy.e2e-spec.ts` (new), updated `apps/api/test/invitations.e2e-spec.ts` (photo `404` -> `PHOTOS` policy + `PHOTO` grant -> `200` -> member revoke `404`), updated constructors in `recognition-notes.integration.spec.ts` and `photos-search.integration.spec.ts`.
+- Bugs caught & fixed during PW-13:
+  - `parseQuotedIfMatch` required `>= 1`, blocking initial default-deny `If-Match: "0"` on `PUT /sharing-policy`; allowed `"0"` strictly on `updatePolicy`.
+  - `HouseholdsService` duplicate `type` modifier in `import type` statement fixed.
+  - `BuildingDetailSheet` passed `string | null | undefined` to `SharingConsentPanel.houseId` (`?? null`).
+- Verified evidence:
+  - `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm peers check` (`0` issues), `pnpm audit --audit-level=high` (`0` vulnerabilities) — **PASS**.
+  - `pnpm --filter @petawarga/contracts build` — **PASS**.
+  - `pnpm --filter @petawarga/api db:migrate` (`×2`: `12` migrations loaded, repeat `No migrations are pending`) — **PASS**.
+  - `pnpm --filter @petawarga/api lint`, `typecheck`, `test` (`9` files, `27/27`), `test:integration` (`9` files, `11/11`), `test:e2e` (`13` files, `31/31` with `DISCOVERY_PROVIDER=fake`), `build` — **PASS**.
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (Playwright `360px` smoke `1/1` in `5.0s`) — **PASS**.
+- Manual QA / screenshots (synthetic fixtures, `0` console/page errors, `0px` horizontal overflow):
+  - All 12 realized pages captured at `1280×860` (+ `360px` mobile captures for `/map` & `/settings`) in `.../scratch/pw13-pages/`; visually inspected via `read_file`. Synthetic `pw-e2e-%@example.test` DB rows deleted (`DELETE 6`).
+- Known limitations / unrun checks:
+  - `SharingConsentPanel` on `/map` currently covers `BUILDING_GEOMETRY` & `HOUSE_DETAILS` records; UI panels for creating `HOUSEHOLD`/`FAMILY_MEMBER`/`PHOTO` per-record grants directly from their rows can be refined in `PW-14` polish (API already supports all 5 categories).
+  - External Phase 1/2 gates (`D30`, `D32`, `D33`: remote GitHub Actions CI, HTTPS staging, RT 013 Overture check, prod storage/tiles/email/backups, formal UU PDP & ODbL legal sign-off) remain **OPEN**.
+- Review outcome / next task: `in_review` — STOP for review before merging `feat/pw-13-sharing-policy` and starting **`PW-14` — Phase 2 release gate**.
+
+### 2026-12-27 / Lead Software Engineer (AI) / Sidebar Navigation UI/UX Enhancement (AppShell)
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `b1d35c0`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/components/layout/app-shell.tsx`: widened desktop sidebar `172px` → **`228px`** and compact tablet rail `60px` → **`68px`**; switched desktop/tablet rail to **`fixed inset-y-0 left-0`** (with matching content left padding) because `overflow-x: hidden` on `html/body` prevented `position: sticky` from anchoring during scroll; added active workspace context card (real workspace name, `Pribadi`/`Berbagi` pill, role, quick switch link to `/workspaces`); grouped navigation into **`Eksplorasi`** (`Peta`, `Rumah`, `Warga`, `Progres`) and **`Ruang Kerja`** (`Area & Batas`, `Pengaturan`) with left accent indicator bar; renamed misleading footer `"Privat"` label to **`Privasi & Data`** (`ShieldCheck`) and **`Semua ruang kerja`**; updated mobile header (`≤620px`) to show accurate workspace visibility pill and included `Area & Batas` in horizontal scrollable nav (`min-h-[44px]` touch targets).
+  - `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx` and `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`: pass preloaded `workspace` prop to `AppShell` (zero extra fetch, live pill sync on visibility toggle).
+- Intentional design deviation (`docs/design/SCREEN_SPEC.md`): Desktop sidebar widened from `172px` to `228px` (compact `60px` → `68px`), fixed full-height rail, direct `Area & Batas` entry, and active workspace context card per explicit Product Owner request.
+- Bug caught & fixed during visual QA: `position: sticky` scrolled off-screen under `html, body { overflow-x: hidden }` — fixed with `position: fixed` + matching `pl-[68px]` / `pl-[228px]`, confirmed visually via scrolled Playwright screenshot.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` Playwright smoke (`1/1` in `3.6s`) — **PASS**.
+  - Playwright screenshots (`.../scratch/sidebar-qa/`): desktop `1280px` light (`/map`, `/settings`, `/settings` scrolled fixed, `/areas`), desktop `1280px` dark (`/settings`), tablet `768px` compact rail, mobile `360px` horizontal header — **`0` errors**, **`0px` horizontal overflow** across `320`, `360`, `390`, `768`, `1024`, `1440`px, measured sidebar width `228px`. Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Typography Upgrade — Geist & Geist Mono
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `5c3d9bd`, explicitly approved by Product Owner via Q&A).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Decision change / approver: Product Owner explicitly approved switching typography from **`Inter`** to **`Geist`** (plus **`Geist Mono`** for audit codes, tokens, and coordinates) in `docs/design/DESIGN_SYSTEM.md`.
+- Files changed:
+  - `apps/web/src/app/layout.tsx`: replaced `Inter` with `Geist` (`--font-geist`) and `Geist_Mono` (`--font-geist-mono`) via `next/font/google` (zero new packages).
+  - `apps/web/src/app/globals.css`: wired `--font-sans` & `--font-mono`, enabled `line-height: 1.5`, `text-rendering: optimizeLegibility`, `kern`/`liga` OpenType features, and `-0.02em` tracking on `h1`/`h2`.
+  - `docs/design/DESIGN_SYSTEM.md`: documented approved PO update from `Inter` to `Geist` + `Geist Mono`.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` Playwright smoke (`1/1` in `4.2s`) — **PASS**.
+  - Chromium `document.fonts` + `getComputedStyle` check: loaded `Geist (100 900)`, `bodyFontFamily: Geist, ...`, `MONO FONT: "Geist Mono", ...`, `h1LetterSpacing: -0.92px`, **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**.
+  - Screenshots visually inspected (`.../scratch/geist-qa/`): `/`, `/login`, `/workspaces`, `/map`, `/settings` (desktop + `360px` mobile). Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Sidebar Active Menu Pill Style
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `8511996`, per explicit PO visual reference).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/components/layout/app-shell.tsx`: replaced left vertical active bar with double-outline rounded capsule pill (`rounded-[12px] border-accent/60 bg-accent-surface ring-[3px] ring-focus-ring/25`, `text-foreground font-semibold`, accent icon, right-aligned circular dot indicator; harmonized with PetaWarga light/dark semantic tokens; `border-transparent` on inactive items for zero layout shift). Updated mobile horizontal nav pill (`rounded-[10px]`, `ring-2`, inline dot, `py-2` so ring halo never clips).
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.5s`) — **PASS**.
+  - Playwright screenshots visually inspected (`.../scratch/sidebar-qa/`): desktop `1280px` light (`/map`, `/settings`), desktop `1280px` dark (`/settings`), tablet `768px` compact rail, mobile `360px` — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Persistent Workspace Layout & Smooth Workspace Card
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `7c02125`, per explicit PO UX feedback).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Root cause: `<AppShell>` was mounted inside each individual route `page.tsx`, so every menu click unmounted the sidebar, reset workspace state, flashed `"Memuat ruang kerja..."`, and jumped in height.
+- Files changed:
+  - Added `apps/web/src/components/layout/workspace-context.tsx` (`WorkspaceProvider`, `useWorkspaceContext`) fetching `listWorkspaces()` once per `workspaceId` and sharing state across routes.
+  - Added `apps/web/src/app/workspaces/[workspaceId]/layout.tsx` keeping `<AppShell>` permanently mounted across `/map`, `/houses`, `/people`, `/insights`, `/areas`, and `/settings` (`fullBleed` auto-applied on `/map`).
+  - Updated `apps/web/src/components/layout/app-shell.tsx`: removed duplicate per-mount `listWorkspaces()` effect and added a fixed-height (`min-h-[68px]`) shimmer skeleton only on cold initial load (zero text flash, zero vertical layout shift).
+  - Removed duplicate `<AppShell>` wrappers from `map`, `houses`, `people`, `insights`, `areas`, and `settings` pages; `map` reads workspace from context (no extra fetch) and `settings` syncs visibility changes back via `workspaceCtx?.setWorkspace(updated)`.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.7s`) — **PASS**.
+  - Live Playwright DOM-identity test across all 6 route clicks (`Rumah` → `Warga` → `Progres` → `Area & Batas` → `Pengaturan` → `Peta`): **`same: true, hasName: true`** on **6/6 transitions** (sidebar & workspace card never unmount or reload). Synthetic DB rows cleaned (`DELETE 3`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Application Theme Selector (5 Palettes + Light/Dark/System) & Bilingual (ID/EN)
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `8459f33`, per explicit PO request & visual reference).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - Added `apps/web/src/lib/preferences.ts` (`forest`, `ocean`, `midnight`, `clay`, `olive` palettes + hex swatches + safe parsers for `pw_color_theme`, `pw_color_mode`, `pw_locale`).
+  - Added `apps/web/src/components/preferences-provider.tsx` (`PreferencesProvider`, `usePreferences`) applying `data-palette` & `data-theme` to `<html>`.
+  - Added `apps/web/src/lib/i18n.tsx` (`I18nProvider`, `useI18n`, `ID` default & `EN` dictionaries; updates `document.documentElement.lang`).
+  - Added `apps/web/src/components/appearance-settings-section.tsx` (Language toggle, Display mode `System`/`Light`/`Dark`, 5-theme radio list with 4-swatch circles + live hex preview card).
+  - Updated `apps/web/src/app/globals.css`: light & dark CSS token overrides for `ocean`, `midnight`, `clay`, `olive` while preserving semantic map recognition colors (`BR-10`).
+  - Updated `apps/web/src/app/layout.tsx`: wrapped with `PreferencesProvider` & `I18nProvider` + zero-flash allowlisted inline init script in `<head>` (non-sensitive UI prefs only).
+  - Wired `useI18n()` into `app-shell.tsx`, `public-header.tsx` (compact `ID | EN` switcher), `settings/page.tsx`, `landing-view.tsx`, `login/page.tsx`, `register/page.tsx`, `workspaces/page.tsx`, `map/page.tsx`, `houses/page.tsx`, `people/page.tsx`, `insights/page.tsx`, and `areas/page.tsx`.
+  - Added unit tests `apps/web/test/preferences.spec.ts`.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `build` (`10` static + `6` dynamic routes), `test:e2e:ui` (`1/1` in `3.9s`) — **PASS**.
+  - Playwright theme/i18n QA (`.../scratch/theme-i18n-qa/`): verified `localStorage` persistence across reload (`{ lang: 'en', palette: 'olive' }`), **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**; visually inspected `Forest Green` (`ID`), `Olive & Sand` (`EN`, desktop + `360px` mobile), `Ocean Teal` (`/map`, `EN`), `Midnight Blue` (`Dark`, `EN`), and `Nusantara Clay` (`/`, `EN`). Synthetic DB rows cleaned (`DELETE 2`).
+- Known follow-up: Deep inner copy in `/map` detail panels, `/settings` sharing policy body/modals, and `/areas`/`/houses`/`/people`/`/insights` body rows can be translated incrementally into `i18n.tsx` if full 100% EN coverage is requested.
+
+### 2026-12-27 / Lead Software Engineer (AI) / Standardize /workspaces Page & Theme-Aware BrandLogo
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `4e162a4`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/app/workspaces/page.tsx`: replaced floating marketing container with standard full-viewport `bg-background` shell and flat `h-14 border-b border-border bg-surface` top bar; aligned `h1` (`20/23px semibold`), card surfaces (`rounded-[10px]` flat, no extra shadow), buttons/inputs (`rounded-[8px]`), modal (`rounded-[12px]`), and visibility badge (`StatusBadge` with `Users` icon for `SHARED` and `Lock` for `PRIVATE` — fixed hardcoded `Lock` bug!); added direct `Pengaturan` button and `ID/EN` copy incl. English pluralization.
+  - `apps/web/src/components/workspace-map-thumb.tsx`: migrated hardcoded greens to semantic theme tokens (`--pw-accent-surface`, `--pw-accent`, `--pw-surface`, `--pw-border`) + `ID/EN` caption.
+  - `apps/web/src/components/ui/brand-logo.tsx`: replaced hardcoded dark/light hexes with semantic `fill-primary`, `fill-surface`, `text-foreground`, `text-accent` so the logo adapts crisply across all 5 palettes and manual `[data-theme="dark"]` mode (caught on `ws-midnight-dark-en.png`).
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `build`, `test:e2e:ui` (`1/1`) — **PASS**.
+  - Playwright screenshots (`.../scratch/workspaces-std-qa/`): `Forest Green` (`ID`), `Olive & Sand` (`EN`), `Midnight Blue` (`Dark`, `EN`), `360px` mobile — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 3`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Standardize /areas Page to Design System & Bilingual ID/EN
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `022761e`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/app/workspaces/[workspaceId]/areas/page.tsx`: removed all legacy hardcoded `slate-*` / `green-*` / `amber-*` / `bg-white` classes; migrated to semantic PetaWarga tokens (`surface`, `background`, `border`, `foreground`, `muted-foreground`, `primary`, `accent`), standard `rounded-[10px]` flat cards & `rounded-[8px]` inputs/buttons, `LocateFixed` / `Plus` / `MapPinned` Lucide icons, `AsyncState` (loading/empty), `StatusBadge` (`accent` for area kind, `partial` for `> 1 km²` warning), and complete `ID / EN` bilingual copy.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.3s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`10` static + `6` dynamic routes) — **PASS**.
+  - Playwright screenshots (`.../scratch/areas-std-qa/`): `Forest Green` (`ID`), `Midnight Blue Dark` (`EN`), `Olive & Sand` (`360px` mobile) — **`0px` overflow** across `320 / 360 / 390 / 768 / 1024 / 1440px`, **`0` errors**. Synthetic DB rows cleaned (`DELETE 3`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Consistent Content Width (`max-w-4xl`)
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `2bf07c4`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Standardized `<main>` container width across all 5 non-map workspace routes from mixed `max-w-2xl` / `max-w-3xl` / `max-w-4xl` to **`mx-auto max-w-4xl`** (`896px`): `settings`, `areas`, `insights` updated to match `people` and `houses`.
+- Verified evidence:
+  - Playwright bounding-box check at `1280×820`: `houses`, `people`, `insights`, `areas`, `settings` all measured **`left=306px width=896px`** (pixel-identical).
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.7s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` — **PASS**. Synthetic DB rows cleaned (`DELETE 2`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / Full ID/EN Translation on /map & Locale-Aware Labels
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `8bfe40d`, per explicit PO report).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - `apps/web/src/lib/labels.ts`: added optional backward-compatible `locale: 'id' | 'en' = 'id'` parameter and English dictionaries across all 9 formatters (`buildingState`, `classification`, `mappingMethod`, `holdingRelation`, `areaKind`, `workspaceVisibility`, `role`, `recognition`, `searchKind`).
+  - `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`: localized header counts, search bar, area filter, basemap buttons (`Street Map`/`Satellite`), drawing tools (`Select`/`Polygon`/`Marker`/`My location`/`Discover buildings`), discovery status/banners, both legends (status colors + building type icons), list fallback (`Locate`/`Save`), empty detail panel (`Select a building`), and all toast messages (fixed initial-mount locale race by reading `document.documentElement.lang` set by the `<head>` init script inside `locateDevice`).
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `22/22`), `test:e2e:ui` (`1/1`, `3.2s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` — **PASS**.
+  - Automated Playwright EN leak audit across both `/map` views (Map + List + GPS toast): **`EN LEAKS: []`** (zero leftover Indonesian strings). Visually inspected `map-en-desktop.png` & `map-en-list.png` (`.../scratch/map-i18n-qa/`). Synthetic DB rows cleaned (`DELETE 5`).
+- Note: Inner copy of `BuildingDetailSheet` sub-panels can be localized next if full EN coverage inside the open building drawer is desired.
+
+### 2026-12-27 / Lead Software Engineer (AI) / Full-App ID/EN Localization Audit (All Pages, Forms, Placeholders, Cards & Modals)
+- Branch / commit: `feat/pw-13-sharing-policy` (on top of `19fbc10`, per explicit PO request).
+- Status: `in_review` (bundled with `feat/pw-13-sharing-policy`).
+- Files changed:
+  - Public & auth pages: `apps/web/src/app/login/page.tsx` (incl. `name@email.test`/`nama@email.test` & network error), `apps/web/src/app/register/page.tsx`, `apps/web/src/app/invitations/accept/page.tsx`, `apps/web/src/app/privacy/page.tsx` (converted to `'use client'` + standardized semantic tokens), `apps/web/src/components/marketing/village-scene-card.tsx` (tabs, aria-labels, demo lots, `"Hi!"`/`"Hai!"`, bottom card, caption pills).
+  - Workspace pages: `apps/web/src/app/workspaces/[workspaceId]/houses/page.tsx`, `people/page.tsx`, `insights/page.tsx`, `settings/page.tsx` (JSX, sharing categories, invite statuses, all 4 confirmation dialogs, and all handler toast/error strings), `map/page.tsx` (legend aria-label, truncated & load error toasts with `document.documentElement.lang` guard).
+  - Shared panels & UI primitives: `apps/web/src/lib/labels.ts` (locale-aware `formatOperationalStatus`, `getOperationalStatusOptions`, `getBuildingLabelPlaceholder`, `getBuildingProfileMeta`), `apps/web/src/lib/api-client.ts` (reads bilingual `response_schema.response_message.en` / `.id` per `document.documentElement.lang` + localized CSRF/empty fallback errors), `apps/web/src/components/building-detail-sheet.tsx`, `building-profile-panel.tsx`, `households-panel.tsx`, `photos-panel.tsx`, `recognition-notes-panel.tsx`, `sharing-consent-panel.tsx`, `pwa-shell.tsx`, `neighborhood-map.tsx`, `layout/app-shell.tsx` (brand aria-label), `ui/confirmation-dialog.tsx`, `ui/toast.tsx`.
+  - Unit tests: `apps/web/test/labels.spec.ts` expanded for EN enum/operational-status/placeholder/profile-meta assertions.
+- Verified evidence:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`9` files, `23/23`), `test:e2e:ui` (`1/1` in `3.2s`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`10` static + `6` dynamic routes; `apps/web/next-env.d.ts` restored) — **PASS**.
+  - Static grep scan confirmed remaining Indonesian strings in `apps/web/src` are paired with `isEn`/`locale` branches (except default-locale `device-location.ts` messages, which `map/page.tsx` maps by `reason` when `en`, and `manifest.ts` static metadata).
+  - Automated Playwright EN leak audit across **14 views** (`/`, Plan mode, `/login`, `/register`, `/privacy`, `/invitations/accept`, `/workspaces`, `/areas`, `/houses`, `/people`, `/insights`, `/settings` in `SHARED` mode, and `/map` with open `RESIDENTIAL` & `COMMERCIAL` detail drawers): **`Total EN leaks: 0`, `Max overflow: 0px`, `Console errors: 0`, `Page errors: 0`**; visually inspected 8 EN screenshots (`.../scratch/full-i18n-qa/`). Synthetic DB rows cleaned (`DELETE 1`, `DELETE 1`).
+  - Minor visual note from `map-residential.png` / `map-commercial.png`: caught `nama@email.test` on `login.png` and fixed it in both `login` & `register` (`name@email.test` in EN). Also observed a transient `Invalid server response` toast (correctly localized in EN via `api-client.ts`) during the rapid `audit-en-i18n.mjs` run after `next build` touched `.next/` on the running dev server; no empty API response reproduced in the follow-up probe.
+- Metadata install PWA di `manifest.ts` dan `<title>`/`description` SSR awal di `layout.tsx` tetap memakai default Bahasa Indonesia (`id`); pesan error API hanya menjadi `EN` bila envelope backend menyediakan `response_message.en`.
+
+### 2026-12-28 / Product Owner Approval / PW-13 Merged to `main`
+- Branch / commit: `feat/pw-13-sharing-policy` merged `--no-ff` into `main`.
+- Status: `done` (approved by Product Owner prior to starting `D34` non-residential public share feature on a separate branch).
+- Note: External Phase 1/2 gates (`D30`, `D32`, `D33`) remain OPEN for real resident/multi-user/production rollout.

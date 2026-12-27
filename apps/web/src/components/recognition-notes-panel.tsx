@@ -12,6 +12,7 @@ import {
   listMyNotes,
   saveMyRecognition,
 } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
 import { useToast } from './ui/toast';
 
@@ -29,6 +30,8 @@ export default function RecognitionNotesPanel({
   onRecognitionSaved,
 }: RecognitionNotesPanelProps) {
   const toast = useToast();
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const [status, setStatus] = useState<RecognitionStatus>('UNKNOWN');
   const [isHome, setIsHome] = useState(false);
   const [notes, setNotes] = useState<HouseNoteDto[]>([]);
@@ -70,10 +73,18 @@ export default function RecognitionNotesPanel({
       const saved = await saveMyRecognition(workspaceId, houseId, { status, isHome });
       setStatus(saved.status);
       setIsHome(saved.isHome);
-      toast.success('Status perkenalan pribadi disimpan.');
+      toast.success(
+        isEn ? 'Personal recognition status saved.' : 'Status perkenalan pribadi disimpan.',
+      );
       onRecognitionSaved?.();
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan status perkenalan.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to save recognition status.'
+            : 'Gagal menyimpan status perkenalan.',
+      );
     } finally {
       setBusy(false);
     }
@@ -93,10 +104,16 @@ export default function RecognitionNotesPanel({
       if (created) {
         setNotes((prev) => [created, ...prev]);
         setNoteText('');
-        toast.success('Catatan pribadi disimpan.');
+        toast.success(isEn ? 'Private note saved.' : 'Catatan pribadi disimpan.');
       }
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan catatan pribadi.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to save private note.'
+            : 'Gagal menyimpan catatan pribadi.',
+      );
     } finally {
       setBusy(false);
     }
@@ -108,32 +125,40 @@ export default function RecognitionNotesPanel({
       await deleteMyNote(workspaceId, noteId);
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
       setNoteToDelete(null);
-      toast.success('Catatan pribadi dihapus permanen.');
+      toast.success(
+        isEn ? 'Private note permanently deleted.' : 'Catatan pribadi dihapus permanen.',
+      );
     } catch (err) {
       setNoteToDelete(null);
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menghapus catatan pribadi.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to delete private note.'
+            : 'Gagal menghapus catatan pribadi.',
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+    <div className="mt-4 space-y-3 border-t border-border pt-3">
       {houseId && (
         <div>
           <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Perkenalan Pribadi (Hanya Anda)
+            {isEn ? 'Personal Recognition (Only You)' : 'Perkenalan Pribadi (Hanya Anda)'}
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <select
-              aria-label="Status perkenalan pribadi"
+              aria-label={isEn ? 'Personal recognition status' : 'Status perkenalan pribadi'}
               value={status}
               onChange={(e) => setStatus(e.target.value as RecognitionStatus)}
               className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
             >
-              <option value="UNKNOWN">Belum Kenal</option>
-              <option value="PARTIAL">Kenal Sebagian</option>
-              <option value="KNOWN">Sudah Kenal</option>
+              <option value="UNKNOWN">{isEn ? 'Unknown' : 'Belum Kenal'}</option>
+              <option value="PARTIAL">{isEn ? 'Partially Known' : 'Kenal Sebagian'}</option>
+              <option value="KNOWN">{isEn ? 'Known' : 'Sudah Kenal'}</option>
             </select>
             <label className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground sm:min-h-[36px]">
               <input
@@ -142,7 +167,7 @@ export default function RecognitionNotesPanel({
                 onChange={(e) => setIsHome(e.target.checked)}
                 className="h-4 w-4 accent-primary"
               />
-              Rumah saya
+              {isEn ? 'My home' : 'Rumah saya'}
             </label>
             <button
               type="button"
@@ -152,7 +177,7 @@ export default function RecognitionNotesPanel({
               }}
               className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
             >
-              Simpan Perkenalan
+              {isEn ? 'Save Recognition' : 'Simpan Perkenalan'}
             </button>
           </div>
         </div>
@@ -160,13 +185,17 @@ export default function RecognitionNotesPanel({
 
       <div>
         <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Catatan Pribadi (Privat)
+          {isEn ? 'Private Notes (Only You)' : 'Catatan Pribadi (Privat)'}
         </h3>
         <form onSubmit={handleCreateNote} className="mt-2 flex gap-2">
           <input
             type="text"
-            aria-label="Tulis catatan pribadi"
-            placeholder="Catatan pribadi (hindari NIK/KK)..."
+            aria-label={isEn ? 'Write a private note' : 'Tulis catatan pribadi'}
+            placeholder={
+              isEn
+                ? 'Private note (avoid ID numbers)...'
+                : 'Catatan pribadi (hindari NIK/KK)...'
+            }
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             maxLength={2000}
@@ -177,7 +206,7 @@ export default function RecognitionNotesPanel({
             disabled={busy || !noteText.trim()}
             className="min-h-[44px] shrink-0 rounded-[8px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground disabled:opacity-50 sm:min-h-[36px]"
           >
-            Tambah
+            {isEn ? 'Add' : 'Tambah'}
           </button>
         </form>
 
@@ -186,7 +215,7 @@ export default function RecognitionNotesPanel({
             {notes.map((note) => (
               <li
                 key={note.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800"
+                className="flex items-start justify-between gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-foreground"
               >
                 <span className="whitespace-pre-wrap break-words">{note.body}</span>
                 <button
@@ -195,7 +224,7 @@ export default function RecognitionNotesPanel({
                   onClick={() => setNoteToDelete(note.id)}
                   className="shrink-0 rounded border border-destructive/30 bg-surface px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
                 >
-                  Hapus
+                  {isEn ? 'Delete' : 'Hapus'}
                 </button>
               </li>
             ))}
@@ -206,11 +235,17 @@ export default function RecognitionNotesPanel({
       <ConfirmationDialog
         open={noteToDelete !== null}
         tone="danger"
-        title="Hapus catatan pribadi?"
-        description="Catatan ini akan dihapus dari daftar catatan pribadi Anda."
-        callout="Tindakan ini tidak dapat dibatalkan."
-        confirmLabel="Hapus catatan"
-        pendingLabel="Menghapus..."
+        title={isEn ? 'Delete private note?' : 'Hapus catatan pribadi?'}
+        description={
+          isEn
+            ? 'This note will be removed from your personal notes list.'
+            : 'Catatan ini akan dihapus dari daftar catatan pribadi Anda.'
+        }
+        callout={
+          isEn ? 'This action cannot be undone.' : 'Tindakan ini tidak dapat dibatalkan.'
+        }
+        confirmLabel={isEn ? 'Delete note' : 'Hapus catatan'}
+        pendingLabel={isEn ? 'Deleting...' : 'Menghapus...'}
         isPending={busy}
         onCancel={() => setNoteToDelete(null)}
         onConfirm={() => {

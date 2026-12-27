@@ -38,6 +38,7 @@ export class SearchController {
       actor.userId,
       query,
       areaId || undefined,
+      access.role,
     );
     return buildDetailEnvelope(
       traceId,

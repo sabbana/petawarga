@@ -34,10 +34,14 @@ import {
   type RecognitionInsightsDto,
   type RecognitionStatus,
   type SearchResponseDto,
+  type SharingCategory,
+  type SharingGrantDto,
+  type SharingRecordType,
   type UpsertBuildingProfileRequest,
   type WorkspaceDto,
   type WorkspaceInvitationDto,
   type WorkspaceMemberDto,
+  type WorkspaceSharingPolicyDto,
   type WorkspaceVisibility,
 } from '@petawarga/contracts';
 
@@ -58,6 +62,10 @@ export function setCsrfToken(token: string | null): void {
   inMemoryCsrfToken = token;
 }
 
+function isEnLocale(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'en';
+}
+
 async function ensureCsrfToken(): Promise<string> {
   if (inMemoryCsrfToken) return inMemoryCsrfToken;
   const res = await fetch(`${API_PREFIX}/auth/csrf`, {
@@ -66,7 +74,11 @@ async function ensureCsrfToken(): Promise<string> {
     cache: 'no-store',
   });
   if (!res.ok) {
-    throw new ApiClientError(res.status, 'PW-CSRF-FETCH-FAILED', 'Gagal mengambil token keamanan');
+    throw new ApiClientError(
+      res.status,
+      'PW-CSRF-FETCH-FAILED',
+      isEnLocale() ? 'Failed to fetch security token' : 'Gagal mengambil token keamanan',
+    );
   }
   const body = (await res.json()) as ApiEnvelope<CsrfTokenDto>;
   inMemoryCsrfToken = body.response_output.detail.csrfToken;
@@ -80,12 +92,20 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
     | null;
   if (!res.ok) {
     const err = payload as ApiEnvelope<ApiErrorDetail> | null;
-    const message = err?.response_schema?.response_message?.id ?? 'Permintaan gagal diproses';
+    const msg = err?.response_schema?.response_message;
+    const en = isEnLocale();
+    const message = en
+      ? (msg?.en ?? msg?.id ?? 'Request failed to process')
+      : (msg?.id ?? msg?.en ?? 'Permintaan gagal diproses');
     const errorCode = err?.response_output?.detail?.error_code ?? `HTTP_${res.status}`;
     throw new ApiClientError(res.status, errorCode, message);
   }
   if (!payload) {
-    throw new ApiClientError(res.status, 'PW-EMPTY-RESPONSE', 'Respons server tidak valid');
+    throw new ApiClientError(
+      res.status,
+      'PW-EMPTY-RESPONSE',
+      isEnLocale() ? 'Invalid server response' : 'Respons server tidak valid',
+    );
   }
   return payload as T;
 }
@@ -640,4 +660,53 @@ export function getInsightsSummary(
 ): Promise<InsightsSummaryDto> {
   const qs = areaId ? `?areaId=${encodeURIComponent(areaId)}` : '';
   return getDetail<InsightsSummaryDto>(wsPath(workspaceId, `/insights/summary${qs}`));
+}
+
+export function getSharingPolicy(workspaceId: string): Promise<WorkspaceSharingPolicyDto> {
+  return getDetail<WorkspaceSharingPolicyDto>(wsPath(workspaceId, '/sharing-policy'));
+}
+
+export function updateSharingPolicy(
+  workspaceId: string,
+  version: number,
+  allowedCategories: SharingCategory[],
+): Promise<WorkspaceSharingPolicyDto> {
+  return getDetail<WorkspaceSharingPolicyDto>(wsPath(workspaceId, '/sharing-policy'), {
+    method: 'PUT',
+    ifMatch: version,
+    body: { allowedCategories },
+  });
+}
+
+export function listSharingGrants(
+  workspaceId: string,
+  recordId?: string,
+): Promise<SharingGrantDto[]> {
+  const qs = recordId ? `?recordId=${encodeURIComponent(recordId)}` : '';
+  return getList<SharingGrantDto>(wsPath(workspaceId, `/sharing-grants${qs}`));
+}
+
+export function createSharingGrant(
+  workspaceId: string,
+  input: {
+    recordType: SharingRecordType;
+    recordId: string;
+    category: SharingCategory;
+    authorizationBasis: string;
+  },
+): Promise<SharingGrantDto> {
+  return getDetail<SharingGrantDto>(wsPath(workspaceId, '/sharing-grants'), {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function revokeSharingGrant(
+  workspaceId: string,
+  grantId: string,
+): Promise<SharingGrantDto> {
+  return getDetail<SharingGrantDto>(
+    wsPath(workspaceId, `/sharing-grants/${encodeURIComponent(grantId)}`),
+    { method: 'DELETE' },
+  );
 }

@@ -4,9 +4,14 @@ import {
   type SearchResponseDto,
   type SearchResultItemDto,
   type SearchResultKind,
+  type WorkspaceRole,
 } from '@petawarga/contracts';
 import { DataSource } from 'typeorm';
 import { ApiHttpException } from '../../common/errors/api-error';
+import {
+  grantedRecordExistsSql,
+  SharingPolicyService,
+} from '../sharing-policy/sharing-policy.service';
 
 interface SearchRow {
   kind: SearchResultKind;
@@ -25,13 +30,17 @@ function escapeLikePattern(raw: string): string {
 
 @Injectable()
 export class SearchService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly sharingPolicyService: SharingPolicyService,
+  ) {}
 
   async search(
     workspaceId: string,
     actorUserId: string,
     rawQuery: string | undefined,
     areaId?: string,
+    role?: WorkspaceRole,
   ): Promise<SearchResponseDto> {
     const query = (rawQuery ?? '').trim();
     if (!query) {
@@ -57,6 +66,36 @@ export class SearchService {
       }
     }
 
+    const accessFilter = await this.sharingPolicyService.resolveAccessFilter(workspaceId, role);
+    const houseBranchFilter = accessFilter.unrestricted
+      ? 'true'
+      : accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')
+        : 'false';
+    const buildingBranchFilter = accessFilter.unrestricted
+      ? 'true'
+      : accessFilter.allowedCategories.has('BUILDING_GEOMETRY')
+        ? grantedRecordExistsSql('$1', 'BUILDING_GEOMETRY', 'BUILDING', 'b.id')
+        : 'false';
+    const buildingHouseJoinFilter = accessFilter.unrestricted
+      ? ''
+      : accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'AND false';
+    const householdBranchFilter = accessFilter.unrestricted
+      ? 'true'
+      : accessFilter.allowedCategories.has('HOUSEHOLDS') &&
+          accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `${grantedRecordExistsSql('$1', 'HOUSEHOLDS', 'HOUSEHOLD', 'hh.id')} AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'false';
+    const memberBranchFilter = accessFilter.unrestricted
+      ? 'true'
+      : accessFilter.allowedCategories.has('FAMILY_MEMBERS') &&
+          accessFilter.allowedCategories.has('HOUSEHOLDS') &&
+          accessFilter.allowedCategories.has('HOUSE_DETAILS')
+        ? `${grantedRecordExistsSql('$1', 'FAMILY_MEMBERS', 'FAMILY_MEMBER', 'fm.id')} AND ${grantedRecordExistsSql('$1', 'HOUSEHOLDS', 'HOUSEHOLD', 'hh.id')} AND ${grantedRecordExistsSql('$1', 'HOUSE_DETAILS', 'HOUSE', 'h.id')}`
+        : 'false';
+
     const pattern = `%${escapeLikePattern(query)}%`;
     const params: unknown[] = [workspaceId, actorUserId, pattern];
     let areaClause = '';
@@ -68,6 +107,7 @@ export class SearchService {
     const limitParam = `$${params.length}`;
 
     // BR-02 & BR-11: strictly scoped to workspaceId; house_notes strictly filtered by author_user_id = actorUserId (even for OWNER).
+    // PW-13: non-owners only see shared branches allowed by BOTH workspace policy AND active per-record grants.
     const rows = await this.dataSource.query<SearchRow[]>(
       `
         WITH results AS (
@@ -87,6 +127,7 @@ export class SearchService {
           WHERE h.workspace_id = $1
             AND h.archived_at IS NULL
             AND b.archived_at IS NULL
+            AND ${houseBranchFilter}
             ${areaClause}
             AND (
               COALESCE(h.label, '') ILIKE $3 ESCAPE '\\'
@@ -110,12 +151,14 @@ export class SearchService {
             ON h.workspace_id = b.workspace_id
            AND h.building_id = b.id
            AND h.archived_at IS NULL
+           ${buildingHouseJoinFilter}
           LEFT JOIN building_profiles bp
             ON bp.workspace_id = b.workspace_id
            AND bp.building_id = b.id
            AND bp.archived_at IS NULL
           WHERE b.workspace_id = $1
             AND b.archived_at IS NULL
+            AND ${buildingBranchFilter}
             ${areaClause}
             AND (
               COALESCE(b.label, '') ILIKE $3 ESCAPE '\\'
@@ -150,6 +193,7 @@ export class SearchService {
            AND b.archived_at IS NULL
           WHERE hh.workspace_id = $1
             AND hh.archived_at IS NULL
+            AND ${householdBranchFilter}
             ${areaClause}
             AND COALESCE(hh.label, '') ILIKE $3 ESCAPE '\\'
 
@@ -183,6 +227,7 @@ export class SearchService {
            AND b.archived_at IS NULL
           WHERE fm.workspace_id = $1
             AND fm.archived_at IS NULL
+            AND ${memberBranchFilter}
             ${areaClause}
             AND (
               COALESCE(fm.display_name, '') ILIKE $3 ESCAPE '\\'

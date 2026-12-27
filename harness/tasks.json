@@ -341,10 +341,28 @@
       ],
       "title": "Field + per-record policy and audit",
       "acceptance": "default deny, consent grant/revoke, actor-only fields, search/count/media protected, policy versioning",
-      "status": "pending",
+      "status": "done",
       "phase": 2,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-13-sharing-policy (base main 4e451af)",
+        "Migration SharingPolicy1735261200012 (workspace_sharing_policies, sharing_grants, uq_sharing_grants_active, idx_sharing_grants_workspace_lookup) applied and idempotent (repeat: No migrations are pending)",
+        "Default-deny SharingPolicyService enforced at PostgreSQL query level across buildings, houses, households/people, photos, search (NOTE strictly author-only), and insights (zero count oracle leak)",
+        "Settings sharing policy/grants UI and BuildingDetailSheet SharingConsentPanel (OWNER + SHARED mode) implemented",
+        "pnpm install --frozen-lockfile --ignore-scripts, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "api: lint, typecheck, unit 27/27, integration 11/11, E2E 31/31 (incl. sharing-policy.e2e-spec.ts & updated invitations.e2e-spec.ts), build",
+        "web: lint, typecheck, unit 20/20, build (10 static + 6 dynamic routes), Playwright smoke 1/1 (5.0s)",
+        "Playwright screenshots captured & visually verified for all 12 realized pages + 2 mobile 360px captures (0 overflow issues, 0 console/page errors; synthetic rows cleaned up)",
+        "Sidebar UI/UX enhancement (AppShell 228px fixed desktop / 68px tablet, workspace context card, grouped nav with Area & Batas, accurate visibility badge, Privasi & Data footer) verified via lint/typecheck/test/build/Playwright across 320-1440px (0px overflow, light/dark/scrolled/tablet/mobile)",
+        "PO-approved typography upgrade from Inter to Geist & Geist Mono (next/font/google, zero extra packages) verified via Chromium document.fonts, lint/typecheck/test/build/Playwright across 320-1440px (0px overflow, 0 errors)",
+        "Application theme selector (Forest Green, Ocean Teal, Midnight Blue, Nusantara Clay, Olive & Sand + System/Light/Dark) and bilingual ID/EN foundation verified via unit tests (22/22), Playwright reload persistence, 6 themed screenshots, 0px overflow across 320-1440px, 0 errors",
+        "Full-app ID/EN localization audit across all pages, forms, placeholders, cards, modals, toasts, and api-client error envelopes verified (web lint/typecheck/unit 23/23/build/Playwright smoke 1/1 + 14-view Playwright EN audit: 0 leaks, 0px overflow, 0 errors; 8 EN screenshots inspected)"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Product Owner",
+        "date": "2026-12-28",
+        "notes": "Approved via PO decision to merge feat/pw-13-sharing-policy to main before starting public non-residential share feature (D34)."
+      }
     },
     {
       "id": "PW-14",

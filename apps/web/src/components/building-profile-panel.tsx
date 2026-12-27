@@ -11,7 +11,8 @@ import {
   getBuildingProfile,
   saveBuildingProfile,
 } from '@/lib/api-client';
-import { getBuildingProfileMeta, OPERATIONAL_STATUS_OPTIONS } from '@/lib/labels';
+import { getBuildingProfileMeta, getOperationalStatusOptions } from '@/lib/labels';
+import { useI18n } from '@/lib/i18n';
 import { useToast } from './ui/toast';
 
 interface BuildingProfilePanelProps {
@@ -26,7 +27,10 @@ export default function BuildingProfilePanel({
   classification,
 }: BuildingProfilePanelProps) {
   const toast = useToast();
-  const meta = getBuildingProfileMeta(classification);
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
+  const meta = getBuildingProfileMeta(classification, locale);
+  const statusOptions = getOperationalStatusOptions(locale);
   const [profile, setProfile] = useState<BuildingProfileDto | null>(null);
   const [categorySubtype, setCategorySubtype] = useState('');
   const [operationalStatus, setOperationalStatus] = useState<OperationalStatus>('UNKNOWN');
@@ -77,9 +81,15 @@ export default function BuildingProfilePanel({
         profile?.version,
       );
       setProfile(saved);
-      toast.success('Profil bangunan disimpan.');
+      toast.success(isEn ? 'Building profile saved.' : 'Profil bangunan disimpan.');
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan profil bangunan.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to save building profile.'
+            : 'Gagal menyimpan profil bangunan.',
+      );
     } finally {
       setBusy(false);
     }
@@ -92,7 +102,9 @@ export default function BuildingProfilePanel({
       </h3>
 
       {loading ? (
-        <p className="text-[12px] text-muted-foreground">Memuat profil...</p>
+        <p className="text-[12px] text-muted-foreground">
+          {isEn ? 'Loading profile...' : 'Memuat profil...'}
+        </p>
       ) : (
         <>
           <div className="space-y-1">
@@ -109,7 +121,7 @@ export default function BuildingProfilePanel({
                 onChange={(e) => setCategorySubtype(e.target.value)}
                 className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
               >
-                <option value="">Pilih (opsional)</option>
+                <option value="">{isEn ? 'Select (optional)' : 'Pilih (opsional)'}</option>
                 {meta.subtypeOptions.map((opt) => (
                   <option key={opt} value={opt}>
                     {opt}
@@ -126,7 +138,9 @@ export default function BuildingProfilePanel({
                 maxLength={80}
                 value={categorySubtype}
                 onChange={(e) => setCategorySubtype(e.target.value)}
-                placeholder="Contoh: Pos layanan, balai kecil"
+                placeholder={
+                  isEn ? 'e.g. Service post, small hall' : 'Contoh: Pos layanan, balai kecil'
+                }
                 className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
               />
             )}
@@ -137,7 +151,7 @@ export default function BuildingProfilePanel({
               htmlFor="profile-status"
               className="block text-[12px] font-medium text-muted-foreground"
             >
-              Status operasional
+              {isEn ? 'Operational status' : 'Status operasional'}
             </label>
             <select
               id="profile-status"
@@ -145,7 +159,7 @@ export default function BuildingProfilePanel({
               onChange={(e) => setOperationalStatus(e.target.value as OperationalStatus)}
               className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
             >
-              {OPERATIONAL_STATUS_OPTIONS.map((opt) => (
+              {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -212,7 +226,7 @@ export default function BuildingProfilePanel({
             disabled={busy}
             className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
           >
-            {busy ? 'Menyimpan...' : 'Simpan Profil'}
+            {busy ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Save Profile' : 'Simpan Profil'}
           </button>
         </>
       )}

@@ -35,7 +35,7 @@ Modern geospatial workspace with approachable, practical Indonesian UI. Map-firs
 Unknown recognition != candidate state; own home != recognition enum; vacant != unknown. Own home overlay may visually take priority without changing recognition. Use outline/label/icon and accessible name to distinguish; no color-only differentiation. Occupancy status is separate text or filter. Candidate footprints remain subdued. Selected outline visible against imagery; don't recolor unrelated neighbors. Map fill colors may need a dark/satellite contrast variant, validated against actual tiles.
 
 ## Typography
-Inter (preferred), system-ui fallback. Self-host or approved font source; default system font if unavailable.
+**Geist** (PO-approved update 2026-12-27, replacing Inter; `Geist Mono` for audit codes/tokens/coordinates), `system-ui` fallback via `next/font/google`. Self-hosted automatically at build time by Next.js; fallback to system font if unavailable. `text-rendering: optimizeLegibility`, ligatures/kerning enabled, tight heading tracking (`-0.02em` on `h1`/`h2`), and `tabular-nums` on counts/metrics.
 | Role | Size / line / weight |
 |---|---|
 | Page title desktop | 23px / 30px / 650–700 |

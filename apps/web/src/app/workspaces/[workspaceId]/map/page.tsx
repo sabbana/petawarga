@@ -32,7 +32,8 @@ import {
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AppShell from '@/components/layout/app-shell';
+import { useWorkspaceContext } from '@/components/layout/workspace-context';
+import { useI18n } from '@/lib/i18n';
 import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
 import { StatusBadge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
@@ -121,7 +122,22 @@ export default function MapPage() {
   const [webGlMissing, setWebGlMissing] = useState(false);
 
   const toast = useToast();
+  const { locale, t } = useI18n();
+  const isEn = locale === 'en';
+  const localizedClassifications = useMemo(
+    () =>
+      CLASSIFICATIONS.map((c) => ({
+        value: c.value,
+        label: formatClassification(c.value, locale),
+      })),
+    [locale],
+  );
   const [areas, setAreas] = useState<AreaDto[]>([]);
+  const workspaceCtx = useWorkspaceContext();
+  const currentWorkspace = workspaceCtx?.workspace ?? null;
+  const canManageSharing = Boolean(
+    currentWorkspace && currentWorkspace.role === 'OWNER' && currentWorkspace.visibility === 'SHARED',
+  );
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
@@ -168,8 +184,22 @@ export default function MapPage() {
       if (!mountedRef.current) return;
       setLocating(false);
 
+      const activeEn =
+        typeof document !== 'undefined' ? document.documentElement.lang === 'en' : isEn;
       if (!result.ok) {
-        toast.warning(result.message);
+        if (activeEn) {
+          const enMsg =
+            result.reason === 'denied'
+              ? 'Location permission denied. Using temporary default map location.'
+              : result.reason === 'timeout'
+                ? 'Location request timed out. Using temporary default map location.'
+                : result.reason === 'unsupported'
+                  ? 'Browser does not support device location. Using temporary default map location.'
+                  : 'Device location unavailable. Using temporary default map location.';
+          toast.warning(enMsg);
+        } else {
+          toast.warning(result.message);
+        }
         return;
       }
 
@@ -189,9 +219,13 @@ export default function MapPage() {
       }
       const accuracyLabel =
         location.accuracyMeters !== null ? ` (±${location.accuracyMeters} m)` : '';
-      toast.info(`Peta dipusatkan ke lokasi perangkat${accuracyLabel} (tidak disimpan).`);
+      toast.info(
+        activeEn
+          ? `Map centered on device location${accuracyLabel} (not saved).`
+          : `Peta dipusatkan ke lokasi perangkat${accuracyLabel} (tidak disimpan).`,
+      );
     },
-    [toast],
+    [isEn, toast],
   );
 
   useEffect(() => {
@@ -246,7 +280,13 @@ export default function MapPage() {
         setBuildings(res.items);
         if (res.truncated && !truncatedNotifiedRef.current) {
           truncatedNotifiedRef.current = true;
-          toast.warning('Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.');
+          const activeEn =
+            typeof document !== 'undefined' ? document.documentElement.lang === 'en' : isEn;
+          toast.warning(
+            activeEn
+              ? 'Showing the first 500 buildings. Zoom in to see all.'
+              : 'Menampilkan 500 bangunan pertama. Perbesar peta untuk melihat seluruhnya.',
+          );
         } else if (!res.truncated) {
           truncatedNotifiedRef.current = false;
         }
@@ -256,10 +296,18 @@ export default function MapPage() {
           router.replace('/login');
           return;
         }
-        toast.error(err instanceof ApiClientError ? err.message : 'Gagal memuat bangunan.');
+        const activeEn =
+          typeof document !== 'undefined' ? document.documentElement.lang === 'en' : isEn;
+        toast.error(
+          err instanceof ApiClientError
+            ? err.message
+            : activeEn
+              ? 'Failed to load buildings.'
+              : 'Gagal memuat bangunan.',
+        );
       }
     },
-    [router, selectedAreaId, toast, workspaceId],
+    [isEn, router, selectedAreaId, toast, workspaceId],
   );
 
   useEffect(() => {
@@ -319,9 +367,18 @@ export default function MapPage() {
     try {
       const res = await searchWorkspace(workspaceId, trimmed, selectedAreaId || undefined);
       setSearchResults(res.items);
-      if (res.items.length === 0) toast.info(`Tidak ada hasil untuk "${trimmed}".`);
+      if (res.items.length === 0)
+        toast.info(
+          isEn ? `No results for "${trimmed}".` : `Tidak ada hasil untuk "${trimmed}".`,
+        );
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mencari data.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to search data.'
+            : 'Gagal mencari data.',
+      );
     } finally {
       setSearching(false);
     }
@@ -355,15 +412,25 @@ export default function MapPage() {
         await fetchViewport(bbox);
         if (current?.status === 'SUCCEEDED') {
           toast.success(
-            `Pemindaian selesai (${current.provider}): ${current.processedCount} kandidat diproses.`,
+            isEn
+              ? `Scan complete (${current.provider}): ${current.processedCount} candidates processed.`
+              : `Pemindaian selesai (${current.provider}): ${current.processedCount} kandidat diproses.`,
           );
         } else if (current?.status === 'FAILED') {
-          toast.error(`Pemindaian gagal (${current.errorCode ?? 'UNKNOWN'}). Coba ulangi.`);
+          toast.error(
+            isEn
+              ? `Scan failed (${current.errorCode ?? 'UNKNOWN'}). Please retry.`
+              : `Pemindaian gagal (${current.errorCode ?? 'UNKNOWN'}). Coba ulangi.`,
+          );
         }
         return;
       }
     }
-    toast.warning('Pemindaian masih berjalan di latar belakang. Geser peta untuk menyegarkan.');
+    toast.warning(
+      isEn
+        ? 'Scan is still running in the background. Pan the map to refresh.'
+        : 'Pemindaian masih berjalan di latar belakang. Geser peta untuk menyegarkan.',
+    );
   }
 
   async function handleStartDiscovery(): Promise<void> {
@@ -372,7 +439,11 @@ export default function MapPage() {
     try {
       const job = await startDiscoveryJob(workspaceId, selectedAreaId);
       setJobs((prev) => [job, ...prev.filter((j) => j.jobId !== job.jobId)]);
-      toast.info(`Job pemindaian (${job.provider}) sedang diproses...`);
+      toast.info(
+        isEn
+          ? `Scanning job (${job.provider}) in progress...`
+          : `Job pemindaian (${job.provider}) sedang diproses...`,
+      );
       if (job.status === 'PENDING' || job.status === 'RUNNING') {
         await pollDiscoveryJob(job.jobId);
       } else {
@@ -380,7 +451,13 @@ export default function MapPage() {
         await fetchViewport(bbox);
       }
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal memulai pemindaian bangunan.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to start building scan.'
+            : 'Gagal memulai pemindaian bangunan.',
+      );
     } finally {
       setDiscovering(false);
     }
@@ -390,10 +467,20 @@ export default function MapPage() {
     setDiscovering(true);
     try {
       const job = await retryDiscoveryJob(workspaceId, jobId);
-      toast.info(`Mengulang pemindaian (${job.provider})...`);
+      toast.info(
+        isEn
+          ? `Retrying scan (${job.provider})...`
+          : `Mengulang pemindaian (${job.provider})...`,
+      );
       await pollDiscoveryJob(jobId);
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal mengulang job pemindaian.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to retry scanning job.'
+            : 'Gagal mengulang job pemindaian.',
+      );
     } finally {
       setDiscovering(false);
     }
@@ -414,10 +501,16 @@ export default function MapPage() {
       setLabel('');
       setDrawMode('select');
       setSelectedBuildingId(created.id);
-      toast.success('Bangunan berhasil disimpan.');
+      toast.success(isEn ? 'Building saved.' : 'Bangunan berhasil disimpan.');
       await Promise.all([fetchViewport(bbox), loadInsights()]);
     } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : 'Gagal menyimpan bangunan.');
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to save building.'
+            : 'Gagal menyimpan bangunan.',
+      );
     }
   }
 
@@ -426,24 +519,27 @@ export default function MapPage() {
     const lon = Number(manualLon);
     const lat = Number(manualLat);
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
-      toast.warning('Koordinat harus berupa angka valid.');
+      toast.warning(
+        isEn ? 'Coordinates must be valid numbers.' : 'Koordinat harus berupa angka valid.',
+      );
       return;
     }
     await handleGeometryCreated({ type: 'Point', coordinates: [lon, lat] }, 'MANUAL_MARKER');
   }
 
   return (
-    <AppShell workspaceId={workspaceId} fullBleed>
+    <>
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
         <div className="min-w-0">
           <h1 className="text-[20px] leading-[26px] font-semibold tracking-tight text-foreground min-[791px]:text-[22px]">
-            Peta Lingkungan
+            {t('mapTitle')}
           </h1>
           {insights && (
             <p className="text-[12px] text-muted-foreground">
-              {insights.totalHouses} rumah terdaftar · {insights.knownCount} dikenal (
-              {insights.knownPercent}%) · {insights.unknownCount} belum dikenal
+              {isEn
+                ? `${insights.totalHouses} registered houses · ${insights.knownCount} known (${insights.knownPercent}%) · ${insights.unknownCount} unknown`
+                : `${insights.totalHouses} rumah terdaftar · ${insights.knownCount} dikenal (${insights.knownPercent}%) · ${insights.unknownCount} belum dikenal`}
             </p>
           )}
         </div>
@@ -467,7 +563,7 @@ export default function MapPage() {
               }`}
             >
               <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              Peta
+              {t('viewMap')}
             </button>
             <button
               type="button"
@@ -481,7 +577,7 @@ export default function MapPage() {
               }`}
             >
               <List className="h-3.5 w-3.5" aria-hidden="true" />
-              Daftar
+              {t('viewList')}
             </button>
           </div>
 
@@ -494,7 +590,7 @@ export default function MapPage() {
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground hover:opacity-90 min-[791px]:min-h-[36px]"
           >
             <MapPin className="h-4 w-4" aria-hidden="true" />
-            Tambah rumah
+            {t('addHouseBtn')}
           </button>
         </div>
       </div>
@@ -508,7 +604,11 @@ export default function MapPage() {
             }}
             className="relative flex min-w-[200px] flex-1 gap-1.5"
             role="search"
-            aria-label="Cari rumah, keluarga, atau catatan pribadi"
+            aria-label={
+              isEn
+                ? 'Search houses, families, or private notes'
+                : 'Cari rumah, keluarga, atau catatan pribadi'
+            }
           >
             <div className="relative flex-1">
               <Search
@@ -517,8 +617,12 @@ export default function MapPage() {
               />
               <input
                 type="search"
-                aria-label="Cari rumah, anggota, atau catatan pribadi"
-                placeholder="Cari rumah, warga, atau catatan..."
+                aria-label={
+                  isEn
+                    ? 'Search houses, members, or private notes'
+                    : 'Cari rumah, anggota, atau catatan pribadi'
+                }
+                placeholder={t('searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -532,32 +636,38 @@ export default function MapPage() {
               disabled={searching}
               className="min-h-[44px] rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px]"
             >
-              {searching ? '...' : 'Cari'}
+              {searching ? '...' : t('searchBtn')}
             </button>
           </form>
 
           <select
-            aria-label="Filter area"
+            aria-label={isEn ? 'Area filter' : 'Filter area'}
             value={selectedAreaId}
             onChange={(e) => setSelectedAreaId(e.target.value)}
             className="min-h-[44px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground min-[791px]:min-h-[36px]"
           >
-            <option value="">Semua area</option>
+            <option value="">{t('allAreas')}</option>
             {areas.map((area) => (
               <option key={area.id} value={area.id}>
-                {area.name} ({formatAreaKind(area.kind)})
+                {area.name} ({formatAreaKind(area.kind, locale)})
               </option>
             ))}
           </select>
 
-          <div className="flex flex-wrap gap-1.5" aria-label="Lapisan peta">
+          <div className="flex flex-wrap gap-1.5" aria-label={isEn ? 'Map layers' : 'Lapisan peta'}>
             {providers.map((p) => (
               <button
                 key={p.kind}
                 type="button"
                 disabled={!p.enabled}
                 onClick={() => setBasemapKind(p.kind)}
-                title={!p.enabled ? 'API key satelit belum dikonfigurasi' : undefined}
+                title={
+                  !p.enabled
+                    ? isEn
+                      ? 'Satellite API key is not configured'
+                      : 'API key satelit belum dikonfigurasi'
+                    : undefined
+                }
                 className={`inline-flex min-h-[44px] items-center gap-1 rounded-[8px] border px-2.5 text-[13px] font-medium min-[791px]:min-h-[36px] ${
                   activeBasemap.kind === p.kind
                     ? 'border-accent bg-accent-surface text-accent'
@@ -565,19 +675,28 @@ export default function MapPage() {
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                {p.label}
+                {p.kind === 'satellite'
+                  ? isEn
+                    ? 'Satellite'
+                    : 'Satelit'
+                  : isEn
+                    ? 'Street Map'
+                    : 'Peta Jalan'}
               </button>
             ))}
           </div>
         </div>
 
         {viewMode === 'map' && !webGlMissing && (
-          <div className="flex flex-wrap items-center gap-1.5" aria-label="Alat gambar peta">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            aria-label={isEn ? 'Map drawing tools' : 'Alat gambar peta'}
+          >
             {(
               [
-                { id: 'select', label: 'Pilih', icon: MousePointer2 },
-                { id: 'polygon', label: 'Poligon', icon: Pentagon },
-                { id: 'point', label: 'Penanda', icon: MapPin },
+                { id: 'select', label: isEn ? 'Select' : 'Pilih', icon: MousePointer2 },
+                { id: 'polygon', label: isEn ? 'Polygon' : 'Poligon', icon: Pentagon },
+                { id: 'point', label: isEn ? 'Marker' : 'Penanda', icon: MapPin },
               ] as Array<{ id: DrawToolMode; label: string; icon: typeof MousePointer2 }>
             ).map((tool) => {
               const Icon = tool.icon;
@@ -607,7 +726,13 @@ export default function MapPage() {
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-background disabled:opacity-50 min-[791px]:min-h-[36px]"
             >
               <LocateFixed className="h-3.5 w-3.5 text-[#3976CA]" aria-hidden="true" />
-              {locating ? 'Mencari...' : 'Lokasi saya'}
+              {locating
+                ? isEn
+                  ? 'Locating...'
+                  : 'Mencari...'
+                : isEn
+                  ? 'My location'
+                  : 'Lokasi saya'}
             </button>
 
             <button
@@ -618,23 +743,31 @@ export default function MapPage() {
               }}
               title={
                 !selectedArea?.boundary
-                  ? 'Pilih area yang memiliki batas poligon terlebih dahulu'
+                  ? isEn
+                    ? 'Select an area with a polygon boundary first'
+                    : 'Pilih area yang memiliki batas poligon terlebih dahulu'
                   : undefined
               }
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface disabled:opacity-50 min-[791px]:min-h-[36px]"
             >
               <Scan className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              {discovering ? 'Memindai...' : 'Temukan bangunan'}
+              {discovering
+                ? isEn
+                  ? 'Scanning...'
+                  : 'Memindai...'
+                : isEn
+                  ? 'Discover buildings'
+                  : 'Temukan bangunan'}
             </button>
 
             {drawMode !== 'select' && (
               <select
-                aria-label="Klasifikasi bangunan baru"
+                aria-label={isEn ? 'New building classification' : 'Klasifikasi bangunan baru'}
                 value={classification}
                 onChange={(e) => setClassification(e.target.value as BuildingClassification)}
                 className="min-h-[44px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground min-[791px]:min-h-[36px]"
               >
-                {CLASSIFICATIONS.map((c) => (
+                {localizedClassifications.map((c) => (
                   <option key={c.value} value={c.value}>
                     {c.label}
                   </option>
@@ -646,7 +779,7 @@ export default function MapPage() {
 
         {searchResults.length > 0 && (
           <ul
-            aria-label="Hasil pencarian"
+            aria-label={isEn ? 'Search results' : 'Hasil pencarian'}
             className="divide-y divide-border overflow-hidden rounded-[8px] border border-border bg-surface"
           >
             {searchResults.map((item) => (
@@ -664,7 +797,7 @@ export default function MapPage() {
                       </span>
                     ) : null}
                   </span>
-                  <StatusBadge tone="unknown">{formatSearchKind(item.kind)}</StatusBadge>
+                  <StatusBadge tone="unknown">{formatSearchKind(item.kind, locale)}</StatusBadge>
                 </button>
               </li>
             ))}
@@ -680,14 +813,27 @@ export default function MapPage() {
             className="rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[12px] text-accent"
           >
             {drawMode === 'polygon'
-              ? 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
-              : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
+              ? isEn
+                ? 'Polygon Mode: click building corners on the map, then click the first point or double-click to save.'
+                : 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
+              : isEn
+                ? 'Marker Mode: click once at the house location on the map.'
+                : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
           </p>
         )}
         {!satelliteEnabled && (
           <p className="text-[12px] text-muted-foreground">
-            Satelit nonaktif (isi <code>NEXT_PUBLIC_ESRI_API_KEY</code> di <code>.env</code>). Cek
-            umur citra di{' '}
+            {isEn ? (
+              <>
+                Satellite disabled (set <code>NEXT_PUBLIC_ESRI_API_KEY</code> in <code>.env</code>
+                ). Check imagery date on{' '}
+              </>
+            ) : (
+              <>
+                Satelit nonaktif (isi <code>NEXT_PUBLIC_ESRI_API_KEY</code> di <code>.env</code>).
+                Cek umur citra di{' '}
+              </>
+            )}
             <a
               href="https://livingatlas.arcgis.com/wayback/"
               target="_blank"
@@ -705,8 +851,10 @@ export default function MapPage() {
             className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-border bg-surface px-3 py-1.5 text-[12px] text-muted-foreground"
           >
             <span>
-              Pemindaian terakhir: <strong className="text-foreground">{latestJob.status}</strong> ·{' '}
-              {latestJob.processedCount} kandidat ({latestJob.pagesProcessed} hal.)
+              {isEn ? 'Last scan' : 'Pemindaian terakhir'}:{' '}
+              <strong className="text-foreground">{latestJob.status}</strong> ·{' '}
+              {latestJob.processedCount} {isEn ? 'candidates' : 'kandidat'} (
+              {latestJob.pagesProcessed} {isEn ? 'p.' : 'hal.'})
               {latestJob.errorCode ? ` · ${latestJob.errorCode}` : ''}
             </span>
             {latestJob.status === 'FAILED' && (
@@ -717,7 +865,7 @@ export default function MapPage() {
                 }}
                 className="rounded-[6px] border border-border px-2 py-0.5 font-medium text-foreground hover:bg-background"
               >
-                Ulangi
+                {isEn ? 'Retry' : 'Ulangi'}
               </button>
             )}
           </div>
@@ -727,7 +875,9 @@ export default function MapPage() {
             role="status"
             className="rounded-[8px] border border-warning/30 bg-warning-surface px-3 py-2 text-[13px] text-foreground"
           >
-            WebGL tidak tersedia. Menggunakan tampilan daftar.
+            {isEn
+              ? 'WebGL is unavailable. Using list view instead.'
+              : 'WebGL tidak tersedia. Menggunakan tampilan daftar.'}
           </p>
         )}
       </div>
@@ -756,15 +906,28 @@ export default function MapPage() {
               />
               <div className="mt-2 space-y-2 rounded-[8px] border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground">
                 <ul
-                  aria-label="Keterangan warna peta"
+                  aria-label={isEn ? 'Map color legend' : 'Keterangan warna peta'}
                   className="flex flex-wrap gap-x-4 gap-y-1.5"
                 >
                   {[
-                    { color: MAP_STATUS_COLORS.known, label: 'Sudah dikenal' },
-                    { color: MAP_STATUS_COLORS.partial, label: 'Dikenal sebagian' },
-                    { color: MAP_STATUS_COLORS.unknown, label: 'Belum dikenal' },
-                    { color: MAP_STATUS_COLORS.candidate, label: 'Kandidat', dashed: true },
-                    { color: MAP_STATUS_COLORS.ownHomeOverlay, label: 'Rumah saya' },
+                    { color: MAP_STATUS_COLORS.known, label: isEn ? 'Known' : 'Sudah dikenal' },
+                    {
+                      color: MAP_STATUS_COLORS.partial,
+                      label: isEn ? 'Partially known' : 'Dikenal sebagian',
+                    },
+                    {
+                      color: MAP_STATUS_COLORS.unknown,
+                      label: isEn ? 'Unknown' : 'Belum dikenal',
+                    },
+                    {
+                      color: MAP_STATUS_COLORS.candidate,
+                      label: isEn ? 'Candidate' : 'Kandidat',
+                      dashed: true,
+                    },
+                    {
+                      color: MAP_STATUS_COLORS.ownHomeOverlay,
+                      label: isEn ? 'My home' : 'Rumah saya',
+                    },
                   ].map((item) => (
                     <li key={item.label} className="flex items-center gap-1.5">
                       <span
@@ -777,18 +940,42 @@ export default function MapPage() {
                   ))}
                 </ul>
                 <ul
-                  aria-label="Keterangan ikon jenis bangunan"
+                  aria-label={isEn ? 'Building type icon legend' : 'Keterangan ikon jenis bangunan'}
                   className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2"
                 >
                   {[
-                    { Icon: Home, color: MAP_STATUS_COLORS.known, label: 'Rumah' },
-                    { Icon: Store, color: BUILDING_TYPE_COLORS.COMMERCIAL, label: 'Toko / Usaha' },
-                    { Icon: Landmark, color: BUILDING_TYPE_COLORS.RELIGIOUS, label: 'Tempat Ibadah' },
-                    { Icon: Building2, color: BUILDING_TYPE_COLORS.PUBLIC_FACILITY, label: 'Fasilitas Umum' },
-                    { Icon: GraduationCap, color: BUILDING_TYPE_COLORS.EDUCATION, label: 'Sekolah' },
-                    { Icon: Warehouse, color: BUILDING_TYPE_COLORS.STORAGE, label: 'Gudang' },
-                    { Icon: Tag, color: BUILDING_TYPE_COLORS.OTHER, label: 'Lainnya' },
-                    { Icon: HelpCircle, color: BUILDING_TYPE_COLORS.UNKNOWN, label: 'Belum Diketahui' },
+                    { Icon: Home, color: MAP_STATUS_COLORS.known, label: isEn ? 'House' : 'Rumah' },
+                    {
+                      Icon: Store,
+                      color: BUILDING_TYPE_COLORS.COMMERCIAL,
+                      label: isEn ? 'Shop / Business' : 'Toko / Usaha',
+                    },
+                    {
+                      Icon: Landmark,
+                      color: BUILDING_TYPE_COLORS.RELIGIOUS,
+                      label: isEn ? 'Place of Worship' : 'Tempat Ibadah',
+                    },
+                    {
+                      Icon: Building2,
+                      color: BUILDING_TYPE_COLORS.PUBLIC_FACILITY,
+                      label: isEn ? 'Public Facility' : 'Fasilitas Umum',
+                    },
+                    {
+                      Icon: GraduationCap,
+                      color: BUILDING_TYPE_COLORS.EDUCATION,
+                      label: isEn ? 'School' : 'Sekolah',
+                    },
+                    {
+                      Icon: Warehouse,
+                      color: BUILDING_TYPE_COLORS.STORAGE,
+                      label: isEn ? 'Storage' : 'Gudang',
+                    },
+                    { Icon: Tag, color: BUILDING_TYPE_COLORS.OTHER, label: isEn ? 'Other' : 'Lainnya' },
+                    {
+                      Icon: HelpCircle,
+                      color: BUILDING_TYPE_COLORS.UNKNOWN,
+                      label: isEn ? 'Unknown' : 'Belum Diketahui',
+                    },
                   ].map(({ Icon, color, label: itemLabel }) => (
                     <li key={itemLabel} className="flex items-center gap-1.5">
                       <span
@@ -805,7 +992,10 @@ export default function MapPage() {
               </div>
             </>
           ) : (
-            <section className="space-y-3" aria-label="Alternatif daftar bangunan">
+            <section
+              className="space-y-3"
+              aria-label={isEn ? 'Building list alternative' : 'Alternatif daftar bangunan'}
+            >
               <form
                 onSubmit={handleManualMarkerSubmit}
                 className="grid gap-3 rounded-[10px] border border-border bg-surface p-4 sm:grid-cols-3"
@@ -851,20 +1041,22 @@ export default function MapPage() {
                     }}
                     className="min-h-[44px] rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface"
                   >
-                    Lokasi
+                    {isEn ? 'Locate' : 'Lokasi'}
                   </button>
                   <button
                     type="submit"
                     className="min-h-[44px] flex-1 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
                   >
-                    Simpan
+                    {isEn ? 'Save' : 'Simpan'}
                   </button>
                 </div>
               </form>
 
               {buildings.length === 0 ? (
                 <div className="rounded-[10px] border border-dashed border-border bg-surface p-6 text-center text-[13px] text-muted-foreground">
-                  Belum ada bangunan di viewport ini.
+                  {isEn
+                    ? 'No buildings in this viewport yet.'
+                    : 'Belum ada bangunan di viewport ini.'}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -894,16 +1086,18 @@ export default function MapPage() {
                     >
                       <div>
                         <p className="text-[14px] font-semibold text-foreground">
-                          {formatClassification(item.classification)}
-                          {item.isHome ? ' · Rumah saya' : ''}
+                          {formatClassification(item.classification, locale)}
+                          {item.isHome ? (isEn ? ' · My home' : ' · Rumah saya') : ''}
                         </p>
                         <p className="text-[12px] text-muted-foreground">
-                          {formatMappingMethod(item.mappingMethod)}
-                          {item.recognition ? ` · ${formatRecognition(item.recognition)}` : ''}
+                          {formatMappingMethod(item.mappingMethod, locale)}
+                          {item.recognition
+                            ? ` · ${formatRecognition(item.recognition, locale)}`
+                            : ''}
                         </p>
                       </div>
                       <StatusBadge tone={item.state === 'REGISTERED' ? 'known' : 'candidate'}>
-                        {formatBuildingState(item.state)}
+                        {formatBuildingState(item.state, locale)}
                       </StatusBadge>
                     </button>
                   ))}
@@ -915,7 +1109,7 @@ export default function MapPage() {
 
         {/* Right contextual panel (stacked on mobile) */}
         <aside
-          aria-label="Panel detail bangunan"
+          aria-label={isEn ? 'Building detail panel' : 'Panel detail bangunan'}
           className="min-w-0 min-[791px]:max-h-[calc(100vh-190px)] min-[791px]:overflow-y-auto"
         >
           {selectedDetail ? (
@@ -923,7 +1117,8 @@ export default function MapPage() {
               key={`${selectedDetail.id}:${selectedDetail.version}`}
               workspaceId={workspaceId}
               building={selectedDetail}
-              classifications={CLASSIFICATIONS}
+              classifications={localizedClassifications}
+              canManageSharing={canManageSharing}
               onUpdated={(updated, message) => {
                 toast.success(message);
                 setSelectedDetail(updated);
@@ -940,15 +1135,18 @@ export default function MapPage() {
           ) : (
             <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-border bg-surface px-4 py-8 text-center">
               <MapPin className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-              <p className="mt-2 text-[14px] font-semibold text-foreground">Pilih bangunan</p>
+              <p className="mt-2 text-[14px] font-semibold text-foreground">
+                {isEn ? 'Select a building' : 'Pilih bangunan'}
+              </p>
               <p className="mt-1 text-[12px] text-muted-foreground">
-                Ketuk bangunan pada peta atau daftar untuk melihat detail, keluarga, foto, dan
-                catatan pribadi.
+                {isEn
+                  ? 'Tap a building on the map or list to view details, households, photos, and private notes.'
+                  : 'Ketuk bangunan pada peta atau daftar untuk melihat detail, keluarga, foto, dan catatan pribadi.'}
               </p>
             </div>
           )}
         </aside>
       </div>
-    </AppShell>
+    </>
   );
 }

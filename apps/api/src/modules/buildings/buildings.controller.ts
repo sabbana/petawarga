@@ -107,6 +107,7 @@ export class BuildingsController {
       state: validState,
       classification: validClassification,
       actorUserId: actor.userId,
+      role: access.role,
     });
 
     return buildDetailEnvelope(traceId, 'PW-BUILDING-200', { id: 'Berhasil', en: 'Success' }, data);
@@ -150,6 +151,7 @@ export class BuildingsController {
       access.workspaceId,
       buildingId,
       actor.userId,
+      access.role,
     );
     res.setHeader('ETag', `"${detail.version}"`);
     return buildDetailEnvelope(
@@ -337,7 +339,11 @@ export class BuildingsController {
         en: 'Invalid building ID format',
       });
     }
-    const profile = await this.buildingsService.getProfile(access.workspaceId, buildingId);
+    const profile = await this.buildingsService.getProfile(
+      access.workspaceId,
+      buildingId,
+      access.role,
+    );
     if (profile) {
       res.setHeader('ETag', `"${profile.version}"`);
     }
