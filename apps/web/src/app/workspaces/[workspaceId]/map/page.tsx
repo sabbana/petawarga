@@ -48,7 +48,11 @@ import {
   startDiscoveryJob,
 } from '@/lib/api-client';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
-import { BUILDING_TYPE_COLORS } from '@/lib/map-markers';
+import {
+  BUILDING_FOCUS_ZOOM,
+  BUILDING_TYPE_COLORS,
+  getPolygonCenter,
+} from '@/lib/map-markers';
 import {
   computeBboxAround,
   type DeviceLocation,
@@ -144,6 +148,7 @@ export default function MapPage() {
 
   const abortRef = useRef<AbortController | null>(null);
   const locationRequestIdRef = useRef(0);
+  const focusedInitialIdRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -271,11 +276,25 @@ export default function MapPage() {
       .then((detail) => {
         if (!active) return;
         setSelectedDetail(detail);
-        if (initialBuildingId && detail.id === initialBuildingId && detail.geometry.type === 'Point') {
-          const [lon, lat] = detail.geometry.coordinates;
-          locationRequestIdRef.current += 1;
-          setCenterTarget({ lon, lat, requestId: locationRequestIdRef.current, animate: false });
-          setBbox(computeBboxAround(lon, lat));
+        if (
+          initialBuildingId &&
+          detail.id === initialBuildingId &&
+          focusedInitialIdRef.current !== initialBuildingId
+        ) {
+          const center = getPolygonCenter(detail.geometry);
+          if (center) {
+            focusedInitialIdRef.current = initialBuildingId;
+            const [lon, lat] = center;
+            locationRequestIdRef.current += 1;
+            setCenterTarget({
+              lon,
+              lat,
+              zoom: BUILDING_FOCUS_ZOOM,
+              requestId: locationRequestIdRef.current,
+              animate: true,
+            });
+            setBbox(computeBboxAround(lon, lat));
+          }
         }
       })
       .catch(() => {
@@ -311,7 +330,13 @@ export default function MapPage() {
     if (item.center) {
       const [lon, lat] = item.center;
       locationRequestIdRef.current += 1;
-      setCenterTarget({ lon, lat, requestId: locationRequestIdRef.current, animate: true });
+      setCenterTarget({
+        lon,
+        lat,
+        zoom: BUILDING_FOCUS_ZOOM,
+        requestId: locationRequestIdRef.current,
+        animate: true,
+      });
       setBbox(computeBboxAround(lon, lat));
     }
     setSearchResults([]);
@@ -882,7 +907,20 @@ export default function MapPage() {
                     <button
                       key={item.buildingId}
                       type="button"
-                      onClick={() => setSelectedBuildingId(item.buildingId)}
+                      onClick={() => {
+                        setSelectedBuildingId(item.buildingId);
+                        const center = getPolygonCenter(item.geometry);
+                        if (center) {
+                          locationRequestIdRef.current += 1;
+                          setCenterTarget({
+                            lon: center[0],
+                            lat: center[1],
+                            zoom: BUILDING_FOCUS_ZOOM,
+                            requestId: locationRequestIdRef.current,
+                            animate: true,
+                          });
+                        }
+                      }}
                       className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-[10px] border p-3.5 text-left ${
                         selectedBuildingId === item.buildingId
                           ? 'border-accent bg-accent-surface/60'

@@ -16,6 +16,9 @@ export type MarkerIconKey =
   | 'other'
   | 'unknown';
 
+export const DEFAULT_MAP_ZOOM = 16;
+export const BUILDING_FOCUS_ZOOM = 19;
+
 /**
  * Harmonious, color-blind-considerate hues for non-residential building classifications.
  * Residential buildings strictly use MAP_STATUS_COLORS recognition colors (BR-10).

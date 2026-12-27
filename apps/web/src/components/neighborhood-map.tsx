@@ -9,6 +9,7 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { DeviceLocation } from '@/lib/device-location';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 import {
+  DEFAULT_MAP_ZOOM,
   getAllMarkerSpriteDefinitions,
   getPolygonCenter,
   resolveMarkerStyle,
@@ -20,6 +21,7 @@ export type DrawToolMode = 'select' | 'polygon' | 'point';
 export interface MapCenterTarget {
   lon: number;
   lat: number;
+  zoom?: number;
   requestId: number;
   animate?: boolean;
 }
@@ -41,7 +43,7 @@ const BUILDINGS_SOURCE_ID = 'pw-buildings-source';
 const POLYGON_BADGES_SOURCE_ID = 'pw-polygon-badges-source';
 // Neutral synthetic default center (non-residential public/synthetic reference point).
 const DEFAULT_CENTER: [number, number] = [110.0, -7.0];
-const DEFAULT_ZOOM = 16;
+const DEFAULT_ZOOM = DEFAULT_MAP_ZOOM;
 
 function isWebGlSupported(): boolean {
   if (typeof window === 'undefined') return false;
@@ -224,6 +226,7 @@ export default function NeighborhoodMap({
       const initialCenter: [number, number] = initialTarget
         ? [initialTarget.lon, initialTarget.lat]
         : DEFAULT_CENTER;
+      const initialZoom = initialTarget?.zoom ?? DEFAULT_ZOOM;
       if (initialTarget) {
         lastAppliedTargetIdRef.current = initialTarget.requestId;
       }
@@ -232,7 +235,7 @@ export default function NeighborhoodMap({
         container: containerRef.current,
         style: basemap.styleUrl,
         center: initialCenter,
-        zoom: DEFAULT_ZOOM,
+        zoom: initialZoom,
         attributionControl: false,
       });
       mapRef.current = map;
@@ -431,10 +434,11 @@ export default function NeighborhoodMap({
 
     lastAppliedTargetIdRef.current = centerTarget.requestId;
     const map = mapRef.current;
+    const targetZoom = centerTarget.zoom ?? DEFAULT_ZOOM;
     if (centerTarget.animate) {
-      map.flyTo({ center: [centerTarget.lon, centerTarget.lat], zoom: DEFAULT_ZOOM });
+      map.flyTo({ center: [centerTarget.lon, centerTarget.lat], zoom: targetZoom });
     } else {
-      map.jumpTo({ center: [centerTarget.lon, centerTarget.lat], zoom: DEFAULT_ZOOM });
+      map.jumpTo({ center: [centerTarget.lon, centerTarget.lat], zoom: targetZoom });
     }
     const b = map.getBounds();
     onViewportRef.current(
