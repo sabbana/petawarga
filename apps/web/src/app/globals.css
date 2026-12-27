@@ -94,3 +94,76 @@ body {
     font-size: 16px;
   }
 }
+
+/* Gentle isometric village scene animations (pauses via data-paused or reduced-motion). */
+@keyframes pw-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pw-drift {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes pw-walk {
+  0%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(12px, -6px);
+  }
+}
+
+@keyframes pw-walk-alt {
+  0%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(-10px, 5px);
+  }
+}
+
+.pw-anim-float {
+  animation: pw-float 3.2s ease-in-out infinite;
+}
+
+.pw-anim-drift {
+  animation: pw-drift 9s ease-in-out infinite;
+}
+
+.pw-anim-walk {
+  animation: pw-walk 7s ease-in-out infinite;
+}
+
+.pw-anim-walk-alt {
+  animation: pw-walk-alt 8s ease-in-out infinite;
+}
+
+[data-paused='true'] .pw-anim-float,
+[data-paused='true'] .pw-anim-drift,
+[data-paused='true'] .pw-anim-walk,
+[data-paused='true'] .pw-anim-walk-alt {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-anim-float,
+  .pw-anim-drift,
+  .pw-anim-walk,
+  .pw-anim-walk-alt {
+    animation: none;
+  }
+}

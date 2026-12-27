@@ -9,6 +9,30 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
   }) => {
     const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:4000';
 
+    // 0. Landing page & Login visual/interactive checks (320px & 1440px)
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /Kenal tetangga/i })).toBeVisible();
+    await page.getByRole('button', { name: /Jelajahi denah/i }).click();
+    await expect(page.getByRole('tab', { name: 'Denah' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Ilustrasi denah')).toBeVisible();
+    await page.getByRole('button', { name: 'Jeda animasi' }).click();
+    await expect(page.getByRole('button', { name: 'Putar animasi' })).toBeVisible();
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `landing overflow at ${width}px`).toBeLessThanOrEqual(1);
+    }
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: /Masuk ke PetaWarga/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Tampilkan kata sandi' }).click();
+    await expect(page.getByLabel('Kata sandi', { exact: true })).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Lupa kata sandi?' }).click();
+    await expect(page.getByText(/belum tersedia di Tahap 1/i)).toBeVisible();
+
     // 1. Privacy notice, PWA manifest, and static-only service worker
     const manifestRes = await request.get(`${baseURL}/manifest.webmanifest`);
     expect(manifestRes.ok()).toBe(true);
@@ -31,7 +55,7 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await page.goto('/register');
     await page.getByLabel(/Nama tampilan/i).fill(`Synthetic ${tag}`);
     await page.getByLabel(/Email/i).fill(email);
-    await page.getByLabel(/Kata sandi/i).fill(password);
+    await page.getByLabel('Kata sandi (min. 10 karakter)', { exact: true }).fill(password);
     await page.getByRole('button', { name: /Buat Akun/i }).click();
 
     await page.waitForURL('**/workspaces');

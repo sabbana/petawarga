@@ -1,8 +1,11 @@
 'use client';
 
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import PublicHeader from '@/components/marketing/public-header';
+import VillageSceneCard from '@/components/marketing/village-scene-card';
 import { ApiClientError, registerAccount } from '@/lib/api-client';
 
 export default function RegisterPage() {
@@ -10,6 +13,7 @@ export default function RegisterPage() {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -24,7 +28,7 @@ export default function RegisterPage() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Koneksi gagal. Periksa jaringan lalu coba lagi.');
+        setError('Gagal terhubung ke server. Coba lagi.');
       }
     } finally {
       setSubmitting(false);
@@ -32,93 +36,144 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Daftar Akun</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Buat akun untuk mulai menyusun peta lingkungan privat Anda.
-        </p>
+    <div className="min-h-screen bg-background px-0 py-0 sm:px-4 sm:py-6">
+      <div className="mx-auto max-w-5xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
+        <PublicHeader rightHref="/" rightLabel="Beranda" />
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-          >
-            {error}
-          </div>
-        )}
+        <main className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
+          <section className="rounded-[20px] bg-accent-surface/65 p-5 sm:p-6">
+            <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+              Mulai dari satu rumah.
+            </h2>
+            <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
+              Buat ruang kerja pribadi Anda. Tidak perlu data KTP/NIK atau nomor telepon.
+            </p>
+            <div className="mt-5">
+              <VillageSceneCard compact />
+            </div>
+          </section>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="displayName" className="block text-sm font-medium text-slate-700">
-              Nama tampilan
-            </label>
-            <input
-              id="displayName"
-              name="displayName"
-              type="text"
-              autoComplete="name"
-              required
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-slate-900 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/20"
-            />
-          </div>
+          <section className="px-1 py-2 sm:px-3">
+            <h1 className="text-[24px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">
+              Daftar PetaWarga
+            </h1>
+            <p className="mt-1.5 text-[14px] text-muted-foreground">
+              Siapkan akun untuk memetakan lingkungan Anda secara privat.
+            </p>
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-slate-900 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/20"
-            />
-          </div>
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 rounded-[10px] border border-destructive/40 bg-surface px-3.5 py-2.5 text-[13px] text-destructive"
+              >
+                {error}
+              </div>
+            )}
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-              Kata sandi (minimal 10 karakter)
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={10}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-slate-900 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/20"
-            />
-          </div>
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="register-name"
+                  className="block text-[13px] font-semibold text-foreground"
+                >
+                  Nama tampilan
+                </label>
+                <input
+                  id="register-name"
+                  name="displayName"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Contoh: Warga Sintetis"
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="mt-1.5 block min-h-[46px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[14px] text-foreground placeholder:text-muted-foreground/70"
+                />
+              </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
-          >
-            {submitting ? 'Membuat akun...' : 'Buat Akun'}
-          </button>
-        </form>
+              <div>
+                <label
+                  htmlFor="register-email"
+                  className="block text-[13px] font-semibold text-foreground"
+                >
+                  Email
+                </label>
+                <input
+                  id="register-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="nama@email.test"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1.5 block min-h-[46px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[14px] text-foreground placeholder:text-muted-foreground/70"
+                />
+              </div>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Sudah punya akun?{' '}
-          <Link href="/login" className="font-medium text-green-700 hover:underline">
-            Masuk
-          </Link>
-        </p>
-        <p className="mt-2 text-center text-xs text-slate-500">
-          <Link href="/privacy" className="underline hover:text-slate-700">
-            Pemberitahuan Privasi
-          </Link>
-        </p>
+              <div>
+                <label
+                  htmlFor="register-password"
+                  className="block text-[13px] font-semibold text-foreground"
+                >
+                  Kata sandi (min. 10 karakter)
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="register-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={10}
+                    placeholder="Buat kata sandi yang kuat"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="block min-h-[46px] w-full rounded-[10px] border border-border bg-surface pr-11 pl-3.5 text-[14px] text-foreground placeholder:text-muted-foreground/70"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-[10px] text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                {submitting ? 'Membuat akun...' : 'Buat Akun'}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-[13px] text-muted-foreground">
+              Sudah punya akun?{' '}
+              <Link href="/login" className="font-semibold text-accent hover:underline">
+                Masuk
+              </Link>
+            </p>
+
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Peta pribadi — data hanya untuk akun Anda.{' '}
+                <Link href="/privacy" className="underline hover:text-foreground">
+                  Privasi
+                </Link>
+              </span>
+            </p>
+          </section>
+        </main>
       </div>
-    </main>
+    </div>
   );
 }
