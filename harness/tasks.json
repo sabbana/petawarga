@@ -115,10 +115,24 @@
       ],
       "title": "Map UI + provider adapter/attribution + viewport + manual geometry",
       "acceptance": "marker/polygon validation, mobile UI, stale query ignored, caps, optional satellite",
-      "status": "in_progress",
+      "status": "in_review",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-04-map-buildings (base main 9d66c61); no tracked .env or secrets",
+        "Installed maplibre-gl@6.23.1, terra-draw@1.42.1 (auto minimumReleaseAgeExclude in pnpm-workspace.yaml), terra-draw-maplibre-gl-adapter@1.5.0",
+        "Migration Buildings1735261200004 applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 13/13, web 3/3) passed",
+        "pnpm test:integration passed (6/6: buildings method/geom CHECK, cross-workspace area FK, GiST index, areas, auth/workspace, PostGIS)",
+        "pnpm test:e2e passed (17/17: geometry mismatch 422, marker->polygon same-ID upgrade, If-Match 409, bbox cap 422, >500 truncated=true, foreign areaId/buildingId 404, areas, auth, health)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web /workspaces/[workspaceId]/map)"
+      ],
+      "review": {
+        "status": "awaiting_review",
+        "reviewer": null,
+        "date": null,
+        "notes": "PW-04 complete and verified. Stop for review before PW-05 (plan at docs/superpowers/plans/2026-12-27-pw05-discovery.md)."
+      }
     },
     {
       "id": "PW-05",
