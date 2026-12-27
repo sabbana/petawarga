@@ -108,7 +108,7 @@ export default function RecognitionNotesPanel({
   return (
     <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
           Perkenalan Pribadi (Hanya Anda)
         </h3>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -116,18 +116,18 @@ export default function RecognitionNotesPanel({
             aria-label="Status perkenalan pribadi"
             value={status}
             onChange={(e) => setStatus(e.target.value as RecognitionStatus)}
-            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900"
+            className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
           >
             <option value="UNKNOWN">Belum Kenal</option>
             <option value="PARTIAL">Kenal Sebagian</option>
             <option value="KNOWN">Sudah Kenal</option>
           </select>
-          <label className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs text-slate-700">
+          <label className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground sm:min-h-[36px]">
             <input
               type="checkbox"
               checked={isHome}
               onChange={(e) => setIsHome(e.target.checked)}
-              className="h-4 w-4 accent-green-700"
+              className="h-4 w-4 accent-primary"
             />
             Rumah saya
           </label>
@@ -137,18 +137,18 @@ export default function RecognitionNotesPanel({
             onClick={() => {
               void handleSaveRecognition();
             }}
-            className="min-h-[40px] rounded-lg border border-green-700 bg-green-50 px-3 text-xs font-medium text-green-800 hover:bg-green-100 disabled:opacity-50"
+            className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
           >
-            Simpan
+            Simpan Perkenalan
           </button>
         </div>
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
           Catatan Pribadi (Privat)
         </h3>
-        <form onSubmit={handleCreateNote} className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <form onSubmit={handleCreateNote} className="mt-2 flex gap-2">
           <input
             type="text"
             aria-label="Tulis catatan pribadi"
@@ -156,12 +156,12 @@ export default function RecognitionNotesPanel({
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             maxLength={2000}
-            className="min-h-[40px] flex-1 rounded-lg border border-slate-300 px-3 text-xs text-slate-900"
+            className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
           />
           <button
             type="submit"
             disabled={busy || !noteText.trim()}
-            className="min-h-[40px] rounded-lg bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
+            className="min-h-[44px] shrink-0 rounded-[8px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground disabled:opacity-50 sm:min-h-[36px]"
           >
             Tambah
           </button>

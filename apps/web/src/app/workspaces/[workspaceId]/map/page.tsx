@@ -705,7 +705,7 @@ export default function MapPage() {
       </div>
 
       {/* Main dominant map + contextual detail panel */}
-      <div className="grid flex-1 gap-3 p-4 min-[791px]:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid flex-1 gap-3 p-4 min-[791px]:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
           {viewMode === 'map' && !webGlMissing ? (
             <>
@@ -845,7 +845,10 @@ export default function MapPage() {
         </div>
 
         {/* Right contextual panel (stacked on mobile) */}
-        <aside aria-label="Panel detail bangunan" className="min-w-0">
+        <aside
+          aria-label="Panel detail bangunan"
+          className="min-w-0 min-[791px]:max-h-[calc(100vh-190px)] min-[791px]:overflow-y-auto"
+        >
           {selectedDetail ? (
             <BuildingDetailSheet
               key={`${selectedDetail.id}:${selectedDetail.version}`}

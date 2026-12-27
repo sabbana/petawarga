@@ -131,21 +131,21 @@ export default function BuildingDetailSheet({
   return (
     <section
       aria-label="Detail bangunan"
-      className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="w-full min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface p-4 shadow-sm"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="break-words text-[16px] leading-snug font-semibold text-foreground">
               {building.label ?? formatClassification(building.classification)}
             </h2>
             <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${stateBadgeClass(building.state)}`}
+              className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${stateBadgeClass(building.state)}`}
             >
               {formatBuildingState(building.state)}
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-1 text-[12px] text-muted-foreground">
             {formatClassification(building.classification)} ·{' '}
             {formatMappingMethod(building.mappingMethod)}
             {building.overlapStatus === 'PARTIAL' ? ' · Sebagian di luar batas area' : ''}
@@ -155,7 +155,7 @@ export default function BuildingDetailSheet({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="min-h-[44px] shrink-0 rounded-[8px] border border-border bg-background px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]"
         >
           Tutup
         </button>
@@ -164,70 +164,96 @@ export default function BuildingDetailSheet({
       {error && (
         <div
           role="alert"
-          className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+          className="mt-3 rounded-[8px] border border-destructive/40 bg-surface px-3 py-2 text-[12px] text-destructive"
         >
           {error}
         </div>
       )}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <select
-          aria-label="Ubah klasifikasi"
-          value={nextClass}
-          onChange={(e) => setNextClass(e.target.value as BuildingClassification)}
-          className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm"
-        >
-          {classifications.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <input
-          type="text"
-          aria-label="Label bangunan"
-          placeholder="Label bangunan"
-          value={nextLabel}
-          onChange={(e) => setNextLabel(e.target.value)}
-          className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
-        />
+      <div className="mt-4 space-y-2.5 border-t border-border pt-3">
+        <div className="space-y-1">
+          <label
+            htmlFor="detail-classification"
+            className="block text-[12px] font-medium text-muted-foreground"
+          >
+            Klasifikasi
+          </label>
+          <select
+            id="detail-classification"
+            aria-label="Ubah klasifikasi"
+            value={nextClass}
+            onChange={(e) => setNextClass(e.target.value as BuildingClassification)}
+            className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
+          >
+            {classifications.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label
+            htmlFor="detail-label"
+            className="block text-[12px] font-medium text-muted-foreground"
+          >
+            Label bangunan
+          </label>
+          <input
+            id="detail-label"
+            type="text"
+            aria-label="Label bangunan"
+            placeholder="Contoh: Rumah Bp. Budi"
+            value={nextLabel}
+            onChange={(e) => setNextLabel(e.target.value)}
+            className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
+          />
+        </div>
         <button
           type="button"
           disabled={busy || building.state === 'IGNORED'}
           onClick={() => {
             void handleClassify();
           }}
-          className="min-h-[44px] rounded-lg bg-green-700 px-4 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+          className="min-h-[44px] w-full rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:min-h-[38px]"
         >
-          Klasifikasikan
+          Simpan Klasifikasi
         </button>
       </div>
 
       {building.houseId && (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            <span className="text-xs font-medium text-foreground">Status Hunian:</span>
-            <select
-              aria-label="Status hunian rumah"
-              disabled={!house}
-              value={occupancy}
-              onChange={(e) => setOccupancy(e.target.value as OccupancyStatus)}
-              className="min-h-[44px] rounded-[8px] border border-border bg-background px-2 text-xs text-foreground sm:min-h-[36px]"
+          <div className="mt-4 space-y-2 border-t border-border pt-3">
+            <label
+              htmlFor="detail-occupancy"
+              className="block text-[12px] font-medium text-muted-foreground"
             >
-              <option value="UNKNOWN">Belum Diketahui</option>
-              <option value="OCCUPIED">Dihuni</option>
-              <option value="VACANT">Kosong</option>
-            </select>
-            <button
-              type="button"
-              disabled={busy || !house}
-              onClick={() => {
-                void handleSaveOccupancy();
-              }}
-              className="min-h-[44px] rounded-[8px] border border-border bg-surface px-3 text-xs font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]"
-            >
-              Simpan Status
-            </button>
+              Status Hunian
+            </label>
+            <div className="flex items-center gap-2">
+              <select
+                id="detail-occupancy"
+                aria-label="Status hunian rumah"
+                disabled={!house}
+                value={occupancy}
+                onChange={(e) => setOccupancy(e.target.value as OccupancyStatus)}
+                className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
+              >
+                <option value="UNKNOWN">Belum Diketahui</option>
+                <option value="OCCUPIED">Dihuni</option>
+                <option value="VACANT">Kosong</option>
+              </select>
+              <button
+                type="button"
+                disabled={busy || !house}
+                onClick={() => {
+                  void handleSaveOccupancy();
+                }}
+                className="min-h-[44px] shrink-0 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface disabled:opacity-50 sm:min-h-[36px]"
+              >
+                Simpan
+              </button>
+            </div>
           </div>
           <HouseholdsPanel workspaceId={workspaceId} houseId={building.houseId} />
           <PhotosPanel workspaceId={workspaceId} houseId={building.houseId} />
@@ -239,7 +265,7 @@ export default function BuildingDetailSheet({
         </>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
         {building.state === 'CANDIDATE' && (
           <button
             type="button"
@@ -247,7 +273,7 @@ export default function BuildingDetailSheet({
             onClick={() => {
               void handleAction('ignore');
             }}
-            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="min-h-[44px] rounded-[8px] border border-border bg-surface px-3 text-[12px] font-medium text-foreground hover:bg-background sm:min-h-[36px]"
           >
             Abaikan Kandidat
           </button>
@@ -259,7 +285,7 @@ export default function BuildingDetailSheet({
             onClick={() => {
               void handleAction('restore');
             }}
-            className="min-h-[40px] rounded-lg border border-green-700 bg-green-50 px-3 text-xs font-medium text-green-800"
+            className="min-h-[44px] rounded-[8px] border border-accent bg-accent-surface px-3 text-[12px] font-medium text-accent sm:min-h-[36px]"
           >
             Pulihkan
           </button>
@@ -270,7 +296,7 @@ export default function BuildingDetailSheet({
           onClick={() => {
             void handleAction('archive');
           }}
-          className="min-h-[40px] rounded-lg border border-red-300 bg-red-50 px-3 text-xs font-medium text-red-800 hover:bg-red-100"
+          className="min-h-[44px] rounded-[8px] border border-destructive/40 bg-surface px-3 text-[12px] font-medium text-destructive hover:bg-red-50 sm:min-h-[36px]"
         >
           Arsipkan
         </button>

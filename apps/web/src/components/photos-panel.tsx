@@ -76,12 +76,12 @@ export default function PhotosPanel({ workspaceId, houseId }: PhotosPanelProps) 
   }
 
   return (
-    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+    <div className="mt-4 space-y-2 border-t border-border pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
           Foto Rumah (Privat, Tanpa EXIF/GPS)
         </h3>
-        <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-border bg-surface px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]">
           <span>{busy ? 'Mengunggah...' : 'Unggah Foto'}</span>
           <input
             type="file"

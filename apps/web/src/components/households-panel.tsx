@@ -117,32 +117,34 @@ export default function HouseholdsPanel({ workspaceId, houseId }: HouseholdsPane
         </div>
       )}
 
-      <form onSubmit={handleAddHousehold} className="flex flex-wrap gap-2">
+      <form onSubmit={handleAddHousehold} className="space-y-2">
         <input
           type="text"
           aria-label="Label keluarga"
           placeholder="Label keluarga (opsional)"
           value={hhLabel}
           onChange={(e) => setHhLabel(e.target.value)}
-          className="min-h-[40px] flex-1 min-w-[140px] rounded-lg border border-slate-300 px-3 text-xs"
+          className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 text-[13px] text-foreground sm:min-h-[36px]"
         />
-        <select
-          aria-label="Hubungan hunian"
-          value={hhRelation}
-          onChange={(e) => setHhRelation(e.target.value as HoldingRelation)}
-          className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-xs"
-        >
-          <option value="OWNER">Pemilik</option>
-          <option value="TENANT">Penyewa</option>
-          <option value="OTHER">Lainnya</option>
-          <option value="UNKNOWN">Belum Diketahui</option>
-        </select>
-        <button
-          type="submit"
-          className="min-h-[40px] rounded-lg bg-slate-900 px-3 text-xs font-medium text-white"
-        >
-          Tambah Keluarga
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Hubungan hunian"
+            value={hhRelation}
+            onChange={(e) => setHhRelation(e.target.value as HoldingRelation)}
+            className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground sm:min-h-[36px]"
+          >
+            <option value="OWNER">Pemilik</option>
+            <option value="TENANT">Penyewa</option>
+            <option value="OTHER">Lainnya</option>
+            <option value="UNKNOWN">Belum Diketahui</option>
+          </select>
+          <button
+            type="submit"
+            className="min-h-[44px] shrink-0 rounded-[8px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground hover:opacity-90 sm:min-h-[36px]"
+          >
+            Tambah Keluarga
+          </button>
+        </div>
       </form>
 
       {loading ? (
