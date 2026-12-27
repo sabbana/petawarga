@@ -1,9 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-08` (`done`). `PW-09` started (`in_progress`).
+Baseline 2026-12-27. `PW-00`–`PW-08` (`done`). `PW-09` implemented and verified (`in_review`).
 - Current phase: Phase 1 — Secure House Photos & Search (`PW-09`).
-- Current task: PW-09 (`in_progress`).
-- Next gate: Complete `PW-09` (`docs/superpowers/plans/2026-12-27-pw09-photos-search.md`), verify, and stop `in_review` before `PW-10`.
+- Current task: PW-09 (`in_review`).
+- Next gate: Review `feat/pw-09-photos-search`, merge to `main`, and approve `PW-10` (`docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`).
 - Branch/commit: `feat/pw-09-photos-search`.
+- Tests: `PW-09` unit (contracts 1/1, api 16/16, web 9/9), integration (9 files, 11/11), API E2E (9 files, 26/26), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
 - Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
@@ -314,3 +315,30 @@ Review outcome / next task:
 - Branch / commit: `feat/pw-08-recognition-notes` (`b99b1c8`..`7bbe91e`) reviewed and merged to `main`.
 - Status: `done` (zero blocking defects).
 - Next task: `PW-09` (`in_progress`) on branch `feat/pw-09-photos-search`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-09
+- Branch / commit: `feat/pw-09-photos-search`.
+- Status: `in_review`
+- Scope / BR + P IDs: `P08`, `P09`, `BR-02`, `BR-11`, `BR-12`, `BR-16`, `D21`, `D23`, `D24`.
+- Files and migrations:
+  - `apps/api/package.json` (`sharp@0.35.6`, dev `@types/multer@2.3.0`), `pnpm-lock.yaml`, `.gitignore` (`.private-storage/`).
+  - `packages/contracts/src/index.ts` (`PhotoContentType`, `MAX_PHOTO_BYTES`, `HousePhotoDto`, `SearchResultKind`, `SearchResultItemDto`, `SearchResponseDto`, `SEARCH_MAX_RESULTS`).
+  - `apps/api/src/db/migrations/0009-photos-search.ts` (`house_photos` with composite FK `(workspace_id, house_id)`, `content_type`/`byte_size` CHECKs, `UNIQUE (workspace_id, object_key)`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/photos/{object-storage.port.ts,local-disk-storage.provider.ts,image-sanitizer.ts,photos.service.ts,photos.controller.ts,photos.module.ts}` (private non-public disk storage — never MinIO; magic-bytes + `sharp` decode/re-encode stripping EXIF/GPS/XMP/IPTC; `POST/GET /houses/:id/photos`, `GET /photos/:photoId/content` with `Cache-Control: private, no-store, max-age=0` & `X-Content-Type-Options: nosniff`, `DELETE /photos/:photoId`).
+  - `apps/api/src/modules/search/{search.service.ts,search.controller.ts,search.module.ts}` (`GET /search?q=&areaId=` with wildcard escaping, capped `LIMIT 25`, `house_notes` strictly filtered by `author_user_id = actor.userId` incl. workspace owner).
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/components/photos-panel.tsx`, `apps/web/src/components/building-detail-sheet.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx` (compact search bar focusing map on result tap).
+  - Tests: `apps/api/test/{image-sanitizer.spec.ts,photos-search.integration.spec.ts,photos-search.e2e-spec.ts}`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile`, `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` applied `PhotosSearch1735261200009`; repeat run -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 16/16, `web` 9/9) — **PASS**.
+  - `pnpm test:integration` (`9 files, 11/11`: `house_photos` CHECKs/unique/FK + `SearchService` never leaks another author's note to owner + wildcard escaping, plus all prior suites) — **PASS**.
+  - `pnpm test:e2e` (`9 files, 26/26`: rejects spoofed SVG `.jpg` `422`, rejects `>5 MB` `413`, strips EXIF/GPS verified on served JPEG, private `no-store`/`nosniff` headers, cross-tenant photo `404`, delete -> `404`, scoped search returning centroid `[lon, lat]`, plus all prior suites) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` 6 routes) — **PASS**.
+- Known limitations / unrun checks:
+  - Local dev/CI uses private filesystem `LocalDiskStorageProvider`; production S3/R2/Garage adapter (`D21`) is gated to `PW-11`.
+  - Interactive Playwright browser E2E, remote GitHub Actions CI, and valid rotated `NEXT_PUBLIC_ESRI_API_KEY` remain pending.
+- Decision changes / approver: None.
+- Review outcome / next task: `in_review` — STOP before `PW-10`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw10-insights-pwa.md`.
