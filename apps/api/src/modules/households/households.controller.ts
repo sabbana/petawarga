@@ -29,6 +29,10 @@ import {
 } from '../../common/auth/decorators';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
 import { assertIfMatch, assertUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import {
@@ -42,7 +46,7 @@ import {
 import { HouseholdsService } from './households.service';
 
 @Controller('workspaces/:workspaceId')
-@UseGuards(SessionGuard, WorkspaceAccessGuard)
+@UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class HouseholdsController {
   constructor(private readonly householdsService: HouseholdsService) {}
 
@@ -89,6 +93,7 @@ export class HouseholdsController {
   @Post('houses/:id/households')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async createInHouse(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') houseId: string,
@@ -109,6 +114,7 @@ export class HouseholdsController {
 
   @Patch('households/:id')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async updateHousehold(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') householdId: string,
@@ -137,6 +143,7 @@ export class HouseholdsController {
   @Post('households/:id/end-occupancy')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async endOccupancy(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') householdId: string,
@@ -160,6 +167,7 @@ export class HouseholdsController {
   @Post('households/:id/move')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async moveHousehold(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') householdId: string,
@@ -200,6 +208,7 @@ export class HouseholdsController {
   @Post('households/:id/members')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async createMember(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') householdId: string,
@@ -224,6 +233,7 @@ export class HouseholdsController {
 
   @Patch('members/:id')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async updateMember(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') memberId: string,
@@ -251,6 +261,7 @@ export class HouseholdsController {
 
   @Delete('members/:id')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async archiveMember(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') memberId: string,

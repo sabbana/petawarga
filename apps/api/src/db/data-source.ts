@@ -13,6 +13,7 @@ import { Households1735261200007 } from './migrations/0007-households';
 import { RecognitionNotes1735261200008 } from './migrations/0008-recognition-notes';
 import { PhotosSearch1735261200009 } from './migrations/0009-photos-search';
 import { BuildingProfiles1735261200010 } from './migrations/0010-building-profiles';
+import { SharedInvitations1735261200011 } from './migrations/0011-shared-invitations';
 
 const config = validateEnv(process.env);
 
@@ -32,6 +33,7 @@ const AppDataSource = new DataSource({
     RecognitionNotes1735261200008,
     PhotosSearch1735261200009,
     BuildingProfiles1735261200010,
+    SharedInvitations1735261200011,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,

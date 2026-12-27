@@ -20,18 +20,23 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
 import { isUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import { DiscoveryService } from './discovery.service';
 
 @Controller('workspaces/:workspaceId')
-@UseGuards(SessionGuard, WorkspaceAccessGuard)
+@UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class DiscoveryController {
   constructor(private readonly discoveryService: DiscoveryService) {}
 
   @Post('areas/:id/discovery-jobs')
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async start(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @CurrentActor() actor: AuthActor,
@@ -106,6 +111,7 @@ export class DiscoveryController {
   @Post('discovery-jobs/:id/retry')
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async retry(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') jobId: string,

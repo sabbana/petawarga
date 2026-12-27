@@ -26,13 +26,17 @@ import {
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
 import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import { OCCUPANCY_STATUSES, UpdateHouseDto } from './houses.dto';
 import { HousesService } from './houses.service';
 
 @Controller('workspaces/:workspaceId/houses')
-@UseGuards(SessionGuard, WorkspaceAccessGuard)
+@UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class HousesController {
   constructor(private readonly housesService: HousesService) {}
 
@@ -111,6 +115,7 @@ export class HousesController {
 
   @Patch(':id')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async update(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') houseId: string,

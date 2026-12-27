@@ -455,3 +455,26 @@ Review outcome / next task:
   - Provision HTTPS staging domain, TLS, email provider, self-hosted Protomaps PMTiles, private R2/S3 bucket + scheduled backups, multi-instance rate limiter.
   - Verify authorized RT 013 bounding box & real Overture Maps footprint coverage (+ per-feature `sources` attribution check).
   - Complete formal legal sign-off on UU PDP (Law 27/2022) & OSM ODbL Share-Alike (`D30`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-12 Shared Workspace & Invitation Lifecycle
+- Branch / commit: `feat/pw-12-shared-invitations` (base `main` `e80e4c9`).
+- Status: `in_review` (STOP before `PW-13` — external Phase 1 production/RT 013/legal sign-off gates remain OPEN per `D33`).
+- Scope / BR + P IDs: `P12`, `BR-01`, `BR-02`, `BR-11` (actor-only preserved in `SHARED`), `BR-13` (`PRIVATE` <-> `SHARED`, `COMMUNITY` still locked `403`), `BR-14` (roles, hashed expiring single-use invitations, immediate revoke incl. media, downgrade revokes all & never auto-restores), `BR-16`, `D33`.
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`WorkspaceMemberDto`, `WorkspaceInvitationDto`, `CreateInvitationResponseDto`, `AcceptInvitationResponseDto`, `AuditEventDto`, TTL caps `72h`/`168h`).
+  - `apps/api/src/db/migrations/0011-shared-invitations.ts` (`workspace_invitations`, `audit_events`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/common/tenant/workspace-roles.guard.ts` (`@RequireWorkspaceRoles`, `WorkspaceRolesGuard`).
+  - `apps/api/src/modules/workspace/{workspace.dto.ts,workspace.service.ts,workspace.controller.ts,invitations.controller.ts,workspace.module.ts}` (`GET/PATCH/DELETE /workspaces/:workspaceId/memberships`, `POST/GET/revoke /workspaces/:workspaceId/invitations`, `POST /invitations/accept`, `GET /workspaces/:workspaceId/audit-events`, atomic `SHARED -> PRIVATE` downgrade revoke).
+  - Enforced `WorkspaceRolesGuard` (`OWNER`, `ADMIN`, `EDITOR`; `VIEWER` strictly read-only `403`) on mutating routes in `areas`, `buildings`, `discovery`, `houses`, `households`, and `photos` controllers.
+  - Web UI: `apps/web/src/lib/api-client.ts`, `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx` (visibility toggle with downgrade warning modal, invitations, members, audit log), `apps/web/src/app/invitations/accept/page.tsx`.
+  - Tests: `apps/api/test/invitations.e2e-spec.ts` + updated Phase 2 `COMMUNITY -> 403` assertion in `apps/api/test/auth-workspace.e2e-spec.ts`.
+- Verified evidence:
+  - `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm peers check` (`0` issues), `pnpm audit --audit-level=high` (`0` vulnerabilities) — **PASS**.
+  - `pnpm --filter @petawarga/contracts build` — **PASS**.
+  - `pnpm --filter @petawarga/api db:migrate` (`×2`: `SharedInvitations1735261200011` applied, repeat `No migrations are pending`) — **PASS**.
+  - `pnpm --filter @petawarga/api lint`, `typecheck`, `test` (`9` files, `27/27`), `test:integration` (`9` files, `11/11`), `test:e2e` (`12` files, `30/30`), `build` — **PASS**.
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`8` files, `20/20`), `build` (`10` static + `6` dynamic routes incl. `/invitations/accept`) — **PASS**.
+- Known limitations / unrun checks:
+  - Granular field-level & per-record sharing policy arrives in **`PW-13`** — keep `PW-12` strictly on **synthetic fixtures** until `PW-13` + formal UU PDP/ODbL legal review (`D30`, `D33`) are completed.
+  - Interactive Playwright multi-user browser flow for `/settings` & `/invitations/accept` not yet added (covered by API E2E).
+- Review outcome / next task: `in_review` — STOP for review before merging `feat/pw-12-shared-invitations` and starting **`PW-13` — Field + per-record policy and audit**.

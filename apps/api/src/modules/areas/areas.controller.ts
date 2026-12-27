@@ -22,13 +22,17 @@ import {
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
 import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import { CreateAreaDto, UpdateAreaDto } from './areas.dto';
 import { AreasService } from './areas.service';
 
 @Controller('workspaces/:workspaceId/areas')
-@UseGuards(SessionGuard, WorkspaceAccessGuard)
+@UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class AreasController {
   constructor(private readonly areasService: AreasService) {}
 
@@ -55,6 +59,7 @@ export class AreasController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async create(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Body() dto: CreateAreaDto,
@@ -73,6 +78,7 @@ export class AreasController {
 
   @Patch(':id')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async update(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') areaId: string,

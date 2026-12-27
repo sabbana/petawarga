@@ -33,6 +33,10 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import {
+  RequireWorkspaceRoles,
+  WorkspaceRolesGuard,
+} from '../../common/tenant/workspace-roles.guard';
 import { parseAndValidateBbox } from '../../common/validation/geojson';
 import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
@@ -47,7 +51,7 @@ import {
 import { BuildingsService } from './buildings.service';
 
 @Controller('workspaces/:workspaceId/buildings')
-@UseGuards(SessionGuard, WorkspaceAccessGuard)
+@UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class BuildingsController {
   constructor(private readonly buildingsService: BuildingsService) {}
 
@@ -111,6 +115,7 @@ export class BuildingsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async create(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Body() dto: CreateBuildingDto,
@@ -157,6 +162,7 @@ export class BuildingsController {
 
   @Patch(':id')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async update(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,
@@ -215,6 +221,7 @@ export class BuildingsController {
   @Post(':id/classify')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async classify(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,
@@ -242,6 +249,7 @@ export class BuildingsController {
   @Post(':id/ignore')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async ignore(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,
@@ -267,6 +275,7 @@ export class BuildingsController {
   @Post(':id/restore')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async restore(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,
@@ -292,6 +301,7 @@ export class BuildingsController {
   @Post(':id/archive')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async archive(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,
@@ -341,6 +351,7 @@ export class BuildingsController {
 
   @Put(':id/profile')
   @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER', 'ADMIN', 'EDITOR')
   async upsertProfile(
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,

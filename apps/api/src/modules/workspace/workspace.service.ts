@@ -1,13 +1,29 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { WorkspaceDto } from '@petawarga/contracts';
-import { randomUUID } from 'node:crypto';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import {
+  type AcceptInvitationResponseDto,
+  type AuditEventDto,
+  type CreateInvitationResponseDto,
+  INVITATION_DEFAULT_TTL_HOURS,
+  type InvitableWorkspaceRole,
+  type InvitationStatus,
+  type WorkspaceDto,
+  type WorkspaceInvitationDto,
+  type WorkspaceMemberDto,
+  type WorkspaceRole,
+} from '@petawarga/contracts';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
 import type { WorkspaceAccessContext } from '../../common/auth/decorators';
+import { extractReturningRows } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { WorkspaceMemberEntity } from './entities/workspace-member.entity';
 import { WorkspaceEntity } from './entities/workspace.entity';
-import type { CreateWorkspaceDto, UpdateWorkspaceDto } from './workspace.dto';
+import type {
+  CreateInvitationDto,
+  CreateWorkspaceDto,
+  UpdateWorkspaceDto,
+} from './workspace.dto';
 
 function toWorkspaceDto(
   workspace: WorkspaceEntity,
@@ -24,6 +40,63 @@ function toWorkspaceDto(
   };
 }
 
+export function hashInviteToken(rawToken: string): string {
+  return createHash('sha256').update(rawToken, 'utf8').digest('hex');
+}
+
+interface InvitationRow {
+  id: string;
+  workspace_id: string;
+  role: InvitableWorkspaceRole;
+  invitee_email_normalized: string | null;
+  expires_at: Date;
+  used_at: Date | null;
+  revoked_at: Date | null;
+  created_at: Date;
+}
+
+function resolveInvitationStatus(row: InvitationRow): InvitationStatus {
+  if (row.used_at) return 'ACCEPTED';
+  if (row.revoked_at) return 'REVOKED';
+  if (new Date(row.expires_at).getTime() <= Date.now()) return 'EXPIRED';
+  return 'PENDING';
+}
+
+function toInvitationDto(row: InvitationRow): WorkspaceInvitationDto {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    role: row.role,
+    inviteeEmail: row.invitee_email_normalized,
+    status: resolveInvitationStatus(row),
+    expiresAt: new Date(row.expires_at).toISOString(),
+    usedAt: row.used_at ? new Date(row.used_at).toISOString() : null,
+    revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+interface MemberRow {
+  id: string;
+  user_id: string;
+  display_name: string;
+  role: WorkspaceRole;
+  status: 'ACTIVE' | 'REVOKED';
+  created_at: Date;
+  updated_at: Date;
+}
+
+interface AuditRow {
+  id: string;
+  workspace_id: string;
+  actor_user_id: string | null;
+  action: string;
+  object_id: string | null;
+  trace_id: string;
+  outcome: 'ok' | 'denied' | 'error';
+  created_at: Date;
+}
+
 @Injectable()
 export class WorkspaceService {
   constructor(
@@ -32,6 +105,34 @@ export class WorkspaceService {
     @InjectRepository(WorkspaceMemberEntity)
     private readonly membersRepo: Repository<WorkspaceMemberEntity>,
   ) {}
+
+  private async recordAudit(
+    manager: EntityManager,
+    input: {
+      workspaceId: string;
+      actorUserId: string | null;
+      action: string;
+      objectId?: string | null;
+      traceId: string;
+      outcome: 'ok' | 'denied' | 'error';
+    },
+  ): Promise<void> {
+    await manager.query(
+      `
+        INSERT INTO audit_events (id, workspace_id, actor_user_id, action, object_id, trace_id, outcome)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `,
+      [
+        randomUUID(),
+        input.workspaceId,
+        input.actorUserId,
+        input.action,
+        input.objectId ?? null,
+        input.traceId,
+        input.outcome,
+      ],
+    );
+  }
 
   async resolveAuthorizedAccess(
     workspaceId: string,
@@ -48,18 +149,21 @@ export class WorkspaceService {
       return null;
     }
 
-    // Phase 1 rule (BR-14): reject all non-owner access regardless of future role enum.
-    if (member.role !== 'OWNER') {
-      return null;
-    }
-
     const workspace = await this.workspacesRepo.findOne({
       where: {
         id: workspaceId,
         archivedAt: IsNull(),
       },
     });
-    if (!workspace || workspace.visibility !== 'PRIVATE') {
+    if (!workspace) {
+      return null;
+    }
+
+    // BR-13 & BR-14: PRIVATE allows OWNER only; SHARED allows active members; COMMUNITY gated to Phase 3.
+    if (workspace.visibility === 'PRIVATE' && member.role !== 'OWNER') {
+      return null;
+    }
+    if (workspace.visibility !== 'PRIVATE' && workspace.visibility !== 'SHARED') {
       return null;
     }
 
@@ -71,20 +175,43 @@ export class WorkspaceService {
   }
 
   async listForActor(actorUserId: string): Promise<WorkspaceDto[]> {
-    const rows = await this.workspacesRepo
-      .createQueryBuilder('w')
-      .innerJoin(
-        WorkspaceMemberEntity,
-        'm',
-        'm.workspace_id = w.id AND m.user_id = :actorUserId AND m.status = :activeStatus AND m.role = :ownerRole',
-        { actorUserId, activeStatus: 'ACTIVE', ownerRole: 'OWNER' },
-      )
-      .where('w.archived_at IS NULL')
-      .andWhere('w.visibility = :visibility', { visibility: 'PRIVATE' })
-      .orderBy('w.created_at', 'DESC')
-      .getMany();
+    const rows = await this.dataSource.query<
+      Array<{
+        id: string;
+        name: string;
+        visibility: WorkspaceEntity['visibility'];
+        role: WorkspaceRole;
+        version: number;
+        created_at: Date;
+        updated_at: Date;
+      }>
+    >(
+      `
+        SELECT w.id, w.name, w.visibility, m.role, w.version, w.created_at, w.updated_at
+        FROM workspaces w
+        INNER JOIN workspace_members m
+          ON m.workspace_id = w.id
+         AND m.user_id = $1
+         AND m.status = 'ACTIVE'
+        WHERE w.archived_at IS NULL
+          AND (
+            (w.visibility = 'PRIVATE' AND m.role = 'OWNER')
+            OR w.visibility = 'SHARED'
+          )
+        ORDER BY w.created_at DESC
+      `,
+      [actorUserId],
+    );
 
-    return rows.map((workspace) => toWorkspaceDto(workspace, 'OWNER'));
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      visibility: row.visibility,
+      role: row.role,
+      version: row.version,
+      createdAt: new Date(row.created_at).toISOString(),
+      updatedAt: new Date(row.updated_at).toISOString(),
+    }));
   }
 
   async createPrivate(actorUserId: string, dto: CreateWorkspaceDto): Promise<WorkspaceDto> {
@@ -139,13 +266,22 @@ export class WorkspaceService {
 
   async updateAuthorized(
     access: WorkspaceAccessContext,
+    actorUserId: string,
     expectedVersion: number,
     dto: UpdateWorkspaceDto,
+    traceId: string,
   ): Promise<WorkspaceDto> {
-    if (dto.visibility !== undefined && dto.visibility !== 'PRIVATE') {
+    if (access.role !== 'OWNER') {
+      throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-ROLE-FORBIDDEN', {
+        id: 'Hanya pemilik ruang kerja yang dapat mengubah pengaturan ini',
+        en: 'Only the workspace owner can update workspace settings',
+      });
+    }
+
+    if (dto.visibility === 'COMMUNITY') {
       throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-VISIBILITY-CHANGE-DENIED', {
-        id: 'Perubahan visibilitas tidak tersedia di Fase 1',
-        en: 'Visibility changes are not allowed in Phase 1',
+        id: 'Mode Komunitas belum tersedia di Fase 2',
+        en: 'Community mode is not available in Phase 2',
       });
     }
 
@@ -157,10 +293,26 @@ export class WorkspaceService {
       });
     }
 
-    if (nextName === undefined) {
-      const current = await this.workspacesRepo.findOne({
-        where: { id: access.workspaceId, archivedAt: IsNull() },
-      });
+    return this.dataSource.transaction(async (manager) => {
+      const currentRows = await manager.query<
+        Array<{
+          id: string;
+          name: string;
+          visibility: WorkspaceEntity['visibility'];
+          version: number;
+          created_at: Date;
+          updated_at: Date;
+        }>
+      >(
+        `
+          SELECT id, name, visibility, version, created_at, updated_at
+          FROM workspaces
+          WHERE id = $1 AND archived_at IS NULL
+          FOR UPDATE
+        `,
+        [access.workspaceId],
+      );
+      const current = currentRows[0];
       if (!current) {
         throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
           id: 'Ruang kerja tidak ditemukan',
@@ -173,55 +325,563 @@ export class WorkspaceService {
           en: 'Workspace version conflict, please refresh',
         });
       }
-      return toWorkspaceDto(current, access.role);
-    }
 
-    interface UpdatedWorkspaceRow {
-      id: string;
-      name: string;
-      visibility: WorkspaceEntity['visibility'];
-      version: number;
-      created_at: Date;
-      updated_at: Date;
-    }
+      const targetName = nextName ?? current.name;
+      const targetVisibility = dto.visibility ?? current.visibility;
+      const changed = targetName !== current.name || targetVisibility !== current.visibility;
+      if (!changed) {
+        return {
+          id: current.id,
+          name: current.name,
+          visibility: current.visibility,
+          role: access.role,
+          version: current.version,
+          createdAt: new Date(current.created_at).toISOString(),
+          updatedAt: new Date(current.updated_at).toISOString(),
+        };
+      }
 
-    // TypeORM PostgresDriver returns [rows, rowCount] for UPDATE ... RETURNING queries.
-    const result = await this.dataSource.query<[UpdatedWorkspaceRow[], number]>(
-      `
-        UPDATE workspaces
-        SET name = $1, version = version + 1, updated_at = now()
-        WHERE id = $2 AND version = $3 AND archived_at IS NULL
-        RETURNING id, name, visibility, version, created_at, updated_at
-      `,
-      [nextName, access.workspaceId, expectedVersion],
-    );
-
-    const rows = Array.isArray(result[0]) ? result[0] : (result as unknown as UpdatedWorkspaceRow[]);
-    const row = rows[0];
-    if (!row) {
-      const exists = await this.workspacesRepo.findOne({
-        where: { id: access.workspaceId, archivedAt: IsNull() },
-      });
-      if (!exists) {
-        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-          id: 'Ruang kerja tidak ditemukan',
-          en: 'Workspace not found',
+      const rawUpdated = await manager.query(
+        `
+          UPDATE workspaces
+          SET name = $1, visibility = $2, version = version + 1, updated_at = now()
+          WHERE id = $3 AND version = $4 AND archived_at IS NULL
+          RETURNING id, name, visibility, version, created_at, updated_at
+        `,
+        [targetName, targetVisibility, access.workspaceId, expectedVersion],
+      );
+      const updated = extractReturningRows<{
+        id: string;
+        name: string;
+        visibility: WorkspaceEntity['visibility'];
+        version: number;
+        created_at: Date;
+        updated_at: Date;
+      }>(rawUpdated)[0];
+      if (!updated) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi ruang kerja sudah berubah, muat ulang',
+          en: 'Workspace version conflict, please refresh',
         });
       }
-      throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
-        id: 'Versi ruang kerja sudah berubah, muat ulang',
-        en: 'Workspace version conflict, please refresh',
+
+      // BR-14: downgrade to PRIVATE immediately revokes ALL non-owner memberships and pending invitations.
+      // Re-enabling SHARED later NEVER automatically restores revoked memberships.
+      if (current.visibility === 'SHARED' && targetVisibility === 'PRIVATE') {
+        await manager.query(
+          `
+            UPDATE workspace_members
+            SET status = 'REVOKED', updated_at = now()
+            WHERE workspace_id = $1
+              AND role <> 'OWNER'
+              AND status = 'ACTIVE'
+          `,
+          [access.workspaceId],
+        );
+        await manager.query(
+          `
+            UPDATE workspace_invitations
+            SET revoked_at = now()
+            WHERE workspace_id = $1
+              AND used_at IS NULL
+              AND revoked_at IS NULL
+          `,
+          [access.workspaceId],
+        );
+        await this.recordAudit(manager, {
+          workspaceId: access.workspaceId,
+          actorUserId,
+          action: 'workspace.visibility.downgraded_to_private',
+          objectId: access.workspaceId,
+          traceId,
+          outcome: 'ok',
+        });
+      } else if (current.visibility !== targetVisibility) {
+        await this.recordAudit(manager, {
+          workspaceId: access.workspaceId,
+          actorUserId,
+          action: 'workspace.visibility.changed_to_shared',
+          objectId: access.workspaceId,
+          traceId,
+          outcome: 'ok',
+        });
+      } else {
+        await this.recordAudit(manager, {
+          workspaceId: access.workspaceId,
+          actorUserId,
+          action: 'workspace.renamed',
+          objectId: access.workspaceId,
+          traceId,
+          outcome: 'ok',
+        });
+      }
+
+      return {
+        id: updated.id,
+        name: updated.name,
+        visibility: updated.visibility,
+        role: access.role,
+        version: updated.version,
+        createdAt: new Date(updated.created_at).toISOString(),
+        updatedAt: new Date(updated.updated_at).toISOString(),
+      };
+    });
+  }
+
+  async listMembers(workspaceId: string): Promise<WorkspaceMemberDto[]> {
+    const rows = await this.dataSource.query<MemberRow[]>(
+      `
+        SELECT m.id, m.user_id, u.display_name, m.role, m.status, m.created_at, m.updated_at
+        FROM workspace_members m
+        INNER JOIN users u ON u.id = m.user_id
+        WHERE m.workspace_id = $1
+        ORDER BY
+          CASE m.role WHEN 'OWNER' THEN 1 WHEN 'ADMIN' THEN 2 WHEN 'EDITOR' THEN 3 ELSE 4 END,
+          m.created_at ASC
+      `,
+      [workspaceId],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      displayName: row.display_name,
+      role: row.role,
+      status: row.status,
+      createdAt: new Date(row.created_at).toISOString(),
+      updatedAt: new Date(row.updated_at).toISOString(),
+    }));
+  }
+
+  async updateMemberRole(
+    access: WorkspaceAccessContext,
+    actorUserId: string,
+    memberId: string,
+    nextRole: InvitableWorkspaceRole,
+    traceId: string,
+  ): Promise<WorkspaceMemberDto> {
+    if (access.role === 'ADMIN' && nextRole === 'ADMIN') {
+      throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-ROLE-FORBIDDEN', {
+        id: 'Hanya pemilik yang dapat menetapkan peran Admin',
+        en: 'Only the workspace owner can assign the Admin role',
       });
     }
 
-    return {
+    return this.dataSource.transaction(async (manager) => {
+      const targetRows = await manager.query<Array<MemberRow>>(
+        `
+          SELECT m.id, m.user_id, u.display_name, m.role, m.status, m.created_at, m.updated_at
+          FROM workspace_members m
+          INNER JOIN users u ON u.id = m.user_id
+          WHERE m.workspace_id = $1 AND m.id = $2
+          FOR UPDATE OF m
+        `,
+        [access.workspaceId, memberId],
+      );
+      const target = targetRows[0];
+      if (!target) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-MEMBER-NOT-FOUND', {
+          id: 'Anggota tidak ditemukan',
+          en: 'Member not found',
+        });
+      }
+      if (target.role === 'OWNER') {
+        throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-OWNER-IMMUTABLE', {
+          id: 'Peran pemilik tidak dapat diubah',
+          en: 'Owner role cannot be changed',
+        });
+      }
+      if (access.role === 'ADMIN' && target.role === 'ADMIN') {
+        throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-ROLE-FORBIDDEN', {
+          id: 'Admin tidak dapat mengubah peran Admin lain',
+          en: 'Admin cannot modify another Admin member',
+        });
+      }
+      if (target.status !== 'ACTIVE') {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-MEMBER-REVOKED', {
+          id: 'Anggota yang dicabut harus diundang ulang dengan tautan baru',
+          en: 'Revoked member must be re-invited with a new invitation',
+        });
+      }
+
+      const rawUpdated = await manager.query(
+        `
+          UPDATE workspace_members
+          SET role = $3, updated_at = now()
+          WHERE workspace_id = $1 AND id = $2
+          RETURNING updated_at
+        `,
+        [access.workspaceId, memberId, nextRole],
+      );
+      const updated = extractReturningRows<{ updated_at: Date }>(rawUpdated)[0];
+      await this.recordAudit(manager, {
+        workspaceId: access.workspaceId,
+        actorUserId,
+        action: 'member.role.updated',
+        objectId: memberId,
+        traceId,
+        outcome: 'ok',
+      });
+
+      return {
+        id: target.id,
+        userId: target.user_id,
+        displayName: target.display_name,
+        role: nextRole,
+        status: target.status,
+        createdAt: new Date(target.created_at).toISOString(),
+        updatedAt: new Date(updated?.updated_at ?? target.updated_at).toISOString(),
+      };
+    });
+  }
+
+  async revokeMember(
+    access: WorkspaceAccessContext,
+    actorUserId: string,
+    memberId: string,
+    traceId: string,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const targetRows = await manager.query<
+        Array<{ id: string; user_id: string; role: WorkspaceRole; status: 'ACTIVE' | 'REVOKED' }>
+      >(
+        `
+          SELECT id, user_id, role, status
+          FROM workspace_members
+          WHERE workspace_id = $1 AND id = $2
+          FOR UPDATE
+        `,
+        [access.workspaceId, memberId],
+      );
+      const target = targetRows[0];
+      if (!target) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-MEMBER-NOT-FOUND', {
+          id: 'Anggota tidak ditemukan',
+          en: 'Member not found',
+        });
+      }
+      if (target.role === 'OWNER' || target.user_id === actorUserId && access.role === 'OWNER') {
+        throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-OWNER-IMMUTABLE', {
+          id: 'Pemilik ruang kerja tidak dapat menghapus atau mencabut dirinya sendiri',
+          en: 'Workspace owner cannot leave or remove self',
+        });
+      }
+      if (access.role === 'ADMIN' && target.role === 'ADMIN') {
+        throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-ROLE-FORBIDDEN', {
+          id: 'Admin tidak dapat mencabut Admin lain',
+          en: 'Admin cannot revoke another Admin member',
+        });
+      }
+
+      if (target.status !== 'REVOKED') {
+        await manager.query(
+          `
+            UPDATE workspace_members
+            SET status = 'REVOKED', updated_at = now()
+            WHERE workspace_id = $1 AND id = $2
+          `,
+          [access.workspaceId, memberId],
+        );
+        await this.recordAudit(manager, {
+          workspaceId: access.workspaceId,
+          actorUserId,
+          action: 'member.revoked',
+          objectId: memberId,
+          traceId,
+          outcome: 'ok',
+        });
+      }
+    });
+  }
+
+  async createInvitation(
+    access: WorkspaceAccessContext,
+    actorUserId: string,
+    dto: CreateInvitationDto,
+    traceId: string,
+  ): Promise<CreateInvitationResponseDto> {
+    if (access.visibility !== 'SHARED') {
+      throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-WORKSPACE-NOT-SHARED', {
+        id: 'Ubah ruang kerja ke mode Berbagi sebelum membuat undangan',
+        en: 'Workspace must be in SHARED mode before creating invitations',
+      });
+    }
+    if (access.role === 'ADMIN' && dto.role === 'ADMIN') {
+      throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-ROLE-FORBIDDEN', {
+        id: 'Hanya pemilik yang dapat membuat undangan Admin',
+        en: 'Only the workspace owner can invite Admin members',
+      });
+    }
+
+    const inviteToken = randomBytes(32).toString('base64url');
+    const tokenHash = hashInviteToken(inviteToken);
+    const ttlHours = dto.expiresInHours ?? INVITATION_DEFAULT_TTL_HOURS;
+    const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+    const emailNormalized =
+      dto.inviteeEmail && dto.inviteeEmail.trim().length > 0
+        ? dto.inviteeEmail.trim().toLowerCase()
+        : null;
+
+    return this.dataSource.transaction(async (manager) => {
+      const id = randomUUID();
+      const rows = await manager.query<InvitationRow[]>(
+        `
+          INSERT INTO workspace_invitations (
+            id, workspace_id, invited_by_user_id, role,
+            invitee_email_normalized, token_hash, expires_at
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          RETURNING id, workspace_id, role, invitee_email_normalized,
+                    expires_at, used_at, revoked_at, created_at
+        `,
+        [id, access.workspaceId, actorUserId, dto.role, emailNormalized, tokenHash, expiresAt],
+      );
+      const created = rows[0];
+      if (!created) {
+        throw new Error('Invitation insert returned no row');
+      }
+
+      await this.recordAudit(manager, {
+        workspaceId: access.workspaceId,
+        actorUserId,
+        action: 'invitation.created',
+        objectId: id,
+        traceId,
+        outcome: 'ok',
+      });
+
+      return {
+        invitation: toInvitationDto(created),
+        inviteToken,
+      };
+    });
+  }
+
+  async listInvitations(workspaceId: string): Promise<WorkspaceInvitationDto[]> {
+    const rows = await this.dataSource.query<InvitationRow[]>(
+      `
+        SELECT id, workspace_id, role, invitee_email_normalized,
+               expires_at, used_at, revoked_at, created_at
+        FROM workspace_invitations
+        WHERE workspace_id = $1
+        ORDER BY created_at DESC
+        LIMIT 100
+      `,
+      [workspaceId],
+    );
+    return rows.map(toInvitationDto);
+  }
+
+  async revokeInvitation(
+    access: WorkspaceAccessContext,
+    actorUserId: string,
+    invitationId: string,
+    traceId: string,
+  ): Promise<WorkspaceInvitationDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const existingRows = await manager.query<InvitationRow[]>(
+        `
+          SELECT id, workspace_id, role, invitee_email_normalized,
+                 expires_at, used_at, revoked_at, created_at
+          FROM workspace_invitations
+          WHERE workspace_id = $1 AND id = $2
+          FOR UPDATE
+        `,
+        [access.workspaceId, invitationId],
+      );
+      const existing = existingRows[0];
+      if (!existing) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-INVITE-NOT-FOUND', {
+          id: 'Undangan tidak ditemukan',
+          en: 'Invitation not found',
+        });
+      }
+      if (existing.used_at) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-INVITE-USED', {
+          id: 'Undangan sudah digunakan',
+          en: 'Invitation has already been accepted',
+        });
+      }
+
+      const rawUpdated = await manager.query(
+        `
+          UPDATE workspace_invitations
+          SET revoked_at = COALESCE(revoked_at, now())
+          WHERE workspace_id = $1 AND id = $2
+          RETURNING id, workspace_id, role, invitee_email_normalized,
+                    expires_at, used_at, revoked_at, created_at
+        `,
+        [access.workspaceId, invitationId],
+      );
+      const updated = extractReturningRows<InvitationRow>(rawUpdated)[0] ?? existing;
+
+      await this.recordAudit(manager, {
+        workspaceId: access.workspaceId,
+        actorUserId,
+        action: 'invitation.revoked',
+        objectId: invitationId,
+        traceId,
+        outcome: 'ok',
+      });
+
+      return toInvitationDto(updated);
+    });
+  }
+
+  async acceptInvitation(
+    actorUserId: string,
+    actorEmail: string,
+    rawToken: string,
+    traceId: string,
+  ): Promise<AcceptInvitationResponseDto> {
+    const tokenHash = hashInviteToken(rawToken.trim());
+    const emailNormalized = actorEmail.trim().toLowerCase();
+
+    return this.dataSource.transaction(async (manager) => {
+      const rows = await manager.query<Array<InvitationRow & { workspace_visibility: string; workspace_archived_at: Date | null }>>(
+        `
+          SELECT i.id, i.workspace_id, i.role, i.invitee_email_normalized,
+                 i.expires_at, i.used_at, i.revoked_at, i.created_at,
+                 w.visibility AS workspace_visibility,
+                 w.archived_at AS workspace_archived_at
+          FROM workspace_invitations i
+          INNER JOIN workspaces w ON w.id = i.workspace_id
+          WHERE i.token_hash = $1
+          FOR UPDATE OF i
+        `,
+        [tokenHash],
+      );
+      const invite = rows[0];
+      if (!invite || invite.workspace_archived_at) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-INVITE-NOT-FOUND', {
+          id: 'Tautan undangan tidak valid atau tidak ditemukan',
+          en: 'Invitation token not found',
+        });
+      }
+      if (invite.revoked_at) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-INVITE-REVOKED', {
+          id: 'Undangan ini telah dicabut',
+          en: 'Invitation has been revoked',
+        });
+      }
+      if (invite.used_at) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-INVITE-USED', {
+          id: 'Undangan ini sudah pernah digunakan',
+          en: 'Invitation has already been used',
+        });
+      }
+      if (new Date(invite.expires_at).getTime() <= Date.now()) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-INVITE-EXPIRED', {
+          id: 'Undangan ini sudah kedaluwarsa',
+          en: 'Invitation has expired',
+        });
+      }
+      if (invite.workspace_visibility !== 'SHARED') {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-WORKSPACE-NOT-SHARED', {
+          id: 'Ruang kerja ini tidak lagi dalam mode Berbagi',
+          en: 'Workspace is no longer in SHARED mode',
+        });
+      }
+      if (
+        invite.invitee_email_normalized &&
+        invite.invitee_email_normalized !== emailNormalized
+      ) {
+        await this.recordAudit(manager, {
+          workspaceId: invite.workspace_id,
+          actorUserId,
+          action: 'invitation.accept_email_mismatch',
+          objectId: invite.id,
+          traceId,
+          outcome: 'denied',
+        });
+        throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-INVITE-EMAIL-MISMATCH', {
+          id: 'Undangan ini ditujukan untuk alamat email berbeda',
+          en: 'Invitation is bound to a different email address',
+        });
+      }
+
+      const existingMemberRows = await manager.query<Array<{ id: string; role: WorkspaceRole }>>(
+        `
+          SELECT id, role
+          FROM workspace_members
+          WHERE workspace_id = $1 AND user_id = $2
+          FOR UPDATE
+        `,
+        [invite.workspace_id, actorUserId],
+      );
+      const existingMember = existingMemberRows[0];
+      if (existingMember?.role === 'OWNER') {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-ALREADY-OWNER', {
+          id: 'Anda sudah menjadi pemilik ruang kerja ini',
+          en: 'You are already the owner of this workspace',
+        });
+      }
+
+      // Atomically consume invitation (single-use; replay rejected above).
+      await manager.query(
+        `
+          UPDATE workspace_invitations
+          SET used_at = now(), used_by_user_id = $2
+          WHERE id = $1
+        `,
+        [invite.id, actorUserId],
+      );
+
+      if (existingMember) {
+        await manager.query(
+          `
+            UPDATE workspace_members
+            SET role = $3, status = 'ACTIVE', updated_at = now()
+            WHERE workspace_id = $1 AND id = $2
+          `,
+          [invite.workspace_id, existingMember.id, invite.role],
+        );
+      } else {
+        await manager.query(
+          `
+            INSERT INTO workspace_members (id, workspace_id, user_id, role, status)
+            VALUES ($1, $2, $3, $4, 'ACTIVE')
+          `,
+          [randomUUID(), invite.workspace_id, actorUserId, invite.role],
+        );
+      }
+
+      await this.recordAudit(manager, {
+        workspaceId: invite.workspace_id,
+        actorUserId,
+        action: 'invitation.accepted',
+        objectId: invite.id,
+        traceId,
+        outcome: 'ok',
+      });
+
+      return {
+        workspaceId: invite.workspace_id,
+        role: invite.role,
+      };
+    });
+  }
+
+  async listAuditEvents(workspaceId: string): Promise<AuditEventDto[]> {
+    const rows = await this.dataSource.query<AuditRow[]>(
+      `
+        SELECT id, workspace_id, actor_user_id, action, object_id, trace_id, outcome, created_at
+        FROM audit_events
+        WHERE workspace_id = $1
+        ORDER BY created_at DESC
+        LIMIT 100
+      `,
+      [workspaceId],
+    );
+    return rows.map((row) => ({
       id: row.id,
-      name: row.name,
-      visibility: row.visibility,
-      role: access.role,
-      version: row.version,
+      workspaceId: row.workspace_id,
+      actorUserId: row.actor_user_id,
+      action: row.action,
+      objectId: row.object_id,
+      traceId: row.trace_id,
+      outcome: row.outcome,
       createdAt: new Date(row.created_at).toISOString(),
-      updatedAt: new Date(row.updated_at).toISOString(),
-    };
+    }));
   }
 }
