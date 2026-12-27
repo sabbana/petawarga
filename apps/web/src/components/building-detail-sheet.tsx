@@ -25,6 +25,7 @@ import BuildingProfilePanel from './building-profile-panel';
 import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
+import SharingConsentPanel from './sharing-consent-panel';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
 import { useToast } from './ui/toast';
 
@@ -32,6 +33,7 @@ interface BuildingDetailSheetProps {
   workspaceId: string;
   building: BuildingDetailDto;
   classifications: Array<{ value: BuildingClassification; label: string }>;
+  canManageSharing?: boolean;
   onUpdated: (updated: BuildingDetailDto | null, message: string) => void;
   onRecognitionChanged?: () => void;
   onClose: () => void;
@@ -41,6 +43,7 @@ export default function BuildingDetailSheet({
   workspaceId,
   building,
   classifications,
+  canManageSharing = false,
   onUpdated,
   onRecognitionChanged,
   onClose,
@@ -277,6 +280,14 @@ export default function BuildingDetailSheet({
             onRecognitionSaved={onRecognitionChanged}
           />
         </>
+      )}
+
+      {canManageSharing && (
+        <SharingConsentPanel
+          workspaceId={workspaceId}
+          buildingId={building.id}
+          houseId={building.houseId ?? null}
+        />
       )}
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">

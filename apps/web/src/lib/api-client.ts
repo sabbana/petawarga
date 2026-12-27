@@ -34,10 +34,14 @@ import {
   type RecognitionInsightsDto,
   type RecognitionStatus,
   type SearchResponseDto,
+  type SharingCategory,
+  type SharingGrantDto,
+  type SharingRecordType,
   type UpsertBuildingProfileRequest,
   type WorkspaceDto,
   type WorkspaceInvitationDto,
   type WorkspaceMemberDto,
+  type WorkspaceSharingPolicyDto,
   type WorkspaceVisibility,
 } from '@petawarga/contracts';
 
@@ -640,4 +644,53 @@ export function getInsightsSummary(
 ): Promise<InsightsSummaryDto> {
   const qs = areaId ? `?areaId=${encodeURIComponent(areaId)}` : '';
   return getDetail<InsightsSummaryDto>(wsPath(workspaceId, `/insights/summary${qs}`));
+}
+
+export function getSharingPolicy(workspaceId: string): Promise<WorkspaceSharingPolicyDto> {
+  return getDetail<WorkspaceSharingPolicyDto>(wsPath(workspaceId, '/sharing-policy'));
+}
+
+export function updateSharingPolicy(
+  workspaceId: string,
+  version: number,
+  allowedCategories: SharingCategory[],
+): Promise<WorkspaceSharingPolicyDto> {
+  return getDetail<WorkspaceSharingPolicyDto>(wsPath(workspaceId, '/sharing-policy'), {
+    method: 'PUT',
+    ifMatch: version,
+    body: { allowedCategories },
+  });
+}
+
+export function listSharingGrants(
+  workspaceId: string,
+  recordId?: string,
+): Promise<SharingGrantDto[]> {
+  const qs = recordId ? `?recordId=${encodeURIComponent(recordId)}` : '';
+  return getList<SharingGrantDto>(wsPath(workspaceId, `/sharing-grants${qs}`));
+}
+
+export function createSharingGrant(
+  workspaceId: string,
+  input: {
+    recordType: SharingRecordType;
+    recordId: string;
+    category: SharingCategory;
+    authorizationBasis: string;
+  },
+): Promise<SharingGrantDto> {
+  return getDetail<SharingGrantDto>(wsPath(workspaceId, '/sharing-grants'), {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function revokeSharingGrant(
+  workspaceId: string,
+  grantId: string,
+): Promise<SharingGrantDto> {
+  return getDetail<SharingGrantDto>(
+    wsPath(workspaceId, `/sharing-grants/${encodeURIComponent(grantId)}`),
+    { method: 'DELETE' },
+  );
 }

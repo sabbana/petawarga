@@ -44,6 +44,7 @@ import {
   listAreas,
   listBuildingsViewport,
   listDiscoveryJobs,
+  listWorkspaces,
   retryDiscoveryJob,
   searchWorkspace,
   startDiscoveryJob,
@@ -122,6 +123,7 @@ export default function MapPage() {
 
   const toast = useToast();
   const [areas, setAreas] = useState<AreaDto[]>([]);
+  const [canManageSharing, setCanManageSharing] = useState(false);
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
@@ -210,11 +212,18 @@ export default function MapPage() {
       listAreas(workspaceId),
       listDiscoveryJobs(workspaceId),
       getRecognitionInsights(workspaceId, selectedAreaId || undefined),
-    ]).then(([areasRes, jobsRes, insightsRes]) => {
+      listWorkspaces(),
+    ]).then(([areasRes, jobsRes, insightsRes, wsRes]) => {
       if (!active) return;
       if (areasRes.status === 'fulfilled') setAreas(areasRes.value);
       if (jobsRes.status === 'fulfilled') setJobs(jobsRes.value);
       if (insightsRes.status === 'fulfilled') setInsights(insightsRes.value);
+      if (wsRes.status === 'fulfilled') {
+        const currentWs = wsRes.value.find((w) => w.id === workspaceId);
+        setCanManageSharing(
+          Boolean(currentWs && currentWs.role === 'OWNER' && currentWs.visibility === 'SHARED'),
+        );
+      }
     });
     return () => {
       active = false;
@@ -924,6 +933,7 @@ export default function MapPage() {
               workspaceId={workspaceId}
               building={selectedDetail}
               classifications={CLASSIFICATIONS}
+              canManageSharing={canManageSharing}
               onUpdated={(updated, message) => {
                 toast.success(message);
                 setSelectedDetail(updated);

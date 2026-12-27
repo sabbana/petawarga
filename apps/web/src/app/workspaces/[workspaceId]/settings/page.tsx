@@ -3,9 +3,12 @@
 import type {
   AuditEventDto,
   InvitableWorkspaceRole,
+  SharingCategory,
+  SharingGrantDto,
   WorkspaceDto,
   WorkspaceInvitationDto,
   WorkspaceMemberDto,
+  WorkspaceSharingPolicyDto,
 } from '@petawarga/contracts';
 import {
   Copy,
@@ -13,6 +16,7 @@ import {
   Link2,
   Lock,
   MapPinned,
+  ShieldAlert,
   ShieldCheck,
   UserMinus,
   Users,
@@ -28,16 +32,56 @@ import { useToast } from '@/components/ui/toast';
 import {
   ApiClientError,
   createWorkspaceInvitation,
+  getSharingPolicy,
   listAuditEvents,
+  listSharingGrants,
   listWorkspaceInvitations,
   listWorkspaceMembers,
   listWorkspaces,
+  revokeSharingGrant,
   revokeWorkspaceInvitation,
   revokeWorkspaceMember,
+  updateSharingPolicy,
   updateWorkspace,
   updateWorkspaceMemberRole,
 } from '@/lib/api-client';
 import { formatRole, formatWorkspaceVisibility } from '@/lib/labels';
+
+const SHARING_CATEGORY_OPTIONS: Array<{
+  value: SharingCategory;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'BUILDING_GEOMETRY',
+    label: 'Geometri & profil bangunan',
+    description: 'Lokasi, poligon, dan profil umum bangunan.',
+  },
+  {
+    value: 'HOUSE_DETAILS',
+    label: 'Detail rumah & status hunian',
+    description: 'Nomor rumah, alamat, dan status dihuni/kosong.',
+  },
+  {
+    value: 'HOUSEHOLDS',
+    label: 'Data keluarga / KK',
+    description: 'Label keluarga dan hubungan hunian aktif.',
+  },
+  {
+    value: 'FAMILY_MEMBERS',
+    label: 'Anggota keluarga',
+    description: 'Nama panggilan/tampilan dan relasi dalam keluarga.',
+  },
+  {
+    value: 'PHOTOS',
+    label: 'Foto bangunan & rumah',
+    description: 'Foto privat terenkripsi (metadata GPS sudah dihapus).',
+  },
+];
+
+const SHARING_CATEGORY_LABELS: Record<SharingCategory, string> = Object.fromEntries(
+  SHARING_CATEGORY_OPTIONS.map((item) => [item.value, item.label]),
+) as Record<SharingCategory, string>;
 
 const INVITE_STATUS_LABELS: Record<WorkspaceInvitationDto['status'], string> = {
   PENDING: 'Menunggu',
@@ -56,6 +100,10 @@ export default function SettingsPage() {
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [invitations, setInvitations] = useState<WorkspaceInvitationDto[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventDto[]>([]);
+  const [sharingPolicy, setSharingPolicy] = useState<WorkspaceSharingPolicyDto | null>(null);
+  const [selectedCategories, setSelectedCategories] = useState<SharingCategory[]>([]);
+  const [sharingGrants, setSharingGrants] = useState<SharingGrantDto[]>([]);
+  const [grantToRevoke, setGrantToRevoke] = useState<SharingGrantDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,14 +121,21 @@ export default function SettingsPage() {
   const isOwner = workspace?.role === 'OWNER';
 
   const loadSharingData = useCallback(async (): Promise<void> => {
-    const [mRes, iRes, aRes] = await Promise.allSettled([
+    const [mRes, iRes, aRes, pRes, gRes] = await Promise.allSettled([
       listWorkspaceMembers(workspaceId),
       listWorkspaceInvitations(workspaceId),
       listAuditEvents(workspaceId),
+      getSharingPolicy(workspaceId),
+      listSharingGrants(workspaceId),
     ]);
     if (mRes.status === 'fulfilled') setMembers(mRes.value);
     if (iRes.status === 'fulfilled') setInvitations(iRes.value);
     if (aRes.status === 'fulfilled') setAuditEvents(aRes.value);
+    if (pRes.status === 'fulfilled') {
+      setSharingPolicy(pRes.value);
+      setSelectedCategories(pRes.value.allowedCategories);
+    }
+    if (gRes.status === 'fulfilled') setSharingGrants(gRes.value);
   }, [workspaceId]);
 
   useEffect(() => {
@@ -219,6 +274,52 @@ export default function SettingsPage() {
     }
   }
 
+  function handleToggleCategory(cat: SharingCategory): void {
+    setSelectedCategories((prev) =>
+      prev.includes(cat) ? prev.filter((item) => item !== cat) : [...prev, cat],
+    );
+  }
+
+  async function handleSaveSharingPolicy(): Promise<void> {
+    if (!sharingPolicy || !isOwner) return;
+    setBusy(true);
+    try {
+      const updated = await updateSharingPolicy(
+        workspaceId,
+        sharingPolicy.version,
+        selectedCategories,
+      );
+      setSharingPolicy(updated);
+      setSelectedCategories(updated.allowedCategories);
+      toast.success('Kebijakan berbagi kategori berhasil disimpan.');
+      await loadSharingData();
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Gagal menyimpan kebijakan berbagi.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirmRevokeGrant(): Promise<void> {
+    if (!grantToRevoke) return;
+    setBusy(true);
+    try {
+      await revokeSharingGrant(workspaceId, grantToRevoke.id);
+      setGrantToRevoke(null);
+      toast.success('Persetujuan berbagi dicabut.');
+      await loadSharingData();
+    } catch (err) {
+      setGrantToRevoke(null);
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Gagal mencabut persetujuan berbagi.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AppShell workspaceId={workspaceId}>
       <main className="mx-auto max-w-2xl space-y-4">
@@ -339,6 +440,118 @@ export default function SettingsPage() {
 
             {canManage && workspace.visibility === 'SHARED' && (
               <>
+                <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
+                      <ShieldAlert className="h-4 w-4 text-accent" aria-hidden="true" />
+                      Kebijakan berbagi per kategori
+                    </h2>
+                    <StatusBadge tone={selectedCategories.length === 0 ? 'unknown' : 'accent'}>
+                      {selectedCategories.length === 0
+                        ? 'Tertutup (bawaan)'
+                        : `${selectedCategories.length} kategori diizinkan`}
+                    </StatusBadge>
+                  </div>
+                  <p className="text-[12px] text-muted-foreground">
+                    Berlaku prinsip <strong>bawaan tertutup</strong>: anggota non-pemilik hanya
+                    dapat melihat data apabila kategori diizinkan di sini <strong>dan</strong>{' '}
+                    persetujuan aktif tercatat untuk data tersebut.
+                  </p>
+                  <div className="rounded-[8px] border border-warning/35 bg-warning-surface px-3 py-2 text-[12px] text-warning-text">
+                    Catatan pribadi, status perkenalan, dan penanda Rumah Saya tidak pernah dapat
+                    dibagikan melalui kebijakan ini.
+                  </div>
+
+                  <ul className="space-y-2">
+                    {SHARING_CATEGORY_OPTIONS.map((opt) => {
+                      const checked = selectedCategories.includes(opt.value);
+                      return (
+                        <li
+                          key={opt.value}
+                          className={`rounded-[8px] border px-3 py-2.5 ${
+                            checked ? 'border-accent bg-accent-surface' : 'border-border bg-background'
+                          }`}
+                        >
+                          <label className="flex cursor-pointer items-start gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={!isOwner || busy}
+                              onChange={() => handleToggleCategory(opt.value)}
+                              className="mt-0.5 h-4 w-4 rounded border-border accent-accent"
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-[13px] font-medium text-foreground">
+                                {opt.label}
+                              </span>
+                              <span className="block text-[11px] text-muted-foreground">
+                                {opt.description}
+                              </span>
+                            </span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {isOwner && (
+                    <button
+                      type="button"
+                      disabled={busy || !sharingPolicy}
+                      onClick={() => {
+                        void handleSaveSharingPolicy();
+                      }}
+                      className="min-h-[44px] w-full rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:min-h-[38px]"
+                    >
+                      Simpan kebijakan berbagi
+                    </button>
+                  )}
+
+                  <div className="space-y-2 border-t border-border pt-3">
+                    <h3 className="text-[13px] font-semibold text-foreground">
+                      Persetujuan berbagi per data (
+                      {sharingGrants.filter((g) => g.revokedAt === null).length} aktif)
+                    </h3>
+                    {sharingGrants.length === 0 ? (
+                      <p className="text-[12px] text-muted-foreground">
+                        Belum ada persetujuan per data. Anda dapat mencatatnya dari panel detail
+                        bangunan di peta.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {sharingGrants.map((grant) => (
+                          <li
+                            key={grant.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-border bg-background px-3 py-2 text-[12px]"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-foreground">
+                                {SHARING_CATEGORY_LABELS[grant.category]}{' '}
+                                {grant.revokedAt && (
+                                  <span className="text-[11px] text-destructive">(Dicabut)</span>
+                                )}
+                              </p>
+                              <p className="truncate text-[11px] text-muted-foreground">
+                                {grant.recordType} · {grant.authorizationBasis}
+                              </p>
+                            </div>
+                            {isOwner && grant.revokedAt === null && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setGrantToRevoke(grant)}
+                                className="rounded-[6px] border border-destructive/30 px-2.5 py-1 text-[11px] font-medium text-destructive hover:bg-destructive-surface"
+                              >
+                                Cabut
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </section>
+
                 <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
                   <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                     <Link2 className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -595,6 +808,17 @@ export default function SettingsPage() {
           isPending={busy}
           onCancel={() => setInviteToRevoke(null)}
           onConfirm={handleConfirmRevokeInvite}
+        />
+
+        <ConfirmationDialog
+          open={grantToRevoke !== null}
+          tone="warning"
+          title="Cabut persetujuan berbagi?"
+          description="Anggota non-pemilik akan langsung kehilangan akses ke kategori data ini."
+          confirmLabel="Cabut persetujuan"
+          isPending={busy}
+          onCancel={() => setGrantToRevoke(null)}
+          onConfirm={handleConfirmRevokeGrant}
         />
       </main>
     </AppShell>
