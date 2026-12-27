@@ -18,6 +18,7 @@ import type {
   FamilyMemberDto,
   HouseHoldingDto,
   HouseholdDto,
+  PersonDirectoryItemDto,
 } from '@petawarga/contracts';
 import type { Response } from 'express';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
@@ -26,10 +27,9 @@ import {
   TraceId,
   type WorkspaceAccessContext,
 } from '../../common/auth/decorators';
-import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
-import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
+import { assertIfMatch, assertUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import {
   CreateFamilyMemberDto,
@@ -47,23 +47,26 @@ export class HouseholdsController {
   constructor(private readonly householdsService: HouseholdsService) {}
 
   private assertUuid(value: string, code: string): void {
-    if (!isUuid(value)) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, code, {
-        id: 'Format ID tidak valid',
-        en: 'Invalid ID format',
-      });
-    }
+    assertUuid(value, code);
   }
 
   private assertIfMatch(ifMatch: string | undefined): number {
-    const version = parseQuotedIfMatch(ifMatch);
-    if (version === null) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
-        id: 'Header If-Match integer bertanda kutip wajib dikirim',
-        en: 'Quoted integer If-Match header is required',
-      });
-    }
-    return version;
+    return assertIfMatch(ifMatch);
+  }
+
+  @Get('people')
+  async listPeople(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @TraceId() traceId: string,
+  ): Promise<ApiListEnvelope<PersonDirectoryItemDto>> {
+    const items = await this.householdsService.listPeople(access.workspaceId);
+    return buildListEnvelope(
+      traceId,
+      'PW-PEOPLE-200',
+      { id: 'Berhasil', en: 'Success' },
+      items,
+      { page: 1, total: items.length, size: items.length, rows_per_page: items.length || 25 },
+    );
   }
 
   @Get('houses/:id/households')

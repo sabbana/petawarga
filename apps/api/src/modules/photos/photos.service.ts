@@ -2,7 +2,9 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { HousePhotoDto, PhotoContentType } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import { extractReturningRows } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
+import { assertActiveRegisteredHouse } from '../../common/tenant/tenant-lookups';
 import { ImageSanitizationError, sanitizeAndStripImage } from './image-sanitizer';
 import { OBJECT_STORAGE_PROVIDER, type ObjectStorageProvider } from './object-storage.port';
 
@@ -29,14 +31,6 @@ function toPhotoDto(row: Omit<PhotoRow, 'object_key'>): HousePhotoDto {
   };
 }
 
-function extractReturningRows<T>(result: unknown): T[] {
-  if (!Array.isArray(result)) return [];
-  if (result.length === 2 && Array.isArray(result[0]) && typeof result[1] === 'number') {
-    return result[0] as T[];
-  }
-  return result as T[];
-}
-
 function extensionForContentType(contentType: PhotoContentType): string {
   if (contentType === 'image/png') return 'png';
   if (contentType === 'image/webp') return 'webp';
@@ -51,37 +45,13 @@ export class PhotosService {
     private readonly storage: ObjectStorageProvider,
   ) {}
 
-  private async assertActiveRegisteredHouse(workspaceId: string, houseId: string): Promise<void> {
-    const rows = await this.dataSource.query<Array<{ id: string }>>(
-      `
-        SELECT h.id
-        FROM houses h
-        INNER JOIN buildings b
-          ON b.workspace_id = h.workspace_id
-         AND b.id = h.building_id
-        WHERE h.workspace_id = $1
-          AND h.id = $2
-          AND h.archived_at IS NULL
-          AND b.archived_at IS NULL
-          AND b.state = 'REGISTERED'
-      `,
-      [workspaceId, houseId],
-    );
-    if (!rows[0]) {
-      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-HOUSE-NOT-FOUND', {
-        id: 'Rumah tidak ditemukan',
-        en: 'House not found',
-      });
-    }
-  }
-
   async uploadForHouse(
     workspaceId: string,
     actorUserId: string,
     houseId: string,
     rawBuffer: Buffer,
   ): Promise<HousePhotoDto> {
-    await this.assertActiveRegisteredHouse(workspaceId, houseId);
+    await assertActiveRegisteredHouse(this.dataSource.manager, workspaceId, houseId);
 
     let sanitized;
     try {
@@ -134,7 +104,7 @@ export class PhotosService {
   }
 
   async listByHouse(workspaceId: string, houseId: string): Promise<HousePhotoDto[]> {
-    await this.assertActiveRegisteredHouse(workspaceId, houseId);
+    await assertActiveRegisteredHouse(this.dataSource.manager, workspaceId, houseId);
     const rows = await this.dataSource.query<Array<Omit<PhotoRow, 'object_key'>>>(
       `
         SELECT id, house_id, content_type, byte_size, width, height, created_at

@@ -204,6 +204,19 @@ export interface FamilyMemberDto {
   version: number;
 }
 
+export interface PersonDirectoryItemDto {
+  id: string;
+  householdId: string;
+  householdLabel: string | null;
+  houseId: string;
+  buildingId: string;
+  houseLabel: string | null;
+  displayName: string | null;
+  nickname: string | null;
+  relation: string | null;
+  isHead: boolean;
+}
+
 export interface HouseholdDto {
   id: string;
   workspaceId: string;

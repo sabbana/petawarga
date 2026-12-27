@@ -34,7 +34,7 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
-import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
+import { assertIfMatch, assertUuid, isUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import {
   CreateHouseNoteDto,
@@ -49,23 +49,11 @@ export class RecognitionNotesController {
   constructor(private readonly recognitionNotesService: RecognitionNotesService) {}
 
   private assertUuid(value: string, code: string): void {
-    if (!isUuid(value)) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, code, {
-        id: 'Format ID tidak valid',
-        en: 'Invalid ID format',
-      });
-    }
+    assertUuid(value, code);
   }
 
   private assertIfMatch(ifMatch: string | undefined): number {
-    const version = parseQuotedIfMatch(ifMatch);
-    if (version === null) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
-        id: 'Header If-Match integer bertanda kutip wajib dikirim',
-        en: 'Quoted integer If-Match header is required',
-      });
-    }
-    return version;
+    return assertIfMatch(ifMatch);
   }
 
   @Get('houses/:id/my-recognition')

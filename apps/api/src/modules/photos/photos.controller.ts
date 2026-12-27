@@ -30,7 +30,7 @@ import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope, buildListEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
-import { isUuid } from '../../common/validation/uuid';
+import { assertUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
 import { PhotosService } from './photos.service';
 
@@ -40,12 +40,7 @@ export class PhotosController {
   constructor(private readonly photosService: PhotosService) {}
 
   private assertUuid(value: string, code: string): void {
-    if (!isUuid(value)) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, code, {
-        id: 'Format ID tidak valid',
-        en: 'Invalid ID format',
-      });
-    }
+    assertUuid(value, code);
   }
 
   @Post('houses/:id/photos')

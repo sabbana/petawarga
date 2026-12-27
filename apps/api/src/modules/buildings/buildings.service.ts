@@ -14,6 +14,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { ApiHttpException } from '../../common/errors/api-error';
+import { assertAreaInWorkspace } from '../../common/tenant/tenant-lookups';
 import {
   type ParsedBbox,
   stripBuildingGeometryTo2D,
@@ -96,23 +97,6 @@ export class BuildingsService {
     private readonly housesService: HousesService,
   ) {}
 
-  private async assertAreaInWorkspace(
-    manager: EntityManager,
-    workspaceId: string,
-    areaId: string,
-  ): Promise<void> {
-    const rows = await manager.query<Array<{ id: string }>>(
-      `SELECT id FROM areas WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL`,
-      [workspaceId, areaId],
-    );
-    if (!rows[0]) {
-      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-AREA-NOT-FOUND', {
-        id: 'Area tidak ditemukan',
-        en: 'Area not found',
-      });
-    }
-  }
-
   private async validateGeometryWithPostgis(
     manager: EntityManager,
     mappingMethod: MappingMethod,
@@ -189,7 +173,7 @@ export class BuildingsService {
     },
   ): Promise<BuildingViewportResponseDto> {
     if (filters.areaId) {
-      await this.assertAreaInWorkspace(this.dataSource.manager, workspaceId, filters.areaId);
+      await assertAreaInWorkspace(this.dataSource.manager, workspaceId, filters.areaId);
     }
 
     const params: unknown[] = [
@@ -287,7 +271,7 @@ export class BuildingsService {
     return this.dataSource.transaction(async (manager) => {
       const areaId = dto.areaId ?? null;
       if (areaId !== null) {
-        await this.assertAreaInWorkspace(manager, workspaceId, areaId);
+        await assertAreaInWorkspace(manager, workspaceId, areaId);
       }
 
       const normalizedGeoJson = await this.validateGeometryWithPostgis(
@@ -420,7 +404,7 @@ export class BuildingsService {
 
       const nextAreaId = dto.areaId !== undefined ? dto.areaId : current.area_id;
       if (nextAreaId !== null) {
-        await this.assertAreaInWorkspace(manager, workspaceId, nextAreaId);
+        await assertAreaInWorkspace(manager, workspaceId, nextAreaId);
       }
 
       const nextMethod = dto.mappingMethod ?? current.mapping_method;

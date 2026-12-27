@@ -8,6 +8,8 @@ export interface AppConfig {
   dbStatementTimeoutMs: number;
   corsOrigin: string;
   logLevel: string;
+  photoStorageBackend: 'local' | 's3';
+  photoStorageDir: string | undefined;
 }
 
 const VALID_NODE_ENVS: ReadonlySet<string> = new Set(['development', 'test', 'production']);
@@ -74,5 +76,8 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     ),
     corsOrigin: input.CORS_ORIGIN?.trim() || 'http://localhost:4000',
     logLevel: input.LOG_LEVEL?.trim() || 'info',
+    photoStorageBackend:
+      (input.PHOTO_STORAGE_BACKEND ?? 'local').trim().toLowerCase() === 's3' ? 's3' : 'local',
+    photoStorageDir: input.PHOTO_STORAGE_DIR?.trim() || undefined,
   };
 }
