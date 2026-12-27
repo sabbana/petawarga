@@ -14,6 +14,7 @@ import {
   type BuildingState,
   type BuildingViewportResponseDto,
   type CsrfTokenDto,
+  type DiscoveryJobDto,
   type MappingMethod,
   type WorkspaceDto,
 } from '@petawarga/contracts';
@@ -280,5 +281,60 @@ export async function getBuildingDetail(
     },
   );
   const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function startDiscoveryJob(
+  workspaceId: string,
+  areaId: string,
+  idempotencyKey = crypto.randomUUID(),
+): Promise<DiscoveryJobDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/areas/${encodeURIComponent(areaId)}/discovery-jobs`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<DiscoveryJobDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function listDiscoveryJobs(workspaceId: string): Promise<DiscoveryJobDto[]> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/discovery-jobs`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiListEnvelope<DiscoveryJobDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function retryDiscoveryJob(
+  workspaceId: string,
+  jobId: string,
+): Promise<DiscoveryJobDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/discovery-jobs/${encodeURIComponent(jobId)}/retry`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<DiscoveryJobDto>>(res);
   return body.response_output.detail;
 }

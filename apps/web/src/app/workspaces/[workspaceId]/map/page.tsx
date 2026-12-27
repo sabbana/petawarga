@@ -5,6 +5,7 @@ import type {
   BuildingClassification,
   BuildingGeometry,
   BuildingViewportItemDto,
+  DiscoveryJobDto,
 } from '@petawarga/contracts';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -16,6 +17,9 @@ import {
   createManualBuilding,
   listAreas,
   listBuildingsViewport,
+  listDiscoveryJobs,
+  retryDiscoveryJob,
+  startDiscoveryJob,
 } from '@/lib/api-client';
 import { type BasemapKind, getBasemapProviders } from '@/lib/map-providers';
 
@@ -68,6 +72,8 @@ export default function MapPage() {
 
   const [manualLon, setManualLon] = useState('110.000000');
   const [manualLat, setManualLat] = useState('-7.000000');
+  const [jobs, setJobs] = useState<DiscoveryJobDto[]>([]);
+  const [discovering, setDiscovering] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -80,7 +86,15 @@ export default function MapPage() {
       .catch(() => {
         // Non-blocking for map viewport loading.
       });
+    void listDiscoveryJobs(workspaceId)
+      .then(setJobs)
+      .catch(() => {
+        // Non-blocking.
+      });
   }, [workspaceId]);
+
+  const selectedArea = areas.find((a) => a.id === selectedAreaId);
+  const latestJob = jobs[0];
 
   const fetchViewport = useCallback(
     async (targetBbox: string): Promise<void> => {
@@ -116,6 +130,36 @@ export default function MapPage() {
       abortRef.current?.abort();
     };
   }, [bbox, fetchViewport]);
+
+  async function handleStartDiscovery(): Promise<void> {
+    if (!selectedAreaId) return;
+    setError(null);
+    setNotice(null);
+    setDiscovering(true);
+    try {
+      const job = await startDiscoveryJob(workspaceId, selectedAreaId);
+      setJobs((prev) => [job, ...prev.filter((j) => j.jobId !== job.jobId)]);
+      setNotice(`Job discovery (${job.status}) dikirim.`);
+      const refreshed = await listDiscoveryJobs(workspaceId);
+      setJobs(refreshed);
+      await fetchViewport(bbox);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Gagal memulai discovery bangunan.');
+    } finally {
+      setDiscovering(false);
+    }
+  }
+
+  async function handleRetryJob(jobId: string): Promise<void> {
+    setError(null);
+    try {
+      await retryDiscoveryJob(workspaceId, jobId);
+      setJobs(await listDiscoveryJobs(workspaceId));
+      await fetchViewport(bbox);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Gagal mengulang job discovery.');
+    }
+  }
 
   async function handleGeometryCreated(
     geometry: BuildingGeometry,
@@ -272,6 +316,45 @@ export default function MapPage() {
               {tool.label}
             </button>
           ))}
+          <button
+            type="button"
+            disabled={!selectedArea?.boundary || discovering}
+            onClick={() => {
+              void handleStartDiscovery();
+            }}
+            title={
+              !selectedArea?.boundary
+                ? 'Pilih area yang memiliki batas poligon terlebih dahulu'
+                : undefined
+            }
+            className="min-h-[44px] rounded-lg border border-green-700 bg-green-50 px-4 text-sm font-medium text-green-800 hover:bg-green-100 disabled:opacity-50"
+          >
+            {discovering ? 'Memindai...' : 'Temukan Bangunan'}
+          </button>
+        </div>
+      )}
+
+      {latestJob && (
+        <div
+          role="status"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+        >
+          <span>
+            Discovery terakhir: <strong>{latestJob.status}</strong> · {latestJob.processedCount}{' '}
+            kandidat ({latestJob.pagesProcessed} hal.)
+            {latestJob.errorCode ? ` · ${latestJob.errorCode}` : ''}
+          </span>
+          {latestJob.status === 'FAILED' && (
+            <button
+              type="button"
+              onClick={() => {
+                void handleRetryJob(latestJob.jobId);
+              }}
+              className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-800 hover:bg-slate-50"
+            >
+              Ulangi
+            </button>
+          )}
         </div>
       )}
 
@@ -395,6 +478,7 @@ export default function MapPage() {
                     </div>
                     <span className="text-xs text-slate-600">
                       {item.mappingMethod} · v{item.version}
+                      {item.overlapStatus === 'PARTIAL' ? ' · Parsial' : ''}
                     </span>
                   </button>
                 ))}

@@ -142,8 +142,22 @@ export default function NeighborhoodMap({
             source: BUILDINGS_SOURCE_ID,
             filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
             paint: {
-              'fill-color': ['case', ['get', 'selected'], '#15803d', '#64748b'],
-              'fill-opacity': ['case', ['get', 'selected'], 0.35, 0.2],
+              'fill-color': [
+                'case',
+                ['get', 'selected'],
+                '#15803d',
+                ['==', ['get', 'state'], 'CANDIDATE'],
+                '#94a3b8',
+                '#64748b',
+              ],
+              'fill-opacity': [
+                'case',
+                ['get', 'selected'],
+                0.35,
+                ['==', ['get', 'state'], 'CANDIDATE'],
+                0.08,
+                0.22,
+              ],
             },
           });
         }
@@ -154,8 +168,16 @@ export default function NeighborhoodMap({
             source: BUILDINGS_SOURCE_ID,
             filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
             paint: {
-              'line-color': ['case', ['get', 'selected'], '#14532d', '#334155'],
+              'line-color': [
+                'case',
+                ['get', 'selected'],
+                '#14532d',
+                ['==', ['get', 'state'], 'CANDIDATE'],
+                '#475569',
+                '#334155',
+              ],
               'line-width': ['case', ['get', 'selected'], 3, 1.5],
+              'line-dasharray': [2, 1],
             },
           });
         }
