@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+
+:root {
+  --pw-bg: #f8fafc;
+  --pw-surface: #ffffff;
+  --pw-text: #0f172a;
+  --pw-muted: #475569;
+  --pw-accent: #15803d;
+}
