@@ -8,7 +8,13 @@ import {
   type AreaDto,
   type AreaKind,
   type AuthUserDto,
+  type BuildingClassification,
+  type BuildingDetailDto,
+  type BuildingGeometry,
+  type BuildingState,
+  type BuildingViewportResponseDto,
   type CsrfTokenDto,
+  type MappingMethod,
   type WorkspaceDto,
 } from '@petawarga/contracts';
 
@@ -205,5 +211,74 @@ export async function updateArea(
     },
   );
   const body = await parseJsonOrThrow<ApiEnvelope<AreaDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function listBuildingsViewport(
+  workspaceId: string,
+  bbox: string,
+  options?: {
+    areaId?: string;
+    state?: BuildingState;
+    classification?: BuildingClassification;
+    signal?: AbortSignal;
+  },
+): Promise<BuildingViewportResponseDto> {
+  const qs = new URLSearchParams({ bbox });
+  if (options?.areaId) qs.set('areaId', options.areaId);
+  if (options?.state) qs.set('state', options.state);
+  if (options?.classification) qs.set('classification', options.classification);
+
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings?${qs.toString()}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      signal: options?.signal,
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<BuildingViewportResponseDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function createManualBuilding(
+  workspaceId: string,
+  input: {
+    areaId?: string | null;
+    classification: BuildingClassification;
+    mappingMethod: MappingMethod;
+    geometry: BuildingGeometry;
+    label?: string | null;
+  },
+): Promise<BuildingDetailDto> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(`${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    headers: {
+      'content-type': 'application/json',
+      [CSRF_HEADER_NAME]: csrfToken,
+    },
+    body: JSON.stringify(input),
+  });
+  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function getBuildingDetail(
+  workspaceId: string,
+  buildingId: string,
+): Promise<BuildingDetailDto> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/buildings/${encodeURIComponent(buildingId)}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<BuildingDetailDto>>(res);
   return body.response_output.detail;
 }
