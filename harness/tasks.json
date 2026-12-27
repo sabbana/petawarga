@@ -216,10 +216,22 @@
       ],
       "title": "Private notes and personal recognition",
       "acceptance": "actor-only data incl owner, home uniqueness, vacant conflict, scoped counts and 0% empty",
-      "status": "in_progress",
+      "status": "in_review",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-08-recognition-notes (base main 9cf74a3); no tracked .env or secrets",
+        "Migration RecognitionNotes1735261200008 (house_notes, house_recognition, uq_house_recognition_single_home) applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 14/14, web 9/9) passed",
+        "pnpm test:integration passed (8 files, 10/10: owner cannot read/edit/delete other author rows, single is_home index, non-empty CHECK, cross-workspace FK, hard delete)",
+        "pnpm test:e2e passed (8 files, 25/25: 0% empty denominator, excludes candidates/archived, atomic isHome switch, VACANT 409 conflict, actor-scoped viewport recognition/isHome, note If-Match 409, cross-tenant 404, hard delete)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web 6 routes)"
+      ],
+      "review": {
+        "status": "awaiting_review",
+        "reviewer": null,
+        "date": null,
+        "notes": "PW-08 verified and stopped before PW-09. Next plan at docs/superpowers/plans/2026-12-27-pw09-photos-search.md."
+      }
     },
     {
       "id": "PW-09",

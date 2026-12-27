@@ -1,10 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-07` (`done`). `PW-08` started (`in_progress`).
+Baseline 2026-12-27. `PW-00`–`PW-07` (`done`). `PW-08` implemented and verified (`in_review`).
 - Current phase: Phase 1 — Private Notes & Personal Recognition (`PW-08`).
-- Current task: PW-08 (`in_progress`).
-- Next gate: Complete `PW-08` (`docs/superpowers/plans/2026-12-27-pw08-recognition-notes.md`), verify, and stop `in_review` before `PW-09`.
-- Branch/commit: `feat/pw-08-recognition-notes`.
-- Tests: `PW-07` independent review passed unit (contracts 1/1, api 14/14, web 9/9), integration (9/9), API E2E (24/24), lint, typecheck, build, frozen install, peers, audit, and migration check.
+- Current task: PW-08 (`in_review`).
+- Next gate: Review `feat/pw-08-recognition-notes`, merge to `main`, and approve `PW-09` (`docs/superpowers/plans/2026-12-27-pw09-photos-search.md`).
+- Branch/commit: `feat/pw-08-recognition-notes` (base `main` commit `9cf74a3`).
+- Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
 - Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
@@ -282,3 +282,30 @@ Review outcome / next task:
 - Status: `done` (zero blocking defects).
 - Checks re-run independently: `pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm audit --audit-level=high`, `pnpm lint`, `pnpm typecheck`, `pnpm db:migrate` (no pending), `pnpm test` (`contracts` 1/1, `api` 14/14, `web` 9/9), `pnpm test:integration` (9/9), `pnpm test:e2e` (24/24), `env -u NODE_ENV pnpm build` — **all passed**.
 - Next task: `PW-08` (`in_progress`) on branch `feat/pw-08-recognition-notes`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-08
+- Branch / commit: `feat/pw-08-recognition-notes` (base `main` `9cf74a3`).
+- Status: `in_review`
+- Scope / BR + P IDs: `P07`, `BR-10`, `BR-11`, `BR-16`, `D05`, `D24`.
+- Files and migrations:
+  - `packages/contracts/src/index.ts` (`RecognitionStatus`, `HouseRecognitionDto`, `HouseNoteDto`, `RecognitionInsightsDto`, optional actor-scoped `recognition` & `isHome` on `BuildingViewportItemDto` and `BuildingDetailDto`).
+  - `apps/api/src/db/migrations/0008-recognition-notes.ts` (`house_notes` with composite FK & non-empty CHECK, `house_recognition` with `UNIQUE (workspace_id, house_id, user_id)` & partial unique index `uq_house_recognition_single_home`), registered in `data-source.ts` and `app.module.ts`.
+  - `apps/api/src/modules/recognition-notes/{recognition-notes.dto.ts,recognition-notes.service.ts,recognition-notes.controller.ts,recognition-notes.module.ts}` (`GET/PUT /houses/:id/my-recognition`, `GET/POST /houses/:id/my-notes`, `PATCH/DELETE /my-notes/:id` with `If-Match` `409`, `404` anti-enumeration for foreign authors incl. workspace owner, hard delete on `DELETE`, `GET /insights/recognition?areaId=`).
+  - `apps/api/src/modules/buildings/{buildings.controller.ts,buildings.service.ts}` (actor-scoped `recognition` & `isHome` join on viewport & detail using `@CurrentActor()`).
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/components/recognition-notes-panel.tsx`, `apps/web/src/components/building-detail-sheet.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx` (compact insights summary bar + private recognition/notes panel).
+  - Tests: `apps/api/test/{recognition-notes.integration.spec.ts,recognition-notes.e2e-spec.ts}`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw09-photos-search.md`.
+- Commands + actual results:
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm db:migrate` applied `RecognitionNotes1735261200008`; repeat run -> `No migrations are pending` — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 14/14, `web` 9/9) — **PASS**.
+  - `pnpm test:integration` (`8 files, 10/10`: single `is_home` partial index, non-empty note CHECK, cross-workspace FK, workspace OWNER cannot read/edit/delete another author's notes or recognition, owner insights count only own rows, hard delete removes row permanently, plus all prior suites) — **PASS**.
+  - `pnpm test:e2e` (`8 files, 25/25`: `0%` empty insights, excludes candidate & archived houses, atomic `isHome` switch, independent `occupancy_status` + `VACANT` `409` conflict, viewport actor-scoped `recognition`/`isHome`, note `If-Match` `409`, cross-tenant `404`, hard delete, plus all prior suites) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` 6 routes) — **PASS**.
+- Bugs caught & fixed during PW-08:
+  - Initial typecheck flagged `access.userId` on `WorkspaceAccessContext`; switched controllers to existing `@CurrentActor() actor: AuthActor`.
+- Known limitations / unrun checks:
+  - `PW-08` photo upload & workspace search arrive in `PW-09`.
+  - Interactive Playwright browser QA, remote GitHub Actions CI, and valid rotated Esri ArcGIS API key (user side) remain pending.
+- Decision changes / approver: None.
+- Review outcome / next task: `in_review` — STOP before `PW-09`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw09-photos-search.md`.
