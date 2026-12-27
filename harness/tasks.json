@@ -141,22 +141,22 @@
       ],
       "title": "Discovery job + candidate preview",
       "acceptance": "stable provider id dedup on retry/concurrency, no overwrite manual edits/ignored, timeout and retry, fake provider test",
-      "status": "in_review",
+      "status": "done",
       "phase": 1,
       "evidence": [
-        "Branch feat/pw-05-discovery (base main 83d1bf2); no tracked .env or secrets",
+        "Branch feat/pw-05-discovery (base main 83d1bf2, commits 01a53bd..810ad5e including root pnpm dev on ports 4000/4001); no tracked .env or secrets",
         "Migration Discovery1735261200005 applied and idempotent (repeat run: No migrations are pending)",
         "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
         "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 14/14, web 3/3) passed",
         "pnpm test:integration passed (7/7: single active job partial index, building_sources dedup, buildings, areas, auth/workspace, PostGIS)",
         "pnpm test:e2e passed (20/20: idempotent replay, concurrent 409, PARTIAL/CONTAINED, rediscovery preserves manual edits & IGNORED, sanitized error & timeout, retry exhaustion 409, 10-page cap, foreign job 404, buildings/areas/auth/health)",
-        "env -u NODE_ENV pnpm build passed (contracts, api, web)"
+        "env -u NODE_ENV pnpm build passed; live pnpm dev smoke test passed on 4000 (web) & 4001 (api)"
       ],
       "review": {
-        "status": "awaiting_review",
-        "reviewer": null,
-        "date": null,
-        "notes": "PW-05 complete and verified. Stop for review before PW-06 (plan at docs/superpowers/plans/2026-12-27-pw06-classification-houses.md)."
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-06."
       }
     },
     {
@@ -166,7 +166,7 @@
       ],
       "title": "Classification and registered house lifecycle",
       "acceptance": "candidate unknown no house, residential atomic house, ignore/restore, geometry upgrade identity preserved, archive/reclassify blocked with dependencies",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null
