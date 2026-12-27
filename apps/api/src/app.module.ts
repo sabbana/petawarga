@@ -14,6 +14,7 @@ import { RecognitionNotes1735261200008 } from './db/migrations/0008-recognition-
 import { PhotosSearch1735261200009 } from './db/migrations/0009-photos-search';
 import { BuildingProfiles1735261200010 } from './db/migrations/0010-building-profiles';
 import { SharedInvitations1735261200011 } from './db/migrations/0011-shared-invitations';
+import { SharingPolicy1735261200012 } from './db/migrations/0012-sharing-policy';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
@@ -22,6 +23,7 @@ import { HousesModule } from './modules/houses/houses.module';
 import { PhotosModule } from './modules/photos/photos.module';
 import { RecognitionNotesModule } from './modules/recognition-notes/recognition-notes.module';
 import { SearchModule } from './modules/search/search.module';
+import { SharingPolicyModule } from './modules/sharing-policy/sharing-policy.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SessionEntity } from './modules/auth/entities/session.entity';
 import { UserEntity } from './modules/auth/entities/user.entity';
@@ -52,6 +54,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
           PhotosSearch1735261200009,
           BuildingProfiles1735261200010,
           SharedInvitations1735261200011,
+          SharingPolicy1735261200012,
         ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
@@ -71,6 +74,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     RecognitionNotesModule,
     PhotosModule,
     SearchModule,
+    SharingPolicyModule,
   ],
 })
 export class AppModule implements NestModule {
