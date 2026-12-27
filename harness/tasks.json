@@ -90,10 +90,10 @@
       ],
       "title": "Area hierarchy & boundary editor",
       "acceptance": "no cycle/cross-tenant parent, valid polygon, denied GPS fallback",
-      "status": "in_review",
+      "status": "done",
       "phase": 1,
       "evidence": [
-        "Branch feat/pw-03-areas (base main bc7ffe8); no tracked .env or secrets",
+        "Branch feat/pw-03-areas (base main bc7ffe8, commits 93e2732..d5288a1); no tracked .env or secrets",
         "Migration Areas1735261200003 applied and idempotent (repeat run: No migrations are pending)",
         "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
         "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 11/11, web 1/1) passed",
@@ -102,10 +102,10 @@
         "env -u NODE_ENV pnpm build passed (contracts, api, web /workspaces/[workspaceId]/areas)"
       ],
       "review": {
-        "status": "awaiting_review",
-        "reviewer": null,
-        "date": null,
-        "notes": "PW-03 complete and verified. Stop for review before PW-04 (plan at docs/superpowers/plans/2026-12-27-pw04-map-buildings.md)."
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-04."
       }
     },
     {
@@ -115,7 +115,7 @@
       ],
       "title": "Map UI + provider adapter/attribution + viewport + manual geometry",
       "acceptance": "marker/polygon validation, mobile UI, stale query ignored, caps, optional satellite",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null
