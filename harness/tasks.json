@@ -166,10 +166,23 @@
       ],
       "title": "Classification and registered house lifecycle",
       "acceptance": "candidate unknown no house, residential atomic house, ignore/restore, geometry upgrade identity preserved, archive/reclassify blocked with dependencies",
-      "status": "in_progress",
+      "status": "done",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-06-classification-houses (base main 37fc12a, commits a7de678..b4f46d1 incl. MapLibre v6 worker fix); no tracked .env or secrets",
+        "Migration Houses1735261200006 applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 14/14, web 3/3) passed",
+        "pnpm test:integration passed (8/8: uq_houses_active_building, cross-workspace FK, occupancy CHECK, discovery, buildings, areas, auth/workspace, PostGIS)",
+        "pnpm test:e2e passed (22/22: UNKNOWN/non-res no house, RESIDENTIAL atomic idempotent house, reclassify blocked 409, ignore/restore + rediscovery preserves IGNORED, upgrade preserves buildingId & houseId, archive soft-delete, house PATCH If-Match 409, foreign 404, prior suites)",
+        "env -u NODE_ENV pnpm build passed; live /maplibre-gl-worker.mjs verified 200 application/javascript on port 4000"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-07."
+      }
     },
     {
       "id": "PW-07",
@@ -178,7 +191,7 @@
       ],
       "title": "Household occupancy & family",
       "acceptance": "multiple families, move transactional/no overlap, max one head, no mandatory IDs",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

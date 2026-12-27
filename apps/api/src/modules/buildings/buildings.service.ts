@@ -18,7 +18,8 @@ import {
   stripBuildingGeometryTo2D,
   validateBuildingGeometryForMethod,
 } from '../../common/validation/geojson';
-import type { CreateBuildingDto, UpdateBuildingDto } from './buildings.dto';
+import { HousesService } from '../houses/houses.service';
+import type { ClassifyBuildingDto, CreateBuildingDto, UpdateBuildingDto } from './buildings.dto';
 
 interface BuildingRow {
   id: string;
@@ -30,7 +31,9 @@ interface BuildingRow {
   geometry_geojson: string;
   label: string | null;
   overlap_status: OverlapStatus | null;
+  house_id?: string | null;
   version: number;
+  archived_at?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -46,6 +49,7 @@ function toDetailDto(row: BuildingRow): BuildingDetailDto {
     geometry: JSON.parse(row.geometry_geojson) as BuildingGeometry,
     label: row.label,
     overlapStatus: row.overlap_status,
+    houseId: row.house_id ?? null,
     version: row.version,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
@@ -59,6 +63,7 @@ function toViewportDto(row: {
   classification: BuildingClassification;
   mapping_method: MappingMethod;
   overlap_status: OverlapStatus | null;
+  house_id: string | null;
   version: number;
 }): BuildingViewportItemDto {
   return {
@@ -68,13 +73,17 @@ function toViewportDto(row: {
     classification: row.classification,
     mappingMethod: row.mapping_method,
     overlapStatus: row.overlap_status,
+    houseId: row.house_id ?? null,
     version: row.version,
   };
 }
 
 @Injectable()
 export class BuildingsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly housesService: HousesService,
+  ) {}
 
   private async assertAreaInWorkspace(
     manager: EntityManager,
@@ -179,23 +188,23 @@ export class BuildingsService {
       bbox.maxLat,
     ];
     const conditions: string[] = [
-      'workspace_id = $1',
-      'archived_at IS NULL',
-      'geometry && ST_MakeEnvelope($2, $3, $4, $5, 4326)',
-      'ST_Intersects(geometry, ST_MakeEnvelope($2, $3, $4, $5, 4326))',
+      'b.workspace_id = $1',
+      'b.archived_at IS NULL',
+      'b.geometry && ST_MakeEnvelope($2, $3, $4, $5, 4326)',
+      'ST_Intersects(b.geometry, ST_MakeEnvelope($2, $3, $4, $5, 4326))',
     ];
 
     if (filters.areaId) {
       params.push(filters.areaId);
-      conditions.push(`area_id = $${params.length}`);
+      conditions.push(`b.area_id = $${params.length}`);
     }
     if (filters.state) {
       params.push(filters.state);
-      conditions.push(`state = $${params.length}`);
+      conditions.push(`b.state = $${params.length}`);
     }
     if (filters.classification) {
       params.push(filters.classification);
-      conditions.push(`classification = $${params.length}`);
+      conditions.push(`b.classification = $${params.length}`);
     }
 
     // Fetch cap + 1 to detect truncation accurately without an extra COUNT query.
@@ -210,21 +219,27 @@ export class BuildingsService {
         classification: BuildingClassification;
         mapping_method: MappingMethod;
         overlap_status: OverlapStatus | null;
+        house_id: string | null;
         version: number;
       }>
     >(
       `
         SELECT
-          id,
-          ST_AsGeoJSON(geometry) AS geometry_geojson,
-          state,
-          classification,
-          mapping_method,
-          overlap_status,
-          version
-        FROM buildings
+          b.id,
+          ST_AsGeoJSON(b.geometry) AS geometry_geojson,
+          b.state,
+          b.classification,
+          b.mapping_method,
+          b.overlap_status,
+          h.id AS house_id,
+          b.version
+        FROM buildings b
+        LEFT JOIN houses h
+          ON h.workspace_id = b.workspace_id
+         AND h.building_id = b.id
+         AND h.archived_at IS NULL
         WHERE ${conditions.join(' AND ')}
-        ORDER BY updated_at DESC, id ASC
+        ORDER BY b.updated_at DESC, b.id ASC
         LIMIT ${limitParam}
       `,
       params,
@@ -275,7 +290,19 @@ export class BuildingsService {
       if (!created) {
         throw new Error('Building insert returned no row');
       }
-      return toDetailDto(created);
+
+      // BR-06 invariant: registered RESIDENTIAL building maps to exactly one active house.
+      const houseId =
+        dto.classification === 'RESIDENTIAL'
+          ? await this.housesService.ensureActiveHouseForBuilding(
+              manager,
+              workspaceId,
+              created.id,
+              label,
+            )
+          : null;
+
+      return toDetailDto({ ...created, house_id: houseId });
     });
   }
 
@@ -283,11 +310,15 @@ export class BuildingsService {
     const rows = await this.dataSource.query<BuildingRow[]>(
       `
         SELECT
-          id, workspace_id, area_id, state, classification, mapping_method,
-          ST_AsGeoJSON(geometry) AS geometry_geojson,
-          label, overlap_status, version, created_at, updated_at
-        FROM buildings
-        WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL
+          b.id, b.workspace_id, b.area_id, b.state, b.classification, b.mapping_method,
+          ST_AsGeoJSON(b.geometry) AS geometry_geojson,
+          b.label, b.overlap_status, h.id AS house_id, b.version, b.created_at, b.updated_at
+        FROM buildings b
+        LEFT JOIN houses h
+          ON h.workspace_id = b.workspace_id
+         AND h.building_id = b.id
+         AND h.archived_at IS NULL
+        WHERE b.workspace_id = $1 AND b.id = $2 AND b.archived_at IS NULL
       `,
       [workspaceId, buildingId],
     );
@@ -380,7 +411,300 @@ export class BuildingsService {
           en: 'Building version conflict, please refresh',
         });
       }
-      return toDetailDto(updated);
+      const houseId = await this.housesService.findActiveHouseIdByBuilding(
+        manager,
+        workspaceId,
+        buildingId,
+      );
+      return toDetailDto({ ...updated, house_id: houseId });
+    });
+  }
+
+  async classify(
+    workspaceId: string,
+    buildingId: string,
+    expectedVersion: number,
+    dto: ClassifyBuildingDto,
+  ): Promise<BuildingDetailDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const currentRows = await manager.query<BuildingRow[]>(
+        `
+          SELECT
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+          FROM buildings
+          WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL
+          FOR UPDATE
+        `,
+        [workspaceId, buildingId],
+      );
+      const current = currentRows[0];
+      if (!current) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+      if (current.version !== expectedVersion) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+      if (current.state === 'IGNORED') {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-BUILDING-IGNORED', {
+          id: 'Pulihkan bangunan yang diabaikan sebelum mengklasifikasikan',
+          en: 'Restore ignored building before classifying',
+        });
+      }
+
+      const activeHouseId = await this.housesService.findActiveHouseIdByBuilding(
+        manager,
+        workspaceId,
+        buildingId,
+      );
+      if (activeHouseId && dto.classification !== 'RESIDENTIAL') {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-RECLASSIFY-BLOCKED', {
+          id: 'Klasifikasi tidak dapat diubah dari RESIDENTIAL saat data rumah masih aktif',
+          en: 'Cannot reclassify away from RESIDENTIAL while an active house record exists',
+        });
+      }
+
+      const nextLabel =
+        dto.label !== undefined ? (dto.label === null ? null : dto.label.trim() || null) : current.label;
+
+      const result = await manager.query<[BuildingRow[], number]>(
+        `
+          UPDATE buildings
+          SET
+            state = 'REGISTERED',
+            classification = $1,
+            label = $2,
+            version = version + 1,
+            updated_at = now()
+          WHERE workspace_id = $3 AND id = $4 AND version = $5 AND archived_at IS NULL
+          RETURNING
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+        `,
+        [dto.classification, nextLabel, workspaceId, buildingId, expectedVersion],
+      );
+      const rows = Array.isArray(result[0]) ? result[0] : (result as unknown as BuildingRow[]);
+      const updated = rows[0];
+      if (!updated) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+
+      const houseId =
+        dto.classification === 'RESIDENTIAL'
+          ? await this.housesService.ensureActiveHouseForBuilding(
+              manager,
+              workspaceId,
+              buildingId,
+              nextLabel,
+            )
+          : null;
+
+      return toDetailDto({ ...updated, house_id: houseId });
+    });
+  }
+
+  async ignore(
+    workspaceId: string,
+    buildingId: string,
+    expectedVersion: number,
+  ): Promise<BuildingDetailDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const currentRows = await manager.query<BuildingRow[]>(
+        `
+          SELECT
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+          FROM buildings
+          WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL
+          FOR UPDATE
+        `,
+        [workspaceId, buildingId],
+      );
+      const current = currentRows[0];
+      if (!current) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+      if (current.version !== expectedVersion) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+
+      const activeHouseId = await this.housesService.findActiveHouseIdByBuilding(
+        manager,
+        workspaceId,
+        buildingId,
+      );
+      if (current.state !== 'CANDIDATE' || activeHouseId) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-IGNORE-NOT-ALLOWED', {
+          id: 'Hanya kandidat tanpa data rumah aktif yang dapat diabaikan',
+          en: 'Only CANDIDATE buildings without dependent house records can be ignored',
+        });
+      }
+
+      const result = await manager.query<[BuildingRow[], number]>(
+        `
+          UPDATE buildings
+          SET state = 'IGNORED', version = version + 1, updated_at = now()
+          WHERE workspace_id = $1 AND id = $2 AND version = $3 AND archived_at IS NULL
+          RETURNING
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+        `,
+        [workspaceId, buildingId, expectedVersion],
+      );
+      const rows = Array.isArray(result[0]) ? result[0] : (result as unknown as BuildingRow[]);
+      const updated = rows[0];
+      if (!updated) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+      return toDetailDto({ ...updated, house_id: null });
+    });
+  }
+
+  async restore(
+    workspaceId: string,
+    buildingId: string,
+    expectedVersion: number,
+  ): Promise<BuildingDetailDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const currentRows = await manager.query<BuildingRow[]>(
+        `
+          SELECT
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, archived_at, created_at, updated_at
+          FROM buildings
+          WHERE workspace_id = $1 AND id = $2
+          FOR UPDATE
+        `,
+        [workspaceId, buildingId],
+      );
+      const current = currentRows[0];
+      if (!current) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+      if (current.version !== expectedVersion) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+      if (current.state !== 'IGNORED' && !current.archived_at) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-RESTORE-NOT-ALLOWED', {
+          id: 'Hanya bangunan yang diabaikan atau diarsipkan yang dapat dipulihkan',
+          en: 'Only ignored or archived buildings can be restored',
+        });
+      }
+
+      const nextState: BuildingState = current.state === 'IGNORED' ? 'CANDIDATE' : current.state;
+      const result = await manager.query<[BuildingRow[], number]>(
+        `
+          UPDATE buildings
+          SET state = $1, archived_at = NULL, version = version + 1, updated_at = now()
+          WHERE workspace_id = $2 AND id = $3 AND version = $4
+          RETURNING
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+        `,
+        [nextState, workspaceId, buildingId, expectedVersion],
+      );
+      const rows = Array.isArray(result[0]) ? result[0] : (result as unknown as BuildingRow[]);
+      const updated = rows[0];
+      if (!updated) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+      const houseId = await this.housesService.findActiveHouseIdByBuilding(
+        manager,
+        workspaceId,
+        buildingId,
+      );
+      return toDetailDto({ ...updated, house_id: houseId });
+    });
+  }
+
+  async archive(
+    workspaceId: string,
+    buildingId: string,
+    expectedVersion: number,
+  ): Promise<BuildingDetailDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const currentRows = await manager.query<BuildingRow[]>(
+        `
+          SELECT
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+          FROM buildings
+          WHERE workspace_id = $1 AND id = $2 AND archived_at IS NULL
+          FOR UPDATE
+        `,
+        [workspaceId, buildingId],
+      );
+      const current = currentRows[0];
+      if (!current) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Bangunan tidak ditemukan',
+          en: 'Building not found',
+        });
+      }
+      if (current.version !== expectedVersion) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+
+      await this.housesService.archiveByBuilding(manager, workspaceId, buildingId);
+
+      const result = await manager.query<[BuildingRow[], number]>(
+        `
+          UPDATE buildings
+          SET archived_at = now(), version = version + 1, updated_at = now()
+          WHERE workspace_id = $1 AND id = $2 AND version = $3 AND archived_at IS NULL
+          RETURNING
+            id, workspace_id, area_id, state, classification, mapping_method,
+            ST_AsGeoJSON(geometry) AS geometry_geojson,
+            label, overlap_status, version, created_at, updated_at
+        `,
+        [workspaceId, buildingId, expectedVersion],
+      );
+      const rows = Array.isArray(result[0]) ? result[0] : (result as unknown as BuildingRow[]);
+      const updated = rows[0];
+      if (!updated) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi bangunan sudah berubah, muat ulang',
+          en: 'Building version conflict, please refresh',
+        });
+      }
+      return toDetailDto({ ...updated, house_id: null });
     });
   }
 }

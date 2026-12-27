@@ -138,6 +138,7 @@ export interface BuildingViewportItemDto {
   classification: BuildingClassification;
   mappingMethod: MappingMethod;
   overlapStatus: OverlapStatus | null;
+  houseId?: string | null;
   version: number;
 }
 
@@ -156,6 +157,23 @@ export interface BuildingDetailDto {
   geometry: BuildingGeometry;
   label: string | null;
   overlapStatus: OverlapStatus | null;
+  houseId?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OccupancyStatus = 'UNKNOWN' | 'OCCUPIED' | 'VACANT';
+
+export interface HouseDto {
+  id: string;
+  workspaceId: string;
+  buildingId: string;
+  areaId: string | null;
+  label: string | null;
+  houseNumber: string | null;
+  address: string | null;
+  occupancyStatus: OccupancyStatus;
   version: number;
   createdAt: string;
   updatedAt: string;

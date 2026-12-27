@@ -72,3 +72,14 @@ export class UpdateBuildingDto {
   @MaxLength(160)
   label?: string | null;
 }
+
+export class ClassifyBuildingDto {
+  @IsIn(BUILDING_CLASSIFICATIONS)
+  classification!: BuildingClassification;
+
+  @IsOptional()
+  @ValidateIf((_obj, value) => value !== null)
+  @IsString()
+  @MaxLength(160)
+  label?: string | null;
+}
