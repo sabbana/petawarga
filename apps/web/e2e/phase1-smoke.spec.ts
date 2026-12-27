@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)', () => {
+  test('privacy, manifest, static-only sw, auth -> workspace -> areas -> map -> insights -> offline banner', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:4000';
+
+    // 1. Privacy notice, PWA manifest, and static-only service worker
+    const manifestRes = await request.get(`${baseURL}/manifest.webmanifest`);
+    expect(manifestRes.ok()).toBe(true);
+    const manifestJson = (await manifestRes.json()) as { short_name?: string; display?: string };
+    expect(manifestJson.short_name).toBe('PetaWarga');
+    expect(manifestJson.display).toBe('standalone');
+
+    const swRes = await request.get(`${baseURL}/sw.js`);
+    expect(swRes.ok()).toBe(true);
+    expect(await swRes.text()).toContain("if (url.pathname.startsWith('/api/')) return;");
+
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { name: /Pemberitahuan Privasi/i })).toBeVisible();
+
+    // 2. Register synthetic user
+    const tag = randomUUID().slice(0, 8);
+    const email = `pw-e2e-${tag}@example.test`;
+    const password = `SynthPass!${tag}Aa`;
+
+    await page.goto('/register');
+    await page.getByLabel(/Nama tampilan/i).fill(`Synthetic ${tag}`);
+    await page.getByLabel(/Email/i).fill(email);
+    await page.getByLabel(/Kata sandi/i).fill(password);
+    await page.getByRole('button', { name: /Buat Akun/i }).click();
+
+    await page.waitForURL('**/workspaces');
+    await expect(page.getByRole('heading', { name: 'Ruang Kerja', exact: true })).toBeVisible();
+
+    // 3. Create private workspace
+    const wsName = `Synthetic WS ${tag}`;
+    await page.getByLabel('Nama ruang kerja').fill(wsName);
+    await page.getByRole('button', { name: 'Buat', exact: true }).click();
+    await expect(page.getByText(wsName)).toBeVisible();
+
+    // 4. Open Areas page
+    await page.getByRole('link', { name: 'Kelola Area' }).first().click();
+    await page.waitForURL('**/areas');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    // 5. Navigate to Insights (empty workspace must show 0%)
+    const workspaceId = page.url().split('/workspaces/')[1]?.split('/')[0];
+    expect(workspaceId).toBeTruthy();
+    await page.goto(`/workspaces/${workspaceId}/insights`);
+    await expect(page.getByRole('heading', { name: /Ringkasan Lingkungan/i })).toBeVisible();
+    await expect(page.getByText('0%')).toBeVisible();
+
+    // 6. Navigate to Map (verify search bar, GPS button, and list fallback)
+    await page.goto(`/workspaces/${workspaceId}/map`);
+    await expect(page.getByRole('heading', { name: 'Peta Lingkungan' })).toBeVisible();
+    await expect(page.getByRole('search')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Daftar' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Daftar' }).click();
+    await expect(page.getByLabel('Longitude')).toBeVisible();
+
+    // 7. Offline banner renders offline and clears on reconnect
+    await context.setOffline(true);
+    await expect(page.getByRole('alert').filter({ hasText: /offline/i })).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByText(/Anda sedang offline/i)).toHaveCount(0);
+  });
+});

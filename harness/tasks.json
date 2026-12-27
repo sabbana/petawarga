@@ -290,21 +290,22 @@
       ],
       "title": "Release gate phase 1",
       "acceptance": "all P01–P11, tests/security, provider/consent/retention approval, backup restore, staging smoke, manual QA; no production deploy without approval",
-      "status": "blocked",
+      "status": "in_review",
       "phase": 1,
       "evidence": [
-        "Full report at docs/RELEASE_GATE_PHASE1.md on branch feat/pw-11-release-gate (base main 248f984)",
-        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities), pnpm lint, pnpm typecheck, pnpm db:migrate (x2: No migrations are pending) passed",
-        "pnpm test (contracts 1/1, api 16/16, web 11/11), pnpm test:integration (9 files, 11/11), pnpm test:e2e (10 files, 27/27), env -u NODE_ENV pnpm build passed",
-        "pg_dump/pg_restore drill passed (60216B dump 2s, restore 1s, postgis=3.7, 9 migrations, 17 tables, cleaned up)",
-        "Security audit passed (no tracked .env/secrets, cookie flags, CSRF, private photo headers, author_user_id isolation, static-only sw.js, zero console.log in apps/api/src)",
-        "Esri ArcGIS v2 live check returned HTTP 200 (key not printed); Overture STAC latest 2026-12-16.0"
+        "PO Q&A decisions recorded as D27-D30 in docs/DECISIONS.md and docs/RELEASE_GATE_PHASE1.md; old Esri key revoked, rotated key HTTP 200",
+        "Added /privacy notice page (linked from /login, /register, /workspaces)",
+        "Added S3CompatibleStorageProvider (@aws-sdk/client-s3@3.1197.0) seam for Cloudflare R2/AWS S3 (never MinIO) with unit test",
+        "Added Playwright 360px mobile E2E (@playwright/test@1.66.1) passing end-to-end against live localhost:4000/4001 (2.1s); synthetic DB rows cleaned up",
+        "pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities), pnpm lint, pnpm typecheck, pnpm db:migrate (No migrations are pending) passed",
+        "pnpm test (contracts 1/1, api 18/18, web 11/11), pnpm test:integration (11/11), pnpm test:e2e (27/27), env -u NODE_ENV pnpm build (incl. /privacy) passed",
+        "pg_dump/pg_restore drill passed (60216B dump 2s, restore 1s, postgis=3.7, 9 migrations, 17 tables, cleaned up)"
       ],
       "review": {
-        "status": "awaiting_external_gates",
+        "status": "awaiting_review",
         "reviewer": null,
         "date": null,
-        "notes": "Code & local verification pass. Blocked on external PO/staging/legal gates: remote Git CI, Playwright mobile QA, RT 013 Overture extract, prod tile/storage/hosting/email, HTTPS staging smoke, UU PDP & ODbL sign-off, confirm rotated Esri key revoked old key. No production deploy executed."
+        "notes": "Personal POC readiness complete (D27-D30). Public/multi-user/prod deploy remains gated on remote Git CI, RT 013 Overture extract, prod Protomaps/R2/TLS/email hosting, HTTPS staging smoke, and formal UU PDP/ODbL legal sign-off."
       }
     },
     {

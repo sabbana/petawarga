@@ -1,10 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` Phase 1 release gate audited (`blocked` on external PO/staging/legal gates — **no prod deploy**).
-- Current phase: Phase 1 — Release Gate (`PW-11`).
-- Current task: PW-11 (`blocked` — code & local verification pass; awaiting external gates & PO sign-off).
-- Next gate: Product Owner resolves/approves external items in `docs/RELEASE_GATE_PHASE1.md` before marking `PW-11` `done` or deploying Phase 1.
-- Branch/commit: `feat/pw-11-release-gate` (base `main` `248f984`).
-- Tests: Full Phase 1 suite passed (`frozen install`, `peers`, `audit`, `lint`, `typecheck`, `db:migrate` x2, `test` 1/1 + 16/16 + 11/11, `test:integration` 11/11, `test:e2e` 27/27, `build`), local `pg_dump`/`pg_restore` drill passed (17 tables, 9 migrations, PostGIS 3.7), security audit passed, Esri v2 live check returned `HTTP 200`.
+Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` personal POC readiness completed (`in_review`; production/public deploy remains gated).
+- Current phase: Phase 1 — Release Gate (`PW-11`, Personal POC ready for sign-off).
+- Current task: PW-11 (`in_review` — PO decisions `D27`–`D30` recorded, `/privacy`, `S3CompatibleStorageProvider`, and Playwright `360px` E2E verified; public/prod deploy still gated).
+- Next gate: Product Owner review of `feat/pw-11-poc-readiness` and final approval before closing `PW-11` for Personal POC (or advancing to staging/Phase 2 `PW-12`).
+- Branch/commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
+- Tests: Full suite passed (`frozen install`, `peers` 0, `audit` 0, `lint`, `typecheck`, `db:migrate`, unit `1/1` + `18/18` + `11/11`, integration `11/11`, API E2E `27/27`, Playwright `360px` mobile E2E `1/1` in `2.1s`, `build` 8 static/dynamic routes incl. `/privacy`), plus `pg_dump`/`pg_restore` drill and Esri v2 `HTTP 200`.
 - Tests: `PW-10` unit (contracts 1/1, api 16/16, web 11/11), integration (9 files, 11/11), API E2E (10 files, 27/27), lint, typecheck, build, frozen install, peers, audit, and migration check all passed.
 - Tests: `PW-09` unit (contracts 1/1, api 16/16, web 9/9), integration (9 files, 11/11), API E2E (9 files, 26/26), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
@@ -397,3 +397,20 @@ Review outcome / next task:
 - Blocking external gates (must be resolved by Product Owner before Go-Live):
   - Remote Git repo + GitHub Actions CI run, Playwright interactive mobile browser QA (`D26`), authorized RT 013 bounding box & Overture Maps real extract, prod street tile host / S3-R2-Garage storage adapter (`D21`) / hosting / email / scheduled backup, HTTPS staging smoke (`__Host-pw_session` + Redis rate limiter), UU PDP & ODbL legal sign-off (`D25`), confirm old pasted Esri key revoked.
 - Review outcome / next task: `blocked` — STOP for Product Owner review & sign-off before any production deployment or Phase 2 (`PW-12`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-11 Personal POC Readiness (`D27`–`D30`)
+- Branch / commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
+- Status: `in_review` (Personal POC scope ready; public/production/multi-user rollout still gated on remote CI, real RT 013 Overture extract, prod Protomaps/R2/TLS/email hosting, HTTPS staging smoke, and formal UU PDP/ODbL legal review).
+- Files added/updated:
+  - `apps/web/src/app/privacy/page.tsx` + links on `/login`, `/register`, `/workspaces` (`D30` internal privacy notice).
+  - `apps/api/package.json` (`@aws-sdk/client-s3@3.1197.0`), `apps/api/src/modules/photos/{s3-storage.provider.ts,photos.module.ts}`, `.env.example`, `apps/api/test/s3-storage.spec.ts` (private S3/Cloudflare R2 adapter seam behind `PHOTO_STORAGE_BACKEND=s3`, never MinIO per `D21`/`D28`).
+  - `apps/web/package.json` (`@playwright/test@1.66.1`, `test:e2e:ui`), `apps/web/playwright.config.ts`, `apps/web/e2e/phase1-smoke.spec.ts`, `.gitignore` (`test-results/`, `playwright-report/`).
+- Commands + actual results:
+  - `pnpm peers check` (0 issues), `pnpm audit --audit-level=high` (0 vulnerabilities) — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm db:migrate` (`No migrations are pending`) — **PASS**.
+  - `pnpm test` (`contracts` 1/1, `api` 18/18 incl. `s3-storage.spec.ts`, `web` 11/11) — **PASS**.
+  - `pnpm test:integration` (`9 files, 11/11`), `pnpm test:e2e` (`10 files, 27/27`) — **PASS**.
+  - `pnpm --filter @petawarga/web test:e2e:ui` (`360px` mobile Chromium: `/manifest.webmanifest`, `/sw.js`, `/privacy`, `/register` -> `/workspaces` -> `/areas` -> `/insights` `0%` -> `/map` search/list fallback -> offline banner) — **PASS (`2.1s`)**.
+  - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` incl. `/privacy`) — **PASS**.
+  - Local synthetic Playwright DB rows cleaned up (`DELETE 2`, `DELETE 3`).
+- Review outcome / next task: `in_review` — STOP for final Product Owner sign-off on Personal POC (`PW-11`).
