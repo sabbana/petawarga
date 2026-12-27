@@ -1,0 +1,33 @@
+import type { ButtonHTMLAttributes } from 'react';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary: 'bg-primary text-primary-foreground hover:opacity-90 border border-transparent',
+  secondary: 'bg-accent-surface text-accent hover:opacity-90 border border-border',
+  outline: 'bg-surface text-foreground hover:bg-accent-surface/60 border border-border',
+  ghost: 'bg-transparent text-foreground hover:bg-accent-surface/60 border border-transparent',
+  destructive: 'bg-surface text-destructive hover:bg-red-50 dark:hover:bg-red-950/30 border border-destructive/40',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  compact?: boolean;
+}
+
+export function Button({
+  variant = 'outline',
+  compact = false,
+  className = '',
+  type = 'button',
+  ...props
+}: ButtonProps) {
+  const heightClass = compact ? 'min-h-[44px] sm:min-h-[36px] px-3' : 'min-h-[44px] px-4';
+  return (
+    <button
+      type={type}
+      className={`inline-flex items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${heightClass} ${VARIANT_CLASSES[variant]} ${className}`}
+      {...props}
+    />
+  );
+}

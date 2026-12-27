@@ -1,14 +1,96 @@
 @import 'tailwindcss';
 
+/* PetaWarga semantic design tokens (aligned with docs/design/tokens.css v0.1). */
 :root {
-  --pw-bg: #f8fafc;
-  --pw-surface: #ffffff;
-  --pw-text: #0f172a;
-  --pw-muted: #475569;
-  --pw-accent: #15803d;
+  --pw-background: #F7F9F8;
+  --pw-surface: #FFFFFF;
+  --pw-foreground: #172E26;
+  --pw-muted-foreground: #667B71;
+  --pw-border: #E0E9E3;
+  --pw-accent: #176448;
+  --pw-accent-surface: #E7F3EB;
+  --pw-primary: #176448;
+  --pw-primary-foreground: #FFFFFF;
+  --pw-destructive: #B42318;
+  --pw-focus-ring: #4A9E7A;
+  --pw-warning: #B88726;
+  --pw-warning-surface: #FEF6E6;
+  --pw-map-known: #22815C;
+  --pw-map-partial: #B88726;
+  --pw-map-unknown: #72847C;
+  --pw-map-candidate: #9BA49D;
+  --pw-map-own-home-overlay: #3976CA;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --pw-background: #151C19;
+    --pw-surface: #1E2924;
+    --pw-foreground: #E8F1EB;
+    --pw-muted-foreground: #9EAFA5;
+    --pw-border: #36473D;
+    --pw-accent: #90D8B0;
+    --pw-accent-surface: #30483B;
+    --pw-primary: #A2D8B7;
+    --pw-primary-foreground: #143126;
+    --pw-destructive: #FCA5A5;
+    --pw-focus-ring: #90D8B0;
+    --pw-warning: #E7BE6A;
+    --pw-warning-surface: #332A18;
+  }
+}
+
+.dark,
+[data-theme='dark'] {
+  --pw-background: #151C19;
+  --pw-surface: #1E2924;
+  --pw-foreground: #E8F1EB;
+  --pw-muted-foreground: #9EAFA5;
+  --pw-border: #36473D;
+  --pw-accent: #90D8B0;
+  --pw-accent-surface: #30483B;
+  --pw-primary: #A2D8B7;
+  --pw-primary-foreground: #143126;
+  --pw-destructive: #FCA5A5;
+  --pw-focus-ring: #90D8B0;
+  --pw-warning: #E7BE6A;
+  --pw-warning-surface: #332A18;
+}
+
+@theme inline {
+  --color-background: var(--pw-background);
+  --color-surface: var(--pw-surface);
+  --color-foreground: var(--pw-foreground);
+  --color-muted-foreground: var(--pw-muted-foreground);
+  --color-border: var(--pw-border);
+  --color-accent: var(--pw-accent);
+  --color-accent-surface: var(--pw-accent-surface);
+  --color-primary: var(--pw-primary);
+  --color-primary-foreground: var(--pw-primary-foreground);
+  --color-destructive: var(--pw-destructive);
+  --color-focus-ring: var(--pw-focus-ring);
+  --color-warning: var(--pw-warning);
+  --color-warning-surface: var(--pw-warning-surface);
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--pw-background);
+  color: var(--pw-foreground);
+  overflow-x: hidden;
 }
 
 :focus-visible {
-  outline: 2px solid #15803d;
+  outline: 2px solid var(--pw-focus-ring);
   outline-offset: 2px;
+}
+
+/* Mobile input readability >= 16px to prevent auto-zoom (DESIGN_SYSTEM.md). */
+@media (max-width: 620px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
