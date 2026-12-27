@@ -216,7 +216,7 @@
       ],
       "title": "Private notes and personal recognition",
       "acceptance": "actor-only data incl owner, home uniqueness, vacant conflict, scoped counts and 0% empty",
-      "status": "in_review",
+      "status": "done",
       "phase": 1,
       "evidence": [
         "Branch feat/pw-08-recognition-notes (base main 9cf74a3); no tracked .env or secrets",
@@ -227,10 +227,10 @@
         "env -u NODE_ENV pnpm build passed (contracts, api, web 6 routes)"
       ],
       "review": {
-        "status": "awaiting_review",
-        "reviewer": null,
-        "date": null,
-        "notes": "PW-08 verified and stopped before PW-09. Next plan at docs/superpowers/plans/2026-12-27-pw09-photos-search.md."
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-09."
       }
     },
     {
@@ -240,7 +240,7 @@
       ],
       "title": "Secure house photos & search",
       "acceptance": "reject malicious image and cross-tenant access, EXIF strip, search scoped, tap result map",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

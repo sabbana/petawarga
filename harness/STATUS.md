@@ -1,9 +1,9 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-07` (`done`). `PW-08` implemented and verified (`in_review`).
-- Current phase: Phase 1 — Private Notes & Personal Recognition (`PW-08`).
-- Current task: PW-08 (`in_review`).
-- Next gate: Review `feat/pw-08-recognition-notes`, merge to `main`, and approve `PW-09` (`docs/superpowers/plans/2026-12-27-pw09-photos-search.md`).
-- Branch/commit: `feat/pw-08-recognition-notes` (base `main` commit `9cf74a3`).
+Baseline 2026-12-27. `PW-00`–`PW-08` (`done`). `PW-09` started (`in_progress`).
+- Current phase: Phase 1 — Secure House Photos & Search (`PW-09`).
+- Current task: PW-09 (`in_progress`).
+- Next gate: Complete `PW-09` (`docs/superpowers/plans/2026-12-27-pw09-photos-search.md`), verify, and stop `in_review` before `PW-10`.
+- Branch/commit: `feat/pw-09-photos-search`.
 - Tests: `PW-08` unit (contracts 1/1, api 14/14, web 9/9), integration (8 files, 10/10), API E2E (8 files, 25/25), lint, typecheck, build, and migration idempotence all passed.
 - Blockers: None for `PW-07`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area & Overture Maps regional extract (`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
@@ -309,3 +309,8 @@ Review outcome / next task:
   - Interactive Playwright browser QA, remote GitHub Actions CI, and valid rotated Esri ArcGIS API key (user side) remain pending.
 - Decision changes / approver: None.
 - Review outcome / next task: `in_review` — STOP before `PW-09`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw09-photos-search.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-08 Review Approval
+- Branch / commit: `feat/pw-08-recognition-notes` (`b99b1c8`..`7bbe91e`) reviewed and merged to `main`.
+- Status: `done` (zero blocking defects).
+- Next task: `PW-09` (`in_progress`) on branch `feat/pw-09-photos-search`.
