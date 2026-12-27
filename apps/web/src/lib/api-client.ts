@@ -21,11 +21,13 @@ import {
   type HouseHoldingDto,
   type HouseholdDto,
   type HouseNoteDto,
+  type HousePhotoDto,
   type HouseRecognitionDto,
   type MappingMethod,
   type OccupancyStatus,
   type RecognitionInsightsDto,
   type RecognitionStatus,
+  type SearchResponseDto,
   type WorkspaceDto,
 } from '@petawarga/contracts';
 
@@ -664,5 +666,84 @@ export async function getRecognitionInsights(
     },
   );
   const body = await parseJsonOrThrow<ApiEnvelope<RecognitionInsightsDto>>(res);
+  return body.response_output.detail;
+}
+
+export function getHousePhotoContentUrl(workspaceId: string, photoId: string): string {
+  return `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/photos/${encodeURIComponent(photoId)}/content`;
+}
+
+export async function listHousePhotos(
+  workspaceId: string,
+  houseId: string,
+): Promise<HousePhotoDto[]> {
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/photos`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiListEnvelope<HousePhotoDto>>(res);
+  return body.response_output.list.content;
+}
+
+export async function uploadHousePhoto(
+  workspaceId: string,
+  houseId: string,
+  file: File,
+): Promise<HousePhotoDto> {
+  const csrfToken = await ensureCsrfToken();
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/houses/${encodeURIComponent(houseId)}/photos`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+      body: formData,
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<HousePhotoDto>>(res);
+  return body.response_output.detail;
+}
+
+export async function deleteHousePhoto(workspaceId: string, photoId: string): Promise<void> {
+  const csrfToken = await ensureCsrfToken();
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/photos/${encodeURIComponent(photoId)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        [CSRF_HEADER_NAME]: csrfToken,
+      },
+    },
+  );
+  await parseJsonOrThrow<ApiEnvelope<{ deleted: true; id: string }>>(res);
+}
+
+export async function searchWorkspace(
+  workspaceId: string,
+  query: string,
+  areaId?: string,
+): Promise<SearchResponseDto> {
+  const params = new URLSearchParams({ q: query });
+  if (areaId) params.set('areaId', areaId);
+  const res = await fetch(
+    `${API_PREFIX}/workspaces/${encodeURIComponent(workspaceId)}/search?${params.toString()}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  );
+  const body = await parseJsonOrThrow<ApiEnvelope<SearchResponseDto>>(res);
   return body.response_output.detail;
 }
