@@ -1,0 +1,184 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type {
+  ApiEnvelope,
+  BuildingClassification,
+  BuildingDetailDto,
+  BuildingState,
+  BuildingViewportResponseDto,
+} from '@petawarga/contracts';
+import type { Response } from 'express';
+import { CsrfGuard } from '../../common/auth/csrf.guard';
+import {
+  CurrentWorkspaceAccess,
+  TraceId,
+  type WorkspaceAccessContext,
+} from '../../common/auth/decorators';
+import { ApiHttpException } from '../../common/errors/api-error';
+import { buildDetailEnvelope } from '../../common/errors/response-envelope';
+import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
+import { parseAndValidateBbox } from '../../common/validation/geojson';
+import { isUuid, parseQuotedIfMatch } from '../../common/validation/uuid';
+import { SessionGuard } from '../auth/session.guard';
+import {
+  BUILDING_CLASSIFICATIONS,
+  BUILDING_STATES,
+  CreateBuildingDto,
+  UpdateBuildingDto,
+} from './buildings.dto';
+import { BuildingsService } from './buildings.service';
+
+@Controller('workspaces/:workspaceId/buildings')
+@UseGuards(SessionGuard, WorkspaceAccessGuard)
+export class BuildingsController {
+  constructor(private readonly buildingsService: BuildingsService) {}
+
+  @Get()
+  async listViewport(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Query('bbox') bboxRaw: string | undefined,
+    @Query('areaId') areaId: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('classification') classification: string | undefined,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingViewportResponseDto>> {
+    const parsedBbox = parseAndValidateBbox(bboxRaw);
+    if (!parsedBbox.ok) {
+      throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-INVALID-BBOX', {
+        id: 'Parameter bbox tidak valid atau melebihi batas viewport',
+        en: parsedBbox.error,
+      });
+    }
+
+    if (areaId !== undefined && areaId !== '' && !isUuid(areaId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-AREA-ID', {
+        id: 'Format areaId tidak valid',
+        en: 'Invalid areaId format',
+      });
+    }
+
+    let validState: BuildingState | undefined;
+    if (state !== undefined && state !== '') {
+      if (!BUILDING_STATES.includes(state as BuildingState)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-STATE', {
+          id: 'Filter status bangunan tidak valid',
+          en: 'Invalid building state filter',
+        });
+      }
+      validState = state as BuildingState;
+    }
+
+    let validClassification: BuildingClassification | undefined;
+    if (classification !== undefined && classification !== '') {
+      if (!BUILDING_CLASSIFICATIONS.includes(classification as BuildingClassification)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-CLASSIFICATION', {
+          id: 'Filter klasifikasi bangunan tidak valid',
+          en: 'Invalid building classification filter',
+        });
+      }
+      validClassification = classification as BuildingClassification;
+    }
+
+    const data = await this.buildingsService.listViewport(access.workspaceId, parsedBbox.bbox, {
+      areaId: areaId || undefined,
+      state: validState,
+      classification: validClassification,
+    });
+
+    return buildDetailEnvelope(traceId, 'PW-BUILDING-200', { id: 'Berhasil', en: 'Success' }, data);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(CsrfGuard)
+  async create(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Body() dto: CreateBuildingDto,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    const created = await this.buildingsService.createManual(access.workspaceId, dto);
+    res.setHeader('ETag', `"${created.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-201',
+      { id: 'Bangunan disimpan', en: 'Building created' },
+      created,
+    );
+  }
+
+  @Get(':id')
+  async getOne(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    if (!isUuid(buildingId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-BUILDING-ID', {
+        id: 'Format building ID tidak valid',
+        en: 'Invalid building ID format',
+      });
+    }
+    const detail = await this.buildingsService.getOne(access.workspaceId, buildingId);
+    res.setHeader('ETag', `"${detail.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-200',
+      { id: 'Berhasil', en: 'Success' },
+      detail,
+    );
+  }
+
+  @Patch(':id')
+  @UseGuards(CsrfGuard)
+  async update(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('id') buildingId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body() dto: UpdateBuildingDto,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingDetailDto>> {
+    if (!isUuid(buildingId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-BUILDING-ID', {
+        id: 'Format building ID tidak valid',
+        en: 'Invalid building ID format',
+      });
+    }
+
+    const expectedVersion = parseQuotedIfMatch(ifMatch);
+    if (expectedVersion === null) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
+        id: 'Header If-Match integer bertanda kutip wajib dikirim',
+        en: 'Quoted integer If-Match header is required',
+      });
+    }
+
+    const updated = await this.buildingsService.update(
+      access.workspaceId,
+      buildingId,
+      expectedVersion,
+      dto,
+    );
+    res.setHeader('ETag', `"${updated.version}"`);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-BUILDING-200',
+      { id: 'Bangunan diperbarui', en: 'Building updated' },
+      updated,
+    );
+  }
+}
