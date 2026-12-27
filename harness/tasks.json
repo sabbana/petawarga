@@ -216,10 +216,22 @@
       ],
       "title": "Private notes and personal recognition",
       "acceptance": "actor-only data incl owner, home uniqueness, vacant conflict, scoped counts and 0% empty",
-      "status": "in_progress",
+      "status": "done",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-08-recognition-notes (base main 9cf74a3); no tracked .env or secrets",
+        "Migration RecognitionNotes1735261200008 (house_notes, house_recognition, uq_house_recognition_single_home) applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 14/14, web 9/9) passed",
+        "pnpm test:integration passed (8 files, 10/10: owner cannot read/edit/delete other author rows, single is_home index, non-empty CHECK, cross-workspace FK, hard delete)",
+        "pnpm test:e2e passed (8 files, 25/25: 0% empty denominator, excludes candidates/archived, atomic isHome switch, VACANT 409 conflict, actor-scoped viewport recognition/isHome, note If-Match 409, cross-tenant 404, hard delete)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web 6 routes)"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-09."
+      }
     },
     {
       "id": "PW-09",
@@ -228,7 +240,7 @@
       ],
       "title": "Secure house photos & search",
       "acceptance": "reject malicious image and cross-tenant access, EXIF strip, search scoped, tap result map",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

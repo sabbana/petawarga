@@ -139,6 +139,8 @@ export interface BuildingViewportItemDto {
   mappingMethod: MappingMethod;
   overlapStatus: OverlapStatus | null;
   houseId?: string | null;
+  recognition?: RecognitionStatus | null;
+  isHome?: boolean;
   version: number;
 }
 
@@ -158,6 +160,8 @@ export interface BuildingDetailDto {
   label: string | null;
   overlapStatus: OverlapStatus | null;
   houseId?: string | null;
+  recognition?: RecognitionStatus | null;
+  isHome?: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -209,6 +213,33 @@ export interface HouseholdDto {
   members: FamilyMemberDto[];
   createdAt: string;
   updatedAt: string;
+}
+
+export type RecognitionStatus = 'UNKNOWN' | 'PARTIAL' | 'KNOWN';
+
+export interface HouseRecognitionDto {
+  houseId: string;
+  status: RecognitionStatus;
+  isHome: boolean;
+  updatedAt: string | null;
+}
+
+export interface HouseNoteDto {
+  id: string;
+  houseId: string;
+  body: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RecognitionInsightsDto {
+  areaId: string | null;
+  totalHouses: number;
+  knownCount: number;
+  partialCount: number;
+  unknownCount: number;
+  knownPercent: number;
 }
 
 export const VIEWPORT_MAX_SPAN_DEG = 0.02; // D23

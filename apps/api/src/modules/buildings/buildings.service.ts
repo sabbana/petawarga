@@ -8,6 +8,7 @@ import {
   type BuildingViewportResponseDto,
   type MappingMethod,
   type OverlapStatus,
+  type RecognitionStatus,
   VIEWPORT_MAX_BUILDINGS,
 } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
@@ -32,6 +33,8 @@ interface BuildingRow {
   label: string | null;
   overlap_status: OverlapStatus | null;
   house_id?: string | null;
+  recognition_status?: RecognitionStatus | null;
+  is_home?: boolean | null;
   version: number;
   archived_at?: Date | null;
   created_at: Date;
@@ -39,6 +42,7 @@ interface BuildingRow {
 }
 
 function toDetailDto(row: BuildingRow): BuildingDetailDto {
+  const houseId = row.house_id ?? null;
   return {
     id: row.id,
     workspaceId: row.workspace_id,
@@ -49,7 +53,9 @@ function toDetailDto(row: BuildingRow): BuildingDetailDto {
     geometry: JSON.parse(row.geometry_geojson) as BuildingGeometry,
     label: row.label,
     overlapStatus: row.overlap_status,
-    houseId: row.house_id ?? null,
+    houseId,
+    recognition: houseId ? (row.recognition_status ?? 'UNKNOWN') : null,
+    isHome: houseId ? Boolean(row.is_home) : false,
     version: row.version,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
@@ -64,8 +70,11 @@ function toViewportDto(row: {
   mapping_method: MappingMethod;
   overlap_status: OverlapStatus | null;
   house_id: string | null;
+  recognition_status?: RecognitionStatus | null;
+  is_home?: boolean | null;
   version: number;
 }): BuildingViewportItemDto {
+  const houseId = row.house_id ?? null;
   return {
     buildingId: row.id,
     geometry: JSON.parse(row.geometry_geojson) as BuildingGeometry,
@@ -73,7 +82,9 @@ function toViewportDto(row: {
     classification: row.classification,
     mappingMethod: row.mapping_method,
     overlapStatus: row.overlap_status,
-    houseId: row.house_id ?? null,
+    houseId,
+    recognition: houseId ? (row.recognition_status ?? 'UNKNOWN') : null,
+    isHome: houseId ? Boolean(row.is_home) : false,
     version: row.version,
   };
 }
@@ -174,6 +185,7 @@ export class BuildingsService {
       areaId?: string;
       state?: BuildingState;
       classification?: BuildingClassification;
+      actorUserId?: string;
     },
   ): Promise<BuildingViewportResponseDto> {
     if (filters.areaId) {
@@ -207,6 +219,20 @@ export class BuildingsService {
       conditions.push(`b.classification = $${params.length}`);
     }
 
+    // Actor-scoped recognition join (BR-10 / BR-11): only ever reads requesting user's rows.
+    let recognitionJoin = '';
+    let recognitionSelect = 'NULL::text AS recognition_status, false AS is_home,';
+    if (filters.actorUserId) {
+      params.push(filters.actorUserId);
+      const actorParam = `$${params.length}`;
+      recognitionJoin = `
+        LEFT JOIN house_recognition r
+          ON r.workspace_id = h.workspace_id
+         AND r.house_id = h.id
+         AND r.user_id = ${actorParam}`;
+      recognitionSelect = 'r.recognition_status, r.is_home,';
+    }
+
     // Fetch cap + 1 to detect truncation accurately without an extra COUNT query.
     params.push(VIEWPORT_MAX_BUILDINGS + 1);
     const limitParam = `$${params.length}`;
@@ -220,6 +246,8 @@ export class BuildingsService {
         mapping_method: MappingMethod;
         overlap_status: OverlapStatus | null;
         house_id: string | null;
+        recognition_status: RecognitionStatus | null;
+        is_home: boolean | null;
         version: number;
       }>
     >(
@@ -232,12 +260,14 @@ export class BuildingsService {
           b.mapping_method,
           b.overlap_status,
           h.id AS house_id,
+          ${recognitionSelect}
           b.version
         FROM buildings b
         LEFT JOIN houses h
           ON h.workspace_id = b.workspace_id
          AND h.building_id = b.id
          AND h.archived_at IS NULL
+        ${recognitionJoin}
         WHERE ${conditions.join(' AND ')}
         ORDER BY b.updated_at DESC, b.id ASC
         LIMIT ${limitParam}
@@ -306,21 +336,42 @@ export class BuildingsService {
     });
   }
 
-  async getOne(workspaceId: string, buildingId: string): Promise<BuildingDetailDto> {
+  async getOne(
+    workspaceId: string,
+    buildingId: string,
+    actorUserId?: string,
+  ): Promise<BuildingDetailDto> {
+    const params: unknown[] = [workspaceId, buildingId];
+    let recognitionJoin = '';
+    let recognitionSelect = 'NULL::text AS recognition_status, false AS is_home,';
+    if (actorUserId) {
+      params.push(actorUserId);
+      const actorParam = `$${params.length}`;
+      recognitionJoin = `
+        LEFT JOIN house_recognition r
+          ON r.workspace_id = h.workspace_id
+         AND r.house_id = h.id
+         AND r.user_id = ${actorParam}`;
+      recognitionSelect = 'r.recognition_status, r.is_home,';
+    }
+
     const rows = await this.dataSource.query<BuildingRow[]>(
       `
         SELECT
           b.id, b.workspace_id, b.area_id, b.state, b.classification, b.mapping_method,
           ST_AsGeoJSON(b.geometry) AS geometry_geojson,
-          b.label, b.overlap_status, h.id AS house_id, b.version, b.created_at, b.updated_at
+          b.label, b.overlap_status, h.id AS house_id,
+          ${recognitionSelect}
+          b.version, b.created_at, b.updated_at
         FROM buildings b
         LEFT JOIN houses h
           ON h.workspace_id = b.workspace_id
          AND h.building_id = b.id
          AND h.archived_at IS NULL
+        ${recognitionJoin}
         WHERE b.workspace_id = $1 AND b.id = $2 AND b.archived_at IS NULL
       `,
-      [workspaceId, buildingId],
+      params,
     );
     const row = rows[0];
     if (!row) {

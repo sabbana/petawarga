@@ -22,10 +22,12 @@ import type {
 import type { Response } from 'express';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
 import {
+  CurrentActor,
   CurrentWorkspaceAccess,
   TraceId,
   type WorkspaceAccessContext,
 } from '../../common/auth/decorators';
+import type { AuthActor } from '../../common/auth/session.helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope } from '../../common/errors/response-envelope';
 import { WorkspaceAccessGuard } from '../../common/tenant/workspace-access.guard';
@@ -48,6 +50,7 @@ export class BuildingsController {
 
   @Get()
   async listViewport(
+    @CurrentActor() actor: AuthActor,
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Query('bbox') bboxRaw: string | undefined,
     @Query('areaId') areaId: string | undefined,
@@ -96,6 +99,7 @@ export class BuildingsController {
       areaId: areaId || undefined,
       state: validState,
       classification: validClassification,
+      actorUserId: actor.userId,
     });
 
     return buildDetailEnvelope(traceId, 'PW-BUILDING-200', { id: 'Berhasil', en: 'Success' }, data);
@@ -122,6 +126,7 @@ export class BuildingsController {
 
   @Get(':id')
   async getOne(
+    @CurrentActor() actor: AuthActor,
     @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
     @Param('id') buildingId: string,
     @Res({ passthrough: true }) res: Response,
@@ -133,7 +138,11 @@ export class BuildingsController {
         en: 'Invalid building ID format',
       });
     }
-    const detail = await this.buildingsService.getOne(access.workspaceId, buildingId);
+    const detail = await this.buildingsService.getOne(
+      access.workspaceId,
+      buildingId,
+      actor.userId,
+    );
     res.setHeader('ETag', `"${detail.version}"`);
     return buildDetailEnvelope(
       traceId,

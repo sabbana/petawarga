@@ -10,11 +10,13 @@ import { Buildings1735261200004 } from './db/migrations/0004-buildings';
 import { Discovery1735261200005 } from './db/migrations/0005-discovery';
 import { Houses1735261200006 } from './db/migrations/0006-houses';
 import { Households1735261200007 } from './db/migrations/0007-households';
+import { RecognitionNotes1735261200008 } from './db/migrations/0008-recognition-notes';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
 import { HouseholdsModule } from './modules/households/households.module';
 import { HousesModule } from './modules/houses/houses.module';
+import { RecognitionNotesModule } from './modules/recognition-notes/recognition-notes.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SessionEntity } from './modules/auth/entities/session.entity';
 import { UserEntity } from './modules/auth/entities/user.entity';
@@ -41,6 +43,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
           Discovery1735261200005,
           Houses1735261200006,
           Households1735261200007,
+          RecognitionNotes1735261200008,
         ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
@@ -57,6 +60,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     DiscoveryModule,
     HousesModule,
     HouseholdsModule,
+    RecognitionNotesModule,
   ],
 })
 export class AppModule implements NestModule {
