@@ -64,10 +64,24 @@
       ],
       "title": "Auth + session + private workspace + tenant guard",
       "acceptance": "login/logout, private default, two tenants inaccessible by ID/list, CSRF rejection",
-      "status": "pending",
+      "status": "done",
       "phase": 1,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Branch feat/pw-02-auth-workspace (base main e8d1b8e, commits a3deb05..15e9663); no tracked .env or secrets",
+        "argon2@0.45.3 built & verified on Node v26.13.1 ARM64 (allowBuilds in pnpm-workspace.yaml); cookie-parser@1.4.7 installed",
+        "pnpm install --frozen-lockfile, pnpm peers check (0 issues), pnpm audit --audit-level=high (0 vulnerabilities)",
+        "Migration AuthWorkspace1735261200002 applied and idempotent (repeat run: No migrations are pending)",
+        "pnpm lint, pnpm typecheck, pnpm test (contracts 1/1, api 8/8, web 1/1) passed",
+        "pnpm test:integration passed (4/4: single active OWNER index, session expiry CHECK, composite UNIQUE(workspace_id, id), PostGIS)",
+        "pnpm test:e2e passed (10/10: auth lifecycle/revoke, rotation/generic 401, weak pass/unknown DTO reject, CSRF/Origin 403, 2-tenant 404 isolation, If-Match 409, Phase 1 visibility 403, expiry, health)",
+        "env -u NODE_ENV pnpm build passed (contracts, api, web /login, /register, /workspaces)"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Lead Software Engineer (AI) review per user request",
+        "date": "2026-12-27",
+        "notes": "Zero blocking defects. Merged to main; proceeding to PW-03."
+      }
     },
     {
       "id": "PW-03",
@@ -76,7 +90,7 @@
       ],
       "title": "Area hierarchy & boundary editor",
       "acceptance": "no cycle/cross-tenant parent, valid polygon, denied GPS fallback",
-      "status": "pending",
+      "status": "in_progress",
       "phase": 1,
       "evidence": [],
       "review": null

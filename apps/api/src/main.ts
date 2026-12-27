@@ -3,14 +3,19 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { API_PREFIX } from '@petawarga/contracts';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
-import { validateEnv } from './common/config/env';
+import { APP_CONFIG } from './common/config/config.module';
+import type { AppConfig } from './common/config/env';
+import { ApiExceptionFilter } from './common/errors/api-exception.filter';
 
 async function bootstrap(): Promise<void> {
-  const config = validateEnv(process.env);
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const config = app.get<AppConfig>(APP_CONFIG);
 
   app.setGlobalPrefix(API_PREFIX.replace(/^\//, ''));
+  app.use(cookieParser());
+  app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

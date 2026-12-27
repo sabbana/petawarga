@@ -1,10 +1,10 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00` (`done`) and `PW-01` (`done`) approved and merged to `main`. Ready for `PW-02`.
+Baseline 2026-12-27. `PW-00` (`done`), `PW-01` (`done`). `PW-02` implemented and verified (`in_review`).
 - Current phase: Phase 1 — Auth, Session & Private Workspace (`PW-02`).
-- Current task: PW-02 (`pending`, plan written at `docs/superpowers/plans/2026-12-27-pw02-auth-workspace.md`).
-- Next gate: Approve `PW-02` plan & start branch `feat/pw-02-auth-workspace`.
-- Branch/commit: `main` (after merging `feat/pw-01-foundation`).
-- Tests: `PW-01` independent review checks all passed (`frozen install`, `lint`, `typecheck`, `test` 5/5, `db:migrate`, `test:integration` 2/2, `test:e2e` 4/4, `build`).
+- Current task: PW-02 (`in_review`).
+- Next gate: Independent review of `feat/pw-02-auth-workspace`, merge to `main`, and explicit approval before starting `PW-03`.
+- Branch/commit: `feat/pw-02-auth-workspace` (base `main` commit `e8d1b8e`).
+- Tests: `PW-02` unit (9/9 across packages), integration (4/4), API E2E (10/10), lint, typecheck, build, frozen install, peers, audit, and migration idempotence all passed.
 - Blockers: None for `PW-02`. Deferred future gates per `docs/DECISIONS.md`: authorized RT 013 area (`PW-05`/`PW-11`), final prod map tile host/hosting/email (`PW-11`), ODbL & UU PDP legal review (`PW-11`).
 - Approved decisions: D01–D04, D15–D26 (see `docs/DECISIONS.md`).
 
@@ -80,3 +80,42 @@ Review outcome / next task:
   - `R4`: `.github/workflows/ci.yml` has not run remotely yet (no Git remote configured).
   - `R5`: Keep subsequent migration timestamps > `1735261200001`.
 - Next task: `PW-02` — Auth + session + private workspace + tenant guard (plan prepared at `docs/superpowers/plans/2026-12-27-pw02-auth-workspace.md`).
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-02
+- Branch / commit: `feat/pw-02-auth-workspace` (base `main` `e8d1b8e`).
+- Status: `in_review`
+- Scope / BR + P IDs: `P01`, `BR-01`, `BR-02`, `BR-11` (actor derivation), `BR-13` (PRIVATE default), `BR-14` (Phase 1 rejects non-owner access), `BR-16` (validation/trace_id/PII-free logs), `D10`, `D15`, `D17`, `D22`, `D23`, `D24`.
+- Files and migrations:
+  - `pnpm-workspace.yaml` (`allowBuilds: { argon2: true }`), `apps/api/package.json` (`argon2@0.45.3`, `cookie-parser@1.4.7`, `@types/cookie-parser@1.4.10`), `pnpm-lock.yaml`.
+  - `packages/contracts/src/index.ts` (auth/workspace DTOs, cookie & header constants).
+  - `apps/api/src/common/{config/config.module.ts,errors/*,logging/trace-id.middleware.ts,validation/uuid.ts,auth/*,tenant/workspace-access.guard.ts}`.
+  - `apps/api/src/db/migrations/0002-auth-workspace.ts` (`users`, `sessions`, `workspaces`, `workspace_members` + `UNIQUE (workspace_id, id)` + `uq_workspace_single_owner` partial unique index), registered in `data-source.ts` and `app.module.ts` (with `migrationsTableName: 'typeorm_migrations'`).
+  - `apps/api/src/modules/auth/*`, `apps/api/src/modules/workspace/*`, `apps/api/src/{app.module.ts,main.ts}`.
+  - `apps/web/src/lib/api-client.ts`, `apps/web/src/app/{page.tsx,login/page.tsx,register/page.tsx,workspaces/page.tsx}`.
+  - Tests: `apps/api/test/{auth-crypto.spec.ts,auth-workspace.integration.spec.ts,auth-workspace.e2e-spec.ts}`.
+  - Next plan: `docs/superpowers/plans/2026-12-27-pw03-areas.md`.
+- Commands + actual results:
+  - `argon2@0.45.3` native build & Argon2id hash/verify on Node `v26.13.1` ARM64 -> passed (`$argon2id$v=19$m ok: true bad: false`).
+  - `pnpm install --frozen-lockfile` -> passed; `pnpm peers check` -> `No peer dependency issues found`; `pnpm audit --audit-level=high` -> `No known vulnerabilities found`.
+  - `pnpm lint` -> passed (all 3 packages); `pnpm typecheck` -> passed (all 3 packages).
+  - `pnpm db:migrate` -> applied `AuthWorkspace1735261200002`; repeat run -> `No migrations are pending`.
+  - `pnpm test` -> passed (`contracts` 1/1, `api` 8/8, `web` 1/1).
+  - `pnpm test:integration` -> passed (`auth-workspace.integration.spec.ts` 2/2, `db.integration.spec.ts` 2/2).
+  - `pnpm test:e2e` -> passed (`health.e2e-spec.ts` 4/4, `auth-workspace.e2e-spec.ts` 6/6: lifecycle/revoke, rotation/generic 401, weak password/unknown fields, CSRF/Origin rejection, 2-tenant 404 isolation + single active OWNER + If-Match 409 + visibility 403, expiry).
+  - `env -u NODE_ENV pnpm build` -> passed (`contracts`, `api`, `web` 6 routes including `/login`, `/register`, `/workspaces`).
+- Bugs caught & fixed during PW-02:
+  - NestJS 12 `HttpException.errorCode` required `override` modifier in `ApiHttpException`.
+  - `AppModule` lacked `migrationsTableName: 'typeorm_migrations'` (mismatch with `data-source.ts`).
+  - TypeORM PostgresDriver returns `[rows, rowCount]` tuple for `UPDATE ... RETURNING` in `WorkspaceService.updateAuthorized`.
+- Manual QA / screenshots (synthetic): Web UI pages built cleanly; interactive Playwright browser E2E not yet run (to be wired in PW-03/PW-04+).
+- Known limitations / unrun checks:
+  - `AuthRateLimiter` is in-memory (single-instance Phase 1).
+  - `apps/api/test/auth-workspace.e2e-spec.ts` tests `NODE_ENV=test` cookie (`pw_session`, non-Secure); production `__Host-pw_session` + `Secure` cookie verified by unit/code inspection, needs HTTPS staging smoke in `PW-11`.
+  - Remote GitHub Actions CI still unrun (no Git remote).
+- Decision changes / approver: None (implemented approved `D15`–`D24` and `PW-02` plan).
+- Review outcome / next task: `in_review` — STOP before `PW-03`. Next plan ready at `docs/superpowers/plans/2026-12-27-pw03-areas.md`.
+
+### 2026-12-27 / Lead Software Engineer (AI) / PW-02 Review Approval
+- Branch / commit: `feat/pw-02-auth-workspace` reviewed and merged to `main`.
+- Status: `done` (zero blocking defects).
+- Next task: `PW-03` (`in_progress`) on branch `feat/pw-03-areas`.

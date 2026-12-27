@@ -53,4 +53,33 @@ export interface HealthResponse {
   status: HealthStatus;
 }
 
+export type WorkspaceVisibility = 'PRIVATE' | 'SHARED' | 'COMMUNITY';
+export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER';
+export type WorkspaceMemberStatus = 'ACTIVE' | 'REVOKED';
+
+export interface AuthUserDto {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
+export interface CsrfTokenDto {
+  csrfToken: string;
+}
+
+export interface WorkspaceDto {
+  id: string;
+  name: string;
+  visibility: WorkspaceVisibility;
+  role: WorkspaceRole;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const API_PREFIX = '/api/v1';
+export const SESSION_COOKIE_NAME = 'pw_session';
+export const PROD_SESSION_COOKIE_NAME = '__Host-pw_session';
+export const PRE_AUTH_CSRF_COOKIE_NAME = 'pw_csrf';
+export const CSRF_HEADER_NAME = 'x-csrf-token';
+export const TRACE_ID_HEADER_NAME = 'x-trace-id';

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { DataSource } from 'typeorm';
 import { validateEnv } from '../common/config/env';
 import { EnablePostgis1735261200001 } from './migrations/0001-enable-postgis';
+import { AuthWorkspace1735261200002 } from './migrations/0002-auth-workspace';
 
 const config = validateEnv(process.env);
 
@@ -10,7 +11,7 @@ const AppDataSource = new DataSource({
   url: config.databaseUrl,
   synchronize: false,
   logging: false,
-  migrations: [EnablePostgis1735261200001],
+  migrations: [EnablePostgis1735261200001, AuthWorkspace1735261200002],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,
   extra: {
