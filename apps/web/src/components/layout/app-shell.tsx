@@ -5,7 +5,6 @@ import {
   House,
   Lock,
   Map,
-  MapPinned,
   Settings,
   Users,
   ArrowLeft,
@@ -13,6 +12,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { BrandLogo, BrandMark } from '@/components/ui/brand-logo';
 
 interface AppShellProps {
   workspaceId: string;
@@ -44,10 +44,12 @@ export default function AppShell({ workspaceId, children, fullBleed = false }: A
         aria-label="Navigasi ruang kerja"
         className="hidden shrink-0 border-r border-border bg-surface min-[621px]:flex min-[621px]:w-[60px] min-[621px]:flex-col min-[791px]:w-[172px]"
       >
-        <div className="flex h-14 items-center gap-2 border-b border-border px-3 min-[791px]:px-4">
-          <MapPinned className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-          <span className="hidden truncate text-[15px] font-semibold tracking-tight text-foreground min-[791px]:inline">
-            PetaWarga
+        <div className="flex h-14 items-center justify-center border-b border-border px-2 min-[791px]:justify-start min-[791px]:px-3.5">
+          <span className="min-[791px]:hidden">
+            <BrandMark className="h-7 w-7" />
+          </span>
+          <span className="hidden min-[791px]:inline-flex">
+            <BrandLogo size="sm" />
           </span>
         </div>
 
@@ -102,10 +104,10 @@ export default function AppShell({ workspaceId, children, fullBleed = false }: A
         <div className="flex h-12 items-center justify-between px-3">
           <Link
             href="/workspaces"
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-foreground"
+            className="inline-flex min-h-[44px] items-center"
+            aria-label="PetaWarga"
           >
-            <MapPinned className="h-5 w-5 text-accent" aria-hidden="true" />
-            <span>PetaWarga</span>
+            <BrandLogo size="sm" />
           </Link>
           <Link
             href="/privacy"
