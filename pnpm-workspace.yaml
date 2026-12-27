@@ -4,3 +4,6 @@ packages:
 
 allowBuilds:
   argon2: true
+
+minimumReleaseAgeExclude:
+  - terra-draw@1.42.1

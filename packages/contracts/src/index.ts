@@ -116,6 +116,55 @@ export const AREA_MAX_VERTICES = 500;
 export const AREA_MAX_SQM = 4_000_000; // 4 km² (D23)
 export const AREA_WARN_SQM = 1_000_000; // 1 km² warning threshold (D23)
 
+export type BuildingState = 'CANDIDATE' | 'REGISTERED' | 'IGNORED';
+export type BuildingClassification =
+  | 'UNKNOWN'
+  | 'RESIDENTIAL'
+  | 'COMMERCIAL'
+  | 'RELIGIOUS'
+  | 'PUBLIC_FACILITY'
+  | 'EDUCATION'
+  | 'STORAGE'
+  | 'OTHER';
+export type MappingMethod = 'PROVIDER' | 'MANUAL_POLYGON' | 'MANUAL_MARKER';
+export type OverlapStatus = 'CONTAINED' | 'PARTIAL';
+
+export type BuildingGeometry = GeoJsonPoint | GeoJsonPolygon | GeoJsonMultiPolygon;
+
+export interface BuildingViewportItemDto {
+  buildingId: string;
+  geometry: BuildingGeometry;
+  state: BuildingState;
+  classification: BuildingClassification;
+  mappingMethod: MappingMethod;
+  overlapStatus: OverlapStatus | null;
+  version: number;
+}
+
+export interface BuildingViewportResponseDto {
+  items: BuildingViewportItemDto[];
+  truncated: boolean;
+}
+
+export interface BuildingDetailDto {
+  id: string;
+  workspaceId: string;
+  areaId: string | null;
+  state: BuildingState;
+  classification: BuildingClassification;
+  mappingMethod: MappingMethod;
+  geometry: BuildingGeometry;
+  label: string | null;
+  overlapStatus: OverlapStatus | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const VIEWPORT_MAX_SPAN_DEG = 0.02; // D23
+export const VIEWPORT_MAX_BUILDINGS = 500; // D23
+export const BUILDING_MAX_VERTICES = 500; // D23
+
 export const API_PREFIX = '/api/v1';
 export const SESSION_COOKIE_NAME = 'pw_session';
 export const PROD_SESSION_COOKIE_NAME = '__Host-pw_session';
