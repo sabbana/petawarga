@@ -11,6 +11,7 @@ playwright-report/
 
 # Build outputs
 dist/
+dist-esm/
 .next/
 out/
 *.tsbuildinfo

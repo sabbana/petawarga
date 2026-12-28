@@ -5,18 +5,18 @@
     "deploymentEnabled": false
   },
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm --filter @petawarga/contracts build && pnpm --filter @petawarga/api build",
+  "buildCommand": "cd ../.. && pnpm --filter @petawarga/contracts build && pnpm --filter @petawarga/api build && pnpm --filter @petawarga/api build:serverless",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": {
+    "api/index.mjs": {
       "maxDuration": 60,
-      "includeFiles": "{dist/**,../../packages/contracts/dist/**}"
+      "includeFiles": "{dist-esm/**,../../packages/contracts/dist/**}"
     }
   },
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "/api/index.js"
+      "dest": "/api/index.mjs"
     }
   ]
 }

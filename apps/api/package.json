@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsc -p tsconfig.build.json && node dist/main.js",
     "build": "tsc -p tsconfig.build.json",
+    "build:serverless": "tsc -p tsconfig.serverless.json && node scripts/finalize-esm.mjs",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
