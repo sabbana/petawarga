@@ -184,6 +184,7 @@ export default function MapPage() {
 
   const abortRef = useRef<AbortController | null>(null);
   const locationRequestIdRef = useRef(0);
+  const autoLocateRanRef = useRef(false);
   const focusedInitialIdRef = useRef<string | null>(null);
   const truncatedNotifiedRef = useRef(false);
   const mountedRef = useRef(true);
@@ -198,29 +199,44 @@ export default function MapPage() {
   const locateDevice = useCallback(
     async (options: { animate: boolean; fillManualInputs?: boolean }): Promise<void> => {
       setLocating(true);
-      const result = await requestDeviceLocation({
-        enableHighAccuracy: true,
-        timeout: 10_000,
-        maximumAge: options.animate ? 0 : 60_000,
+      let result = await requestDeviceLocation({
+        enableHighAccuracy: options.animate,
+        timeout: options.animate ? 10_000 : 6_000,
+        maximumAge: options.animate ? 0 : 300_000,
       });
+      // Fallback to low-accuracy Wi-Fi/network positioning when high-accuracy fails (e.g., macOS CoreLocation).
+      if (
+        options.animate &&
+        !result.ok &&
+        (result.reason === 'unavailable' || result.reason === 'timeout')
+      ) {
+        result = await requestDeviceLocation({
+          enableHighAccuracy: false,
+          timeout: 8_000,
+          maximumAge: 300_000,
+        });
+      }
       if (!mountedRef.current) return;
       setLocating(false);
 
       const activeEn =
         typeof document !== 'undefined' ? document.documentElement.lang === 'en' : isEn;
       if (!result.ok) {
-        if (activeEn) {
-          const enMsg =
-            result.reason === 'denied'
-              ? 'Location permission denied. Using temporary default map location.'
-              : result.reason === 'timeout'
-                ? 'Location request timed out. Using temporary default map location.'
-                : result.reason === 'unsupported'
-                  ? 'Browser does not support device location. Using temporary default map location.'
-                  : 'Device location unavailable. Using temporary default map location.';
-          toast.warning(enMsg);
-        } else {
-          toast.warning(result.message);
+        // Avoid noisy warnings on passive mount when a desktop/indoor device has no location fix.
+        if (options.animate || result.reason === 'denied') {
+          if (activeEn) {
+            const enMsg =
+              result.reason === 'denied'
+                ? 'Location permission denied. Using temporary default map location.'
+                : result.reason === 'timeout'
+                  ? 'Location request timed out. Using temporary default map location.'
+                  : result.reason === 'unsupported'
+                    ? 'Browser does not support device location. Using temporary default map location.'
+                    : 'Device location unavailable. Using temporary default map location.';
+            toast.warning(enMsg);
+          } else {
+            toast.warning(result.message);
+          }
         }
         return;
       }
@@ -251,7 +267,8 @@ export default function MapPage() {
   );
 
   useEffect(() => {
-    if (!initialBuildingId) {
+    if (!initialBuildingId && !autoLocateRanRef.current) {
+      autoLocateRanRef.current = true;
       void locateDevice({ animate: false, fillManualInputs: false });
     }
   }, [initialBuildingId, locateDevice]);
