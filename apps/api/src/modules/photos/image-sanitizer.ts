@@ -64,7 +64,7 @@ export async function sanitizeAndStripImage(input: Buffer): Promise<SanitizedIma
     throw new ImageSanitizationError('PW-PHOTO-EMPTY', 'Empty image file');
   }
   if (input.length > MAX_PHOTO_BYTES) {
-    throw new ImageSanitizationError('PW-PHOTO-TOO-LARGE', 'Image exceeds 5 MB limit');
+    throw new ImageSanitizationError('PW-PHOTO-TOO-LARGE', 'Image exceeds 4 MB limit');
   }
 
   const detected = detectImageMagicBytes(input);
@@ -128,7 +128,7 @@ export async function sanitizeAndStripImage(input: Buffer): Promise<SanitizedIma
   }
 
   if (output.data.length === 0 || output.data.length > MAX_PHOTO_BYTES) {
-    throw new ImageSanitizationError('PW-PHOTO-TOO-LARGE', 'Processed image exceeds 5 MB limit');
+    throw new ImageSanitizationError('PW-PHOTO-TOO-LARGE', 'Processed image exceeds 4 MB limit');
   }
 
   return {

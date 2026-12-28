@@ -61,6 +61,7 @@ export interface AuthUserDto {
   id: string;
   email: string;
   displayName: string;
+  emailVerifiedAt?: string | null;
 }
 
 export interface CsrfTokenDto {
@@ -106,6 +107,8 @@ export interface CreateInvitationResponseDto {
   invitation: WorkspaceInvitationDto;
   /** Plaintext opaque token returned strictly once on creation; server stores SHA-256 hash only. */
   inviteToken: string;
+  /** True when the optional invitation email was accepted by the configured mail provider (D35). */
+  emailSent?: boolean;
 }
 
 export interface AcceptInvitationResponseDto {
@@ -395,7 +398,7 @@ export interface InsightsSummaryDto {
 }
 
 export type PhotoContentType = 'image/jpeg' | 'image/png' | 'image/webp';
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB (D23)
+export const MAX_PHOTO_BYTES = 4 * 1024 * 1024; // 4 MB (D35: safely under Vercel 4.5 MB body limit)
 export const ALLOWED_PHOTO_CONTENT_TYPES: readonly PhotoContentType[] = [
   'image/jpeg',
   'image/png',

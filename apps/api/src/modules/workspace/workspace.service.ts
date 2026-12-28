@@ -17,6 +17,7 @@ import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
 import type { WorkspaceAccessContext } from '../../common/auth/decorators';
 import { extractReturningRows } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
+import { MailService } from '../mail/mail.service';
 import { WorkspaceMemberEntity } from './entities/workspace-member.entity';
 import { WorkspaceEntity } from './entities/workspace.entity';
 import type {
@@ -104,6 +105,7 @@ export class WorkspaceService {
     @InjectRepository(WorkspaceEntity) private readonly workspacesRepo: Repository<WorkspaceEntity>,
     @InjectRepository(WorkspaceMemberEntity)
     private readonly membersRepo: Repository<WorkspaceMemberEntity>,
+    private readonly mailService: MailService,
   ) {}
 
   private async recordAudit(
@@ -622,7 +624,7 @@ export class WorkspaceService {
         ? dto.inviteeEmail.trim().toLowerCase()
         : null;
 
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const id = randomUUID();
       const rows = await manager.query<InvitationRow[]>(
         `
@@ -650,11 +652,34 @@ export class WorkspaceService {
         outcome: 'ok',
       });
 
+      const wsRows = await manager.query<Array<{ name: string }>>(
+        `SELECT name FROM workspaces WHERE id = $1`,
+        [access.workspaceId],
+      );
+
       return {
         invitation: toInvitationDto(created),
         inviteToken,
+        workspaceName: wsRows[0]?.name ?? 'PetaWarga',
       };
     });
+
+    let emailSent = false;
+    if (emailNormalized) {
+      emailSent = await this.mailService.sendWorkspaceInvitation({
+        to: emailNormalized,
+        workspaceName: result.workspaceName,
+        role: dto.role,
+        token: result.inviteToken,
+        expiresAtIso: result.invitation.expiresAt,
+      });
+    }
+
+    return {
+      invitation: result.invitation,
+      inviteToken: result.inviteToken,
+      emailSent,
+    };
   }
 
   async listInvitations(workspaceId: string): Promise<WorkspaceInvitationDto[]> {

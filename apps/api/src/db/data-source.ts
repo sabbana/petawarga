@@ -16,12 +16,14 @@ import { BuildingProfiles1735261200010 } from './migrations/0010-building-profil
 import { SharedInvitations1735261200011 } from './migrations/0011-shared-invitations';
 import { SharingPolicy1735261200012 } from './migrations/0012-sharing-policy';
 import { PublicShareLinks1735261200013 } from './migrations/0013-public-share-links';
+import { AuthEmailTokens1735261200014 } from './migrations/0014-auth-email-tokens';
 
 const config = validateEnv(process.env);
 
 const AppDataSource = new DataSource({
   type: 'postgres',
-  url: config.databaseUrl,
+  // D35: Use direct (non-pooler) URL for Neon DDL migrations when provided.
+  url: config.databaseDirectUrl,
   synchronize: false,
   logging: false,
   migrations: [
@@ -38,6 +40,7 @@ const AppDataSource = new DataSource({
     SharedInvitations1735261200011,
     SharingPolicy1735261200012,
     PublicShareLinks1735261200013,
+    AuthEmailTokens1735261200014,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,

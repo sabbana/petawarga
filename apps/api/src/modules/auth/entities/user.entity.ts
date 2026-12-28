@@ -19,6 +19,9 @@ export class UserEntity {
   @Column({ type: 'text', default: 'ACTIVE' })
   status!: UserStatus;
 
+  @Column({ name: 'email_verified_at', type: 'timestamptz', nullable: true })
+  emailVerifiedAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

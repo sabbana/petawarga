@@ -30,8 +30,10 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await expect(page.getByRole('heading', { name: /Masuk ke PetaWarga/i })).toBeVisible();
     await page.getByRole('button', { name: 'Tampilkan kata sandi' }).click();
     await expect(page.getByLabel('Kata sandi', { exact: true })).toHaveAttribute('type', 'text');
-    await page.getByRole('button', { name: 'Lupa kata sandi?' }).click();
-    await expect(page.getByText(/belum tersedia di Tahap 1/i)).toBeVisible();
+    await page.getByRole('link', { name: 'Lupa kata sandi?' }).click();
+    await expect(page).toHaveURL(/\/forgot-password/);
+    await expect(page.getByRole('heading', { name: 'Reset kata sandi' })).toBeVisible();
+    await page.goto('/login');
 
     // 1. Privacy notice, PWA manifest, and static-only service worker
     const manifestRes = await request.get(`${baseURL}/manifest.webmanifest`);

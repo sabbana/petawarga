@@ -748,3 +748,30 @@ export function revokePublicShare(
 export function getPublicSharedPoint(token: string): Promise<PublicSharedPointDto> {
   return getDetail<PublicSharedPointDto>(`/public/shares/${encodeURIComponent(token)}`);
 }
+
+export function requestPasswordReset(email: string): Promise<{ accepted: true }> {
+  return getDetail<{ accepted: true }>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export function confirmPasswordReset(token: string, newPassword: string): Promise<{ reset: true }> {
+  return getDetail<{ reset: true }>('/auth/reset-password', {
+    method: 'POST',
+    body: { token, newPassword },
+  });
+}
+
+export function verifyAccountEmail(token: string): Promise<{ verified: true }> {
+  return getDetail<{ verified: true }>('/auth/verify-email', {
+    method: 'POST',
+    body: { token },
+  });
+}
+
+export function resendAccountVerification(): Promise<{ sent: boolean }> {
+  return getDetail<{ sent: boolean }>('/auth/resend-verification', {
+    method: 'POST',
+  });
+}

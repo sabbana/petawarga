@@ -1,0 +1,188 @@
+name: Deploy Production (Vercel + Neon)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  migrate-db:
+    name: Run Neon DB Migrations
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+
+      - name: Preflight database secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+        run: |
+          missing=""
+          [ -z "$DATABASE_URL" ] && missing="$missing DATABASE_URL"
+          [ -z "$DATABASE_DIRECT_URL" ] && missing="$missing DATABASE_DIRECT_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Secrets:$missing"
+            exit 1
+          fi
+
+      - name: Install pnpm
+        run: npm install -g pnpm@12.31.0
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared contracts
+        run: pnpm --filter @petawarga/contracts build
+
+      - name: Run migrations against Neon direct URL
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+        run: pnpm db:migrate
+
+      - name: Verify migration idempotence
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+        run: pnpm db:migrate
+
+  deploy-api:
+    name: Deploy API to Vercel
+    needs: migrate-db
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+
+      - name: Preflight Vercel API secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          missing=""
+          [ -z "$VERCEL_TOKEN" ] && missing="$missing VERCEL_TOKEN"
+          [ -z "$VERCEL_ORG_ID" ] && missing="$missing VERCEL_ORG_ID"
+          [ -z "$VERCEL_PROJECT_ID" ] && missing="$missing VERCEL_API_PROJECT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Secrets:$missing"
+            exit 1
+          fi
+
+      - name: Install pnpm and Vercel CLI
+        run: npm install -g pnpm@12.31.0 vercel@69.10.0
+
+      - name: Pull Vercel environment (API)
+        run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Build API artifacts (prebuilt)
+        run: env -u NODE_ENV vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Deploy API to Vercel production
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt --prod --yes --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed API: $URL"
+
+      - name: Smoke check API health/ready
+        env:
+          API_PROD_URL: ${{ secrets.API_PROD_URL }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          TARGET="${API_PROD_URL:-$DEPLOY_URL}"
+          TARGET="${TARGET%/}"
+          for i in $(seq 1 10); do
+            if curl -sf "${TARGET}/api/v1/health/ready" | grep -q '"ok"'; then
+              echo "API health/ready OK on ${TARGET}"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::API health/ready failed on ${TARGET}"
+          exit 1
+
+  deploy-web:
+    name: Deploy Web to Vercel
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+
+      - name: Preflight Vercel Web secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          missing=""
+          [ -z "$VERCEL_TOKEN" ] && missing="$missing VERCEL_TOKEN"
+          [ -z "$VERCEL_ORG_ID" ] && missing="$missing VERCEL_ORG_ID"
+          [ -z "$VERCEL_PROJECT_ID" ] && missing="$missing VERCEL_WEB_PROJECT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Secrets:$missing"
+            exit 1
+          fi
+
+      - name: Install pnpm and Vercel CLI
+        run: npm install -g pnpm@12.31.0 vercel@69.10.0
+
+      - name: Pull Vercel environment (Web)
+        run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Build Web artifacts (prebuilt)
+        run: env -u NODE_ENV vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Deploy Web to Vercel production
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt --prod --yes --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed Web: $URL"
+
+      - name: Smoke check Web and proxied API health
+        env:
+          WEB_PROD_URL: ${{ secrets.WEB_PROD_URL }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          TARGET="${WEB_PROD_URL:-$DEPLOY_URL}"
+          TARGET="${TARGET%/}"
+          curl -sf "${TARGET}/login" >/dev/null
+          for i in $(seq 1 10); do
+            if curl -sf "${TARGET}/api/v1/health/ready" | grep -q '"ok"'; then
+              echo "Web + proxied API health/ready OK on ${TARGET}"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::Web proxied health/ready failed on ${TARGET}"
+          exit 1

@@ -26,6 +26,7 @@ export interface AuthActor {
   userId: string;
   email: string;
   displayName: string;
+  emailVerifiedAt?: string | null;
   sessionId: string;
   csrfTokenHash: string;
   rawSessionToken: string;
