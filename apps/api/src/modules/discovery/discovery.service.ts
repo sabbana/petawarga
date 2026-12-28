@@ -196,8 +196,16 @@ export class DiscoveryService {
       throw error;
     }
 
-    // In non-test runtimes, trigger immediate bounded background execution (D09, no Redis).
+    // In non-test runtimes: run inline on Vercel serverless so the runtime doesn't freeze mid-job;
+    // otherwise trigger immediate bounded background execution (D09, D35).
     if (this.config.nodeEnv !== 'test' && job.status === 'PENDING') {
+      if (process.env.VERCEL === '1') {
+        await this.processJob(job.jobId).catch(() => {
+          // Errors are persisted with sanitized error_code on the job row.
+        });
+        const refreshed = await this.getJob(workspaceId, job.jobId).catch(() => job);
+        return refreshed;
+      }
       setImmediate(() => {
         void this.processJob(job.jobId).catch(() => {
           // Errors are persisted with sanitized error_code on the job row.
