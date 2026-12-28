@@ -99,6 +99,33 @@
 7. Uji public share non-hunian (`/share/[token]`) → `robots: noindex, nofollow`, zero PII, cabut instan `404`.
 8. Hapus data uji sintetis & pantau log Vercel.
 
+## 7. CI/CD Otomatis via GitHub Actions (Push ke `main`)
+Workflow [deploy-production.yml](../.github/workflows/deploy-production.yml) berjalan otomatis setiap kali ada push ke `main` (atau manual lewat **workflow_dispatch**) dengan urutan aman:
+1. **`verify`** — memanggil ulang [ci.yml](../.github/workflows/ci.yml) (`lint`, `typecheck`, `test`, `db:migrate` ×2 pada PostGIS `18-3.7`, `test:integration`, `test:e2e`, `build`).
+2. **`migrate-db`** — menjalankan `pnpm db:migrate` (×2 idempoten) ke Neon memakai `DATABASE_DIRECT_URL`.
+3. **`deploy-api`** — menjalankan `vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod` dari root monorepo, lalu smoke check `/api/v1/health/ready`.
+4. **`deploy-web`** — deploy `apps/web` setelah API sehat, lalu smoke check `/login` dan proxy `/api/v1/health/ready`.
+
+> `apps/api/vercel.json` dan `apps/web/vercel.json` menyetel `"git": { "deploymentEnabled": false }` agar Vercel tidak menjalankan build ganda bersamaan dengan GitHub Actions.
+
+### GitHub Secrets yang Wajib Diisi
+Tambahkan di **GitHub Repo → Settings → Secrets and variables → Actions** (atau pada Environment **`production`** bila ingin approval manual opsional):
+
+| Secret | Keterangan |
+|---|---|
+| `VERCEL_TOKEN` | Personal Access Token dari Vercel Account Settings → Tokens |
+| `VERCEL_ORG_ID` | Team/User ID Vercel (`orgId` di `.vercel/project.json` atau Dashboard) |
+| `VERCEL_API_PROJECT_ID` | Project ID untuk project Vercel **`apps/api`** |
+| `VERCEL_WEB_PROJECT_ID` | Project ID untuk project Vercel **`apps/web`** |
+| `DATABASE_URL` | Connection string **pooled** (`-pooler`) Neon dengan `?sslmode=require` |
+| `DATABASE_DIRECT_URL` | Connection string **direct** (non-pooler) Neon dengan `?sslmode=require` |
+| `API_PROD_URL` *(opsional)* | Domain kustom API untuk target smoke check (default: URL deploy terakhir) |
+| `WEB_PROD_URL` *(opsional)* | Domain kustom Web untuk target smoke check (default: URL deploy terakhir) |
+
+*(Env runtime seperti `RESEND_API_KEY`, `MAIL_FROM`, `S3_*`, `CORS_ORIGIN`, `APP_PUBLIC_URL`, dan `API_INTERNAL_URL` tetap disimpan di **Environment Variables masing-masing project Vercel**, bukan di repo).*
+
+---
+
 ## Keterbatasan yang Diketahui
 - Rate limiter (`AuthRateLimiter` & `PublicShareViewController`) masih in-memory per instance serverless; sebelum trafik publik tinggi, pindahkan ke Postgres/Redis terdistribusi.
 - Binary native `argon2` dan `sharp` wajib diverifikasi langsung saat build pertama di Linux Vercel (`pnpm` `allowBuilds` hanya mengizinkan `argon2` — bila Vercel memblokir native build `sharp`, tambahkan ke `allowBuilds` dan re-deploy).

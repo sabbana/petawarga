@@ -675,3 +675,13 @@ Review outcome / next task:
 - Known limitations / external gates still required before production deploy:
   - Live Neon, Cloudflare R2, Resend API keys/verified domain, and actual Vercel Linux x64 deploy smoke (`argon2` + `sharp` native builds & `allowBuilds`) must be executed by PO after provisioning accounts.
   - Rate limiter remains in-memory per serverless instance; formal UU PDP & ODbL legal review (`D30`/`D33`) remains OPEN for real resident data.
+
+### 2026-12-28 / Lead Software Engineer (AI) / GitHub Actions CD Pipeline (`main` → Neon + Vercel)
+- Branch / commit: `feat/deploy-vercel-neon-r2-resend` (on top of `295a937`).
+- Status: `in_review` (workflow created & syntax-validated locally; live GitHub Actions execution awaits repo push & GitHub Secrets provisioning).
+- Files changed:
+  - `.github/workflows/ci.yml`: added `workflow_call:` so CD reuses exact CI gates with zero duplication.
+  - `.github/workflows/deploy-production.yml`: `verify` → `migrate-db` (Neon direct URL, ×2 idempotence) → `deploy-api` (`vercel@69.10.0` `pull`/`build --prod`/`deploy --prebuilt --prod` from monorepo root + `/api/v1/health/ready` smoke check) → `deploy-web` (+ `/login` and proxied `/api/v1/health/ready` smoke check), `concurrency: deploy-production`, `permissions: contents: read`, `environment: production`, and preflight secret checks.
+  - `apps/api/vercel.json` & `apps/web/vercel.json`: added `"git": { "deploymentEnabled": false }` to prevent duplicate builds when using GitHub Actions.
+  - `docs/DEPLOYMENT_VERCEL.md`: documented Section 7 GitHub Actions CD pipeline & exact GitHub Secrets table.
+- Verified locally: JSON & YAML syntax validated (no remote push/deploy executed).
