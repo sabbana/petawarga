@@ -741,3 +741,14 @@ Review outcome / next task:
 - Root cause: On mobile viewports (`~393px`, e.g., Redmi Note 14 Pro), `login/page.tsx` and `register/page.tsx` omitted `grid-cols-1` and `min-w-0`, while `VillageSceneCard` set `aspect-[4/3.1] min-h-[300px]` (forcing `~387px` intrinsic minimum width inside a `~313px` inner container), expanding the CSS Grid column and clipping the right edge of the heading, subtitle, and illustration pill.
 - Files changed: `apps/web/src/components/marketing/village-scene-card.tsx`, `apps/web/src/app/login/page.tsx`, `apps/web/src/app/register/page.tsx`, `apps/web/src/components/marketing/public-header.tsx`, `apps/web/src/components/marketing/landing-view.tsx`.
 - Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`26/26`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`13/13` static routes) — **PASS**. Playwright 80-check sweep (`/`, `/login`, `/register`, `/forgot-password`, `/privacy` × `ID`/`EN` × `320/360/390/393/412/768/1024/1440`): **`FAILURES: 0`** (0px overflow & zero right-edge clipped `h1/h2/section/main`). Screenshots inspected in `scratch/mobile-responsive-qa/` (`login-en-393.png`, `register-en-393.png`, `landing-en-393.png`, `login-id-320.png`).
+
+### 2026-12-28 / Lead Software Engineer (AI) / Map-First Mobile Compact Chrome + Fullscreen Mode
+- Branch / commit: `main` (base `f877b70`; committed locally, awaiting PO push/deploy confirmation).
+- Status: `in_review`
+- Files changed: `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx`, `apps/web/src/components/neighborhood-map.tsx`.
+- Improvements:
+  - Collapsed secondary mobile toolbar controls (`Area`, `Street/Satellite`, `Select/Polygon/Marker`, `My location`, `Discover buildings`, `Export/Import`) behind a clean **`Alat / Tools`** toggle (`aria-expanded`, accent active dot); always visible inline on desktop (`≥791px`).
+  - Tightened mobile map header to 1 compact row with icon `Map/List`, `Maximize2` Fullscreen, and `+ Tambah` — increasing mobile map dominance from ~30% to **~70%+** (`h-[66dvh] min-h-[420px]`).
+  - Added true CSS **Fullscreen mode** (`fixed inset-0 z-50 h-dvh w-screen`), `Escape` exit, body scroll lock, floating top pill (`Keluar`, draw tools, GPS, satellite toggle), floating building detail sheet inside fullscreen, and `ResizeObserver` -> `map.resize()`.
+  - Added floating 1-tap GPS & Fullscreen quick buttons on the map corner.
+- Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`26/26`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`13/13` static routes) — **PASS**. Playwright QA (`393px` Redmi Note 14 Pro & `320px`): `OVERFLOW 393px: 0`, `OVERFLOW 320px: 0`, `HEADER VISIBLE AFTER ESC: true`. Screenshots inspected in `scratch/map-fullscreen-qa/` (`map-mobile-collapsed.png`, `map-mobile-tools-open.png`, `map-mobile-fullscreen.png`); synthetic QA rows deleted (`DELETE 1`, `DELETE 1`).

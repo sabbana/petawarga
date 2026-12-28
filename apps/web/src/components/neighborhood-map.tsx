@@ -34,6 +34,7 @@ interface NeighborhoodMapProps {
   selectedBuildingId: string | null;
   centerTarget?: MapCenterTarget | null;
   userLocation?: DeviceLocation | null;
+  fullscreen?: boolean;
   onViewportChange: (bbox: string) => void;
   onSelectBuilding: (buildingId: string) => void;
   onGeometryCreated: (geometry: BuildingGeometry, method: 'MANUAL_POLYGON' | 'MANUAL_MARKER') => void;
@@ -175,6 +176,7 @@ export default function NeighborhoodMap({
   selectedBuildingId,
   centerTarget,
   userLocation,
+  fullscreen = false,
   onViewportChange,
   onSelectBuilding,
   onGeometryCreated,
@@ -505,8 +507,26 @@ export default function NeighborhoodMap({
     }
   }, [drawMode, mapReady]);
 
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !containerRef.current) return;
+    const map = mapRef.current;
+    map.resize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      map.resize();
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [fullscreen, mapReady]);
+
   return (
-    <div className="relative h-[58vh] min-h-[350px] w-full overflow-hidden rounded-[10px] border border-border bg-background min-[791px]:h-[calc(100vh-225px)]">
+    <div
+      className={
+        fullscreen
+          ? 'relative h-full w-full overflow-hidden bg-background'
+          : 'relative h-[66dvh] min-h-[420px] w-full overflow-hidden rounded-[10px] border border-border bg-background min-[791px]:h-[calc(100vh-205px)]'
+      }
+    >
       <div
         ref={containerRef}
         className="h-full w-full"

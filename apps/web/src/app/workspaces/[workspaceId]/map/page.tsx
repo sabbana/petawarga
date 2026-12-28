@@ -22,10 +22,13 @@ import {
   LocateFixed,
   Map as MapIcon,
   MapPin,
+  Maximize2,
+  Minimize2,
   MousePointer2,
   Pentagon,
   Scan,
   Search,
+  SlidersHorizontal,
   Store,
   Tag,
   Warehouse,
@@ -160,6 +163,24 @@ export default function MapPage() {
   const [userLocation, setUserLocation] = useState<DeviceLocation | null>(null);
   const [centerTarget, setCenterTarget] = useState<MapCenterTarget | null>(null);
   const [locating, setLocating] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const hasActiveFilterOrTool = Boolean(selectedAreaId || drawMode !== 'select');
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen]);
 
   const abortRef = useRef<AbortController | null>(null);
   const locationRequestIdRef = useRef(0);
@@ -530,22 +551,22 @@ export default function MapPage() {
 
   return (
     <>
-      {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
+      {/* Compact Header — single tight row on mobile for map-first screen area */}
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:px-4 sm:py-2.5">
         <div className="min-w-0">
-          <h1 className="text-[20px] leading-[26px] font-semibold tracking-tight text-foreground min-[791px]:text-[22px]">
+          <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-tight text-foreground min-[791px]:text-[21px] min-[791px]:leading-[26px]">
             {t('mapTitle')}
           </h1>
           {insights && (
-            <p className="text-[12px] text-muted-foreground">
+            <p className="truncate text-[11px] text-muted-foreground sm:text-[12px]">
               {isEn
-                ? `${insights.totalHouses} registered houses · ${insights.knownCount} known (${insights.knownPercent}%) · ${insights.unknownCount} unknown`
-                : `${insights.totalHouses} rumah terdaftar · ${insights.knownCount} dikenal (${insights.knownPercent}%) · ${insights.unknownCount} belum dikenal`}
+                ? `${insights.totalHouses} houses · ${insights.knownCount} known (${insights.knownPercent}%)`
+                : `${insights.totalHouses} rumah · ${insights.knownCount} dikenal (${insights.knownPercent}%)`}
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div
             className="inline-flex rounded-[8px] border border-border bg-background p-0.5"
             role="tablist"
@@ -555,66 +576,83 @@ export default function MapPage() {
               type="button"
               role="tab"
               aria-selected={viewMode === 'map' && !webGlMissing}
+              aria-label={t('viewMap')}
               disabled={webGlMissing}
               onClick={() => setViewMode('map')}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium min-[791px]:min-h-[32px] ${
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] min-[791px]:px-3 min-[791px]:text-[13px] ${
                 viewMode === 'map' && !webGlMissing
                   ? 'bg-surface text-foreground shadow-sm'
                   : 'text-muted-foreground'
               }`}
             >
               <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('viewMap')}
+              <span className="hidden sm:inline">{t('viewMap')}</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'list' || webGlMissing}
-              onClick={() => setViewMode('list')}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium min-[791px]:min-h-[32px] ${
+              aria-label={t('viewList')}
+              onClick={() => {
+                setIsFullscreen(false);
+                setViewMode('list');
+              }}
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] min-[791px]:px-3 min-[791px]:text-[13px] ${
                 viewMode === 'list' || webGlMissing
                   ? 'bg-surface text-foreground shadow-sm'
                   : 'text-muted-foreground'
               }`}
             >
               <List className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('viewList')}
+              <span className="hidden sm:inline">{t('viewList')}</span>
             </button>
           </div>
 
           <Link
             href={`/workspaces/${workspaceId}/settings#marker-transfer`}
             title={isEn ? 'Export or import markers' : 'Ekspor atau impor marker'}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px]"
+            className="hidden min-h-[36px] items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:inline-flex"
           >
             <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {isEn ? 'Export / Import' : 'Ekspor / Impor'}
-            </span>
+            <span>{isEn ? 'Export / Import' : 'Ekspor / Impor'}</span>
           </Link>
+
+          {viewMode === 'map' && !webGlMissing && (
+            <button
+              type="button"
+              aria-label={isEn ? 'Fullscreen map' : 'Layar penuh peta'}
+              title={isEn ? 'Fullscreen map' : 'Layar penuh peta'}
+              onClick={() => setIsFullscreen(true)}
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] border border-border bg-background text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px] min-[791px]:min-w-[36px]"
+            >
+              <Maximize2 className="h-4 w-4 text-accent" aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => {
               setViewMode('map');
               setDrawMode('point');
+              setMobileToolsOpen(true);
             }}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground hover:opacity-90 min-[791px]:min-h-[36px]"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-[8px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground hover:opacity-90 sm:px-3.5 sm:text-[13px] min-[791px]:min-h-[36px]"
           >
-            <MapPin className="h-4 w-4" aria-hidden="true" />
-            {t('addHouseBtn')}
+            <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{t('addHouseBtn')}</span>
+            <span className="sm:hidden">{isEn ? 'Add' : 'Tambah'}</span>
           </button>
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="space-y-2 border-b border-border bg-surface px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Slim Search Row + Collapsible Mobile Filter/Tools Panel */}
+      <div className="space-y-2 border-b border-border bg-surface px-3 py-2 sm:px-4">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <form
             onSubmit={(e) => {
               void handleSearchSubmit(e);
             }}
-            className="relative flex min-w-[200px] flex-1 gap-1.5"
+            className="relative flex min-w-0 flex-1 gap-1.5"
             role="search"
             aria-label={
               isEn
@@ -622,7 +660,7 @@ export default function MapPage() {
                 : 'Cari rumah, keluarga, atau catatan pribadi'
             }
           >
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -640,47 +678,116 @@ export default function MapPage() {
                   setSearchQuery(e.target.value);
                   if (!e.target.value.trim()) setSearchResults([]);
                 }}
-                className="min-h-[44px] w-full rounded-[8px] border border-border bg-background pr-3 pl-8 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+                className="min-h-[40px] w-full rounded-[8px] border border-border bg-background pr-3 pl-8 text-[13px] text-foreground min-[791px]:min-h-[36px]"
               />
             </div>
             <button
               type="submit"
               disabled={searching}
-              className="min-h-[44px] rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px]"
+              className="min-h-[40px] shrink-0 rounded-[8px] border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:px-3 sm:text-[13px] min-[791px]:min-h-[36px]"
             >
               {searching ? '...' : t('searchBtn')}
             </button>
           </form>
 
-          <select
-            aria-label={isEn ? 'Area filter' : 'Filter area'}
-            value={selectedAreaId}
-            onChange={(e) => setSelectedAreaId(e.target.value)}
-            className="min-h-[44px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+          {/* Mobile Tools / Filter Drawer Toggle */}
+          <button
+            type="button"
+            aria-expanded={mobileToolsOpen}
+            aria-label={isEn ? 'Filters and map tools' : 'Filter dan alat peta'}
+            onClick={() => setMobileToolsOpen((prev) => !prev)}
+            className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium min-[791px]:hidden ${
+              mobileToolsOpen || hasActiveFilterOrTool
+                ? 'border-accent bg-accent-surface text-accent'
+                : 'border-border bg-background text-foreground'
+            }`}
           >
-            <option value="">{t('allAreas')}</option>
-            {areas.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.name} ({formatAreaKind(area.kind, locale)})
-              </option>
-            ))}
-          </select>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>{isEn ? 'Tools' : 'Alat'}</span>
+            {hasActiveFilterOrTool && (
+              <span
+                className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-surface"
+                aria-hidden="true"
+              />
+            )}
+          </button>
 
-          <div className="flex flex-wrap gap-1.5" aria-label={isEn ? 'Map layers' : 'Lapisan peta'}>
+          {/* Desktop inline area + basemap controls */}
+          <div className="hidden items-center gap-2 min-[791px]:flex">
+            <select
+              aria-label={isEn ? 'Area filter' : 'Filter area'}
+              value={selectedAreaId}
+              onChange={(e) => setSelectedAreaId(e.target.value)}
+              className="min-h-[36px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground"
+            >
+              <option value="">{t('allAreas')}</option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name} ({formatAreaKind(area.kind, locale)})
+                </option>
+              ))}
+            </select>
+
+            <div className="flex gap-1.5" aria-label={isEn ? 'Map layers' : 'Lapisan peta'}>
+              {providers.map((p) => (
+                <button
+                  key={p.kind}
+                  type="button"
+                  disabled={!p.enabled}
+                  onClick={() => setBasemapKind(p.kind)}
+                  title={
+                    !p.enabled
+                      ? isEn
+                        ? 'Satellite API key is not configured'
+                        : 'API key satelit belum dikonfigurasi'
+                      : undefined
+                  }
+                  className={`inline-flex min-h-[36px] items-center gap-1 rounded-[8px] border px-2.5 text-[13px] font-medium ${
+                    activeBasemap.kind === p.kind
+                      ? 'border-accent bg-accent-surface text-accent'
+                      : 'border-border bg-background text-muted-foreground disabled:opacity-50'
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  {p.kind === 'satellite'
+                    ? isEn
+                      ? 'Satellite'
+                      : 'Satelit'
+                    : isEn
+                      ? 'Street Map'
+                      : 'Peta Jalan'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Collapsible secondary tools (collapsed on mobile by default; always visible on desktop) */}
+        <div
+          className={`${mobileToolsOpen ? 'flex' : 'hidden'} flex-wrap items-center gap-1.5 border-t border-border pt-2 min-[791px]:flex min-[791px]:border-t-0 min-[791px]:pt-0`}
+        >
+          {/* Mobile-only Area & Basemap inside drawer */}
+          <div className="flex w-full flex-wrap items-center gap-1.5 min-[791px]:hidden">
+            <select
+              aria-label={isEn ? 'Area filter (mobile)' : 'Filter area (mobile)'}
+              value={selectedAreaId}
+              onChange={(e) => setSelectedAreaId(e.target.value)}
+              className="min-h-[40px] min-w-[140px] flex-1 rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground"
+            >
+              <option value="">{t('allAreas')}</option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name} ({formatAreaKind(area.kind, locale)})
+                </option>
+              ))}
+            </select>
             {providers.map((p) => (
               <button
                 key={p.kind}
                 type="button"
                 disabled={!p.enabled}
                 onClick={() => setBasemapKind(p.kind)}
-                title={
-                  !p.enabled
-                    ? isEn
-                      ? 'Satellite API key is not configured'
-                      : 'API key satelit belum dikonfigurasi'
-                    : undefined
-                }
-                className={`inline-flex min-h-[44px] items-center gap-1 rounded-[8px] border px-2.5 text-[13px] font-medium min-[791px]:min-h-[36px] ${
+                className={`inline-flex min-h-[40px] items-center gap-1 rounded-[8px] border px-2.5 text-[12px] font-medium ${
                   activeBasemap.kind === p.kind
                     ? 'border-accent bg-accent-surface text-accent'
                     : 'border-border bg-background text-muted-foreground disabled:opacity-50'
@@ -692,102 +799,110 @@ export default function MapPage() {
                     ? 'Satellite'
                     : 'Satelit'
                   : isEn
-                    ? 'Street Map'
-                    : 'Peta Jalan'}
+                    ? 'Street'
+                    : 'Jalan'}
               </button>
             ))}
           </div>
-        </div>
 
-        {viewMode === 'map' && !webGlMissing && (
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            aria-label={isEn ? 'Map drawing tools' : 'Alat gambar peta'}
-          >
-            {(
-              [
-                { id: 'select', label: isEn ? 'Select' : 'Pilih', icon: MousePointer2 },
-                { id: 'polygon', label: isEn ? 'Polygon' : 'Poligon', icon: Pentagon },
-                { id: 'point', label: isEn ? 'Marker' : 'Penanda', icon: MapPin },
-              ] as Array<{ id: DrawToolMode; label: string; icon: typeof MousePointer2 }>
-            ).map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <button
-                  key={tool.id}
-                  type="button"
-                  onClick={() => setDrawMode(tool.id)}
-                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium min-[791px]:min-h-[36px] ${
-                    drawMode === tool.id
-                      ? 'border-accent bg-accent-surface text-accent font-semibold'
-                      : 'border-border bg-surface text-foreground hover:bg-background'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {tool.label}
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              disabled={locating}
-              onClick={() => {
-                void locateDevice({ animate: true, fillManualInputs: false });
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-background disabled:opacity-50 min-[791px]:min-h-[36px]"
+          {viewMode === 'map' && !webGlMissing && (
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              aria-label={isEn ? 'Map drawing tools' : 'Alat gambar peta'}
             >
-              <LocateFixed className="h-3.5 w-3.5 text-[#3976CA]" aria-hidden="true" />
-              {locating
-                ? isEn
-                  ? 'Locating...'
-                  : 'Mencari...'
-                : isEn
-                  ? 'My location'
-                  : 'Lokasi saya'}
-            </button>
+              {(
+                [
+                  { id: 'select', label: isEn ? 'Select' : 'Pilih', icon: MousePointer2 },
+                  { id: 'polygon', label: isEn ? 'Polygon' : 'Poligon', icon: Pentagon },
+                  { id: 'point', label: isEn ? 'Marker' : 'Penanda', icon: MapPin },
+                ] as Array<{ id: DrawToolMode; label: string; icon: typeof MousePointer2 }>
+              ).map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => setDrawMode(tool.id)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px] ${
+                      drawMode === tool.id
+                        ? 'border-accent bg-accent-surface text-accent font-semibold'
+                        : 'border-border bg-surface text-foreground hover:bg-background'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {tool.label}
+                  </button>
+                );
+              })}
 
-            <button
-              type="button"
-              disabled={!selectedArea?.boundary || discovering}
-              onClick={() => {
-                void handleStartDiscovery();
-              }}
-              title={
-                !selectedArea?.boundary
-                  ? isEn
-                    ? 'Select an area with a polygon boundary first'
-                    : 'Pilih area yang memiliki batas poligon terlebih dahulu'
-                  : undefined
-              }
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface disabled:opacity-50 min-[791px]:min-h-[36px]"
-            >
-              <Scan className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              {discovering
-                ? isEn
-                  ? 'Scanning...'
-                  : 'Memindai...'
-                : isEn
-                  ? 'Discover buildings'
-                  : 'Temukan bangunan'}
-            </button>
-
-            {drawMode !== 'select' && (
-              <select
-                aria-label={isEn ? 'New building classification' : 'Klasifikasi bangunan baru'}
-                value={classification}
-                onChange={(e) => setClassification(e.target.value as BuildingClassification)}
-                className="min-h-[44px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+              <button
+                type="button"
+                disabled={locating}
+                onClick={() => {
+                  void locateDevice({ animate: true, fillManualInputs: false });
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-background disabled:opacity-50 min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px]"
               >
-                {localizedClassifications.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
+                <LocateFixed className="h-3.5 w-3.5 text-[#3976CA]" aria-hidden="true" />
+                {locating
+                  ? isEn
+                    ? 'Locating...'
+                    : 'Mencari...'
+                  : isEn
+                    ? 'My location'
+                    : 'Lokasi saya'}
+              </button>
+
+              <button
+                type="button"
+                disabled={!selectedArea?.boundary || discovering}
+                onClick={() => {
+                  void handleStartDiscovery();
+                }}
+                title={
+                  !selectedArea?.boundary
+                    ? isEn
+                      ? 'Select an area with a polygon boundary first'
+                      : 'Pilih area yang memiliki batas poligon terlebih dahulu'
+                    : undefined
+                }
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-accent-surface disabled:opacity-50 min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px]"
+              >
+                <Scan className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                {discovering
+                  ? isEn
+                    ? 'Scanning...'
+                    : 'Memindai...'
+                  : isEn
+                    ? 'Discover buildings'
+                    : 'Temukan bangunan'}
+              </button>
+
+              <Link
+                href={`/workspaces/${workspaceId}/settings#marker-transfer`}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-accent-surface min-[791px]:hidden"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                {isEn ? 'Export / Import' : 'Ekspor / Impor'}
+              </Link>
+
+              {drawMode !== 'select' && (
+                <select
+                  aria-label={isEn ? 'New building classification' : 'Klasifikasi bangunan baru'}
+                  value={classification}
+                  onChange={(e) => setClassification(e.target.value as BuildingClassification)}
+                  className="min-h-[40px] rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground min-[791px]:min-h-[36px] min-[791px]:text-[13px]"
+                >
+                  {localizedClassifications.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+        </div>
 
         {searchResults.length > 0 && (
           <ul
@@ -899,23 +1014,178 @@ export default function MapPage() {
         <div className="min-w-0">
           {viewMode === 'map' && !webGlMissing ? (
             <>
-              <NeighborhoodMap
-                basemap={activeBasemap}
-                buildings={buildings}
-                drawMode={drawMode}
-                selectedBuildingId={selectedBuildingId}
-                centerTarget={centerTarget}
-                userLocation={userLocation}
-                onViewportChange={setBbox}
-                onSelectBuilding={setSelectedBuildingId}
-                onGeometryCreated={(geom, method) => {
-                  void handleGeometryCreated(geom, method);
-                }}
-                onWebGlUnavailable={() => {
-                  setWebGlMissing(true);
-                  setViewMode('list');
-                }}
-              />
+              <div
+                className={
+                  isFullscreen
+                    ? 'fixed inset-0 z-50 h-dvh w-screen bg-background'
+                    : 'relative'
+                }
+              >
+                <NeighborhoodMap
+                  basemap={activeBasemap}
+                  buildings={buildings}
+                  drawMode={drawMode}
+                  selectedBuildingId={selectedBuildingId}
+                  centerTarget={centerTarget}
+                  userLocation={userLocation}
+                  fullscreen={isFullscreen}
+                  onViewportChange={setBbox}
+                  onSelectBuilding={setSelectedBuildingId}
+                  onGeometryCreated={(geom, method) => {
+                    void handleGeometryCreated(geom, method);
+                  }}
+                  onWebGlUnavailable={() => {
+                    setWebGlMissing(true);
+                    setIsFullscreen(false);
+                    setViewMode('list');
+                  }}
+                />
+
+                {/* Floating quick controls over the map (1-tap GPS & Fullscreen) */}
+                {!isFullscreen ? (
+                  <div className="pointer-events-auto absolute right-2.5 bottom-9 z-10 flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      disabled={locating}
+                      aria-label={isEn ? 'My location' : 'Lokasi saya'}
+                      title={isEn ? 'My location' : 'Lokasi saya'}
+                      onClick={() => {
+                        void locateDevice({ animate: true, fillManualInputs: false });
+                      }}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-[#3976CA] shadow-md hover:bg-surface disabled:opacity-50"
+                    >
+                      <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isEn ? 'Expand fullscreen map' : 'Perbesar peta layar penuh'}
+                      title={isEn ? 'Expand fullscreen map' : 'Perbesar peta layar penuh'}
+                      onClick={() => setIsFullscreen(true)}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-foreground shadow-md hover:bg-surface"
+                    >
+                      <Maximize2 className="h-4 w-4 text-accent" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Sleek floating top bar inside fullscreen mode */}
+                    <div className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3">
+                      <button
+                        type="button"
+                        onClick={() => setIsFullscreen(false)}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-surface/95 px-3 text-[13px] font-semibold text-foreground shadow-md hover:bg-surface"
+                      >
+                        <Minimize2 className="h-4 w-4 text-accent" aria-hidden="true" />
+                        <span>{isEn ? 'Exit' : 'Keluar'}</span>
+                      </button>
+
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-border bg-surface/95 p-1 shadow-md">
+                        {(
+                          [
+                            { id: 'select', label: isEn ? 'Select' : 'Pilih', icon: MousePointer2 },
+                            { id: 'polygon', label: isEn ? 'Polygon' : 'Poligon', icon: Pentagon },
+                            { id: 'point', label: isEn ? 'Marker' : 'Penanda', icon: MapPin },
+                          ] as Array<{ id: DrawToolMode; label: string; icon: typeof MousePointer2 }>
+                        ).map((tool) => {
+                          const Icon = tool.icon;
+                          return (
+                            <button
+                              key={tool.id}
+                              type="button"
+                              aria-label={tool.label}
+                              title={tool.label}
+                              onClick={() => setDrawMode(tool.id)}
+                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-[7px] px-2.5 text-[12px] font-medium ${
+                                drawMode === tool.id
+                                  ? 'bg-accent-surface text-accent font-semibold'
+                                  : 'text-foreground hover:bg-background'
+                              }`}
+                            >
+                              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span className="hidden sm:inline">{tool.label}</span>
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          disabled={locating}
+                          aria-label={isEn ? 'My location' : 'Lokasi saya'}
+                          title={isEn ? 'My location' : 'Lokasi saya'}
+                          onClick={() => {
+                            void locateDevice({ animate: true, fillManualInputs: false });
+                          }}
+                          className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[7px] text-[#3976CA] hover:bg-background disabled:opacity-50"
+                        >
+                          <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                        </button>
+
+                        {satelliteEnabled && (
+                          <button
+                            type="button"
+                            aria-label={
+                              basemapKind === 'satellite'
+                                ? isEn
+                                  ? 'Switch to Street Map'
+                                  : 'Pindah ke Peta Jalan'
+                                : isEn
+                                  ? 'Switch to Satellite'
+                                  : 'Pindah ke Satelit'
+                            }
+                            title={
+                              basemapKind === 'satellite'
+                                ? isEn
+                                  ? 'Street Map'
+                                  : 'Peta Jalan'
+                                : isEn
+                                  ? 'Satellite'
+                                  : 'Satelit'
+                            }
+                            onClick={() =>
+                              setBasemapKind((prev) =>
+                                prev === 'satellite' ? 'street' : 'satellite',
+                              )
+                            }
+                            className={`inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[7px] hover:bg-background ${
+                              basemapKind === 'satellite'
+                                ? 'bg-accent-surface text-accent'
+                                : 'text-foreground'
+                            }`}
+                          >
+                            <Layers className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Floating building detail sheet inside fullscreen */}
+                    {selectedDetail && (
+                      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[55dvh] overflow-y-auto rounded-t-[16px] border-t border-border bg-surface p-3 shadow-2xl min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border">
+                        <BuildingDetailSheet
+                          key={`fs-${selectedDetail.id}:${selectedDetail.version}`}
+                          workspaceId={workspaceId}
+                          building={selectedDetail}
+                          classifications={localizedClassifications}
+                          canManageSharing={canManageSharing}
+                          isOwner={isOwner}
+                          onUpdated={(updated, message) => {
+                            toast.success(message);
+                            setSelectedDetail(updated);
+                            if (!updated) setSelectedBuildingId(null);
+                            void fetchViewport(bbox);
+                            void loadInsights();
+                          }}
+                          onRecognitionChanged={() => {
+                            void fetchViewport(bbox);
+                            void loadInsights();
+                          }}
+                          onClose={() => setSelectedBuildingId(null)}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
               <div className="mt-2 space-y-2 rounded-[8px] border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground">
                 <ul
                   aria-label={isEn ? 'Map color legend' : 'Keterangan warna peta'}
