@@ -465,3 +465,58 @@ export const PROD_SESSION_COOKIE_NAME = '__Host-pw_session';
 export const PRE_AUTH_CSRF_COOKIE_NAME = 'pw_csrf';
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 export const TRACE_ID_HEADER_NAME = 'x-trace-id';
+
+/**
+ * D34: Strictly non-residential registered building classifications eligible for
+ * OWNER-created expiring public share links. RESIDENTIAL & UNKNOWN are NEVER eligible.
+ */
+export type PublicShareClassification =
+  | 'COMMERCIAL'
+  | 'RELIGIOUS'
+  | 'PUBLIC_FACILITY'
+  | 'EDUCATION'
+  | 'STORAGE'
+  | 'OTHER';
+
+export const PUBLIC_SHARE_ELIGIBLE_CLASSIFICATIONS: readonly PublicShareClassification[] = [
+  'COMMERCIAL',
+  'RELIGIOUS',
+  'PUBLIC_FACILITY',
+  'EDUCATION',
+  'STORAGE',
+  'OTHER',
+];
+
+export const PUBLIC_SHARE_TTL_DAYS_OPTIONS = [7, 30] as const;
+export type PublicShareTtlDays = (typeof PUBLIC_SHARE_TTL_DAYS_OPTIONS)[number];
+
+export interface PublicShareLinkDto {
+  id: string;
+  ttlDays: number;
+  expiresAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatePublicShareResponseDto {
+  share: PublicShareLinkDto;
+  /** Plaintext opaque token returned strictly once on creation; server stores SHA-256 hash only. */
+  shareToken: string;
+}
+
+/**
+ * Strictly non-PII public representation of an eligible non-residential point (D34).
+ * Intentionally excludes workspaceId, buildingId, houseId, contactLabel, notes,
+ * recognition, isHome, households, family members, and private photos.
+ */
+export interface PublicSharedPointDto {
+  classification: PublicShareClassification;
+  label: string | null;
+  categorySubtype: string | null;
+  operationalStatus: OperationalStatus | null;
+  operatingHours: string | null;
+  shortDescription: string | null;
+  geometry: BuildingGeometry;
+  center: GeoJsonPosition;
+  expiresAt: string;
+}

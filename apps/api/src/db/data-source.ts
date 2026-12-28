@@ -15,6 +15,7 @@ import { PhotosSearch1735261200009 } from './migrations/0009-photos-search';
 import { BuildingProfiles1735261200010 } from './migrations/0010-building-profiles';
 import { SharedInvitations1735261200011 } from './migrations/0011-shared-invitations';
 import { SharingPolicy1735261200012 } from './migrations/0012-sharing-policy';
+import { PublicShareLinks1735261200013 } from './migrations/0013-public-share-links';
 
 const config = validateEnv(process.env);
 
@@ -36,6 +37,7 @@ const AppDataSource = new DataSource({
     BuildingProfiles1735261200010,
     SharedInvitations1735261200011,
     SharingPolicy1735261200012,
+    PublicShareLinks1735261200013,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,

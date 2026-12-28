@@ -22,9 +22,11 @@ import {
   stateBadgeClass,
 } from '@/lib/labels';
 import { useI18n } from '@/lib/i18n';
+import { isBuildingEligibleForPublicShare } from '@/lib/public-share';
 import BuildingProfilePanel from './building-profile-panel';
 import HouseholdsPanel from './households-panel';
 import PhotosPanel from './photos-panel';
+import PublicSharePanel from './public-share-panel';
 import RecognitionNotesPanel from './recognition-notes-panel';
 import SharingConsentPanel from './sharing-consent-panel';
 import { ConfirmationDialog } from './ui/confirmation-dialog';
@@ -35,6 +37,7 @@ interface BuildingDetailSheetProps {
   building: BuildingDetailDto;
   classifications: Array<{ value: BuildingClassification; label: string }>;
   canManageSharing?: boolean;
+  isOwner?: boolean;
   onUpdated: (updated: BuildingDetailDto | null, message: string) => void;
   onRecognitionChanged?: () => void;
   onClose: () => void;
@@ -45,6 +48,7 @@ export default function BuildingDetailSheet({
   building,
   classifications,
   canManageSharing = false,
+  isOwner = false,
   onUpdated,
   onRecognitionChanged,
   onClose,
@@ -310,6 +314,20 @@ export default function BuildingDetailSheet({
           />
         </>
       )}
+
+      {isOwner &&
+        isBuildingEligibleForPublicShare({
+          state: building.state,
+          classification: building.classification,
+          houseId: building.houseId,
+        }) && (
+          <PublicSharePanel
+            workspaceId={workspaceId}
+            buildingId={building.id}
+            classification={building.classification}
+            label={building.label}
+          />
+        )}
 
       {canManageSharing && (
         <SharingConsentPanel
