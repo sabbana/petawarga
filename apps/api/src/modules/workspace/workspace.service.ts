@@ -924,4 +924,185 @@ export class WorkspaceService {
       createdAt: new Date(row.created_at).toISOString(),
     }));
   }
+
+  /**
+   * BR-17: Full workspace backup for OWNER only.
+   * Strictly filters house_notes and house_recognition to actorUserId so another user's
+   * private notes/recognition are NEVER exposed to the workspace owner (BR-11).
+   */
+  async exportFullBackup(
+    access: WorkspaceAccessContext,
+    actorUserId: string,
+    traceId: string,
+  ): Promise<Record<string, unknown>> {
+    return this.dataSource.transaction(async (manager) => {
+      const wsRows = await manager.query<
+        Array<{ id: string; name: string; visibility: string; version: number; created_at: Date }>
+      >(
+        `SELECT id, name, visibility, version, created_at FROM workspaces WHERE id = $1 AND archived_at IS NULL`,
+        [access.workspaceId],
+      );
+      const ws = wsRows[0];
+      if (!ws) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Ruang kerja tidak ditemukan',
+          en: 'Workspace not found',
+        });
+      }
+
+      const areas = await manager.query(
+        `SELECT id, parent_id, kind, name, ST_AsGeoJSON(boundary) AS boundary_geojson,
+                CASE WHEN boundary IS NULL THEN NULL ELSE ROUND(ST_Area(boundary::geography)::numeric, 2) END AS area_sqm,
+                version, archived_at, created_at, updated_at
+         FROM areas WHERE workspace_id = $1 ORDER BY created_at ASC`,
+        [access.workspaceId],
+      );
+      const buildings = await manager.query(
+        `SELECT id, area_id, state, classification, mapping_method, ST_AsGeoJSON(geometry) AS geometry_geojson, label, overlap_status, version, archived_at, created_at, updated_at
+         FROM buildings WHERE workspace_id = $1 ORDER BY created_at ASC`,
+        [access.workspaceId],
+      );
+      const profiles = await manager.query(
+        `SELECT building_id, category_subtype, operational_status, operating_hours, contact_label, short_description, version, updated_at
+         FROM building_profiles WHERE workspace_id = $1 AND archived_at IS NULL`,
+        [access.workspaceId],
+      );
+      const houses = await manager.query(
+        `SELECT id, building_id, label, house_number, address, occupancy_status, version, archived_at, created_at, updated_at
+         FROM houses WHERE workspace_id = $1 ORDER BY created_at ASC`,
+        [access.workspaceId],
+      );
+      const households = await manager.query(
+        `SELECT id, label, version, archived_at, created_at, updated_at
+         FROM households WHERE workspace_id = $1 ORDER BY created_at ASC`,
+        [access.workspaceId],
+      );
+      const holdings = await manager.query(
+        `SELECT id, house_id, household_id, relation, start_on, end_on, created_at
+         FROM house_holdings WHERE workspace_id = $1 ORDER BY start_on ASC`,
+        [access.workspaceId],
+      );
+      const members = await manager.query(
+        `SELECT id, household_id, display_name, nickname, relation, is_head, version, archived_at, created_at
+         FROM family_members WHERE workspace_id = $1 ORDER BY created_at ASC`,
+        [access.workspaceId],
+      );
+      // BR-11 & BR-17: Strictly OWNER's own notes ONLY!
+      const myNotes = await manager.query(
+        `SELECT id, building_id, house_id, body, version, created_at, updated_at
+         FROM house_notes WHERE workspace_id = $1 AND author_user_id = $2 ORDER BY created_at ASC`,
+        [access.workspaceId, actorUserId],
+      );
+      // BR-11 & BR-17: Strictly OWNER's own recognition ONLY!
+      const myRecognition = await manager.query(
+        `SELECT house_id, recognition_status, is_home, updated_at
+         FROM house_recognition WHERE workspace_id = $1 AND user_id = $2`,
+        [access.workspaceId, actorUserId],
+      );
+
+      await this.recordAudit(manager, {
+        workspaceId: access.workspaceId,
+        actorUserId,
+        action: 'workspace.full_backup_exported',
+        objectId: access.workspaceId,
+        traceId,
+        outcome: 'ok',
+      });
+
+      return {
+        format: 'petawarga.full-backup/v1',
+        exportedAt: new Date().toISOString(),
+        privacyNotice:
+          'Contains only this workspace data plus the exporting owner\'s own private notes and recognition. Other users\' private notes/recognition are strictly excluded.',
+        workspace: ws,
+        areas,
+        buildings,
+        buildingProfiles: profiles,
+        houses,
+        households,
+        houseHoldings: holdings,
+        familyMembers: members,
+        myNotes,
+        myRecognition,
+      };
+    });
+  }
+
+  /**
+   * BR-17: Soft-archive workspace (OWNER only, optimistic concurrency check).
+   * Immediately revokes all non-owner members, pending invitations, join requests, and disables discovery.
+   */
+  async archiveWorkspace(
+    access: WorkspaceAccessContext,
+    actorUserId: string,
+    expectedVersion: number,
+    traceId: string,
+  ): Promise<{ archived: true; workspaceId: string }> {
+    return this.dataSource.transaction(async (manager) => {
+      const currentRows = await manager.query<Array<{ id: string; version: number }>>(
+        `SELECT id, version FROM workspaces WHERE id = $1 AND archived_at IS NULL FOR UPDATE`,
+        [access.workspaceId],
+      );
+      const current = currentRows[0];
+      if (!current) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
+          id: 'Ruang kerja tidak ditemukan',
+          en: 'Workspace not found',
+        });
+      }
+      if (current.version !== expectedVersion) {
+        throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
+          id: 'Versi ruang kerja sudah berubah, muat ulang',
+          en: 'Workspace version conflict, please refresh',
+        });
+      }
+
+      await manager.query(
+        `
+          UPDATE workspaces
+          SET archived_at = now(),
+              discoverable = false,
+              version = version + 1,
+              updated_at = now()
+          WHERE id = $1
+        `,
+        [access.workspaceId],
+      );
+      await manager.query(
+        `
+          UPDATE workspace_members
+          SET status = 'REVOKED', updated_at = now()
+          WHERE workspace_id = $1 AND role <> 'OWNER' AND status = 'ACTIVE'
+        `,
+        [access.workspaceId],
+      );
+      await manager.query(
+        `
+          UPDATE workspace_invitations
+          SET revoked_at = now()
+          WHERE workspace_id = $1 AND used_at IS NULL AND revoked_at IS NULL
+        `,
+        [access.workspaceId],
+      );
+      await manager.query(
+        `
+          UPDATE community_join_requests
+          SET status = 'CANCELLED', updated_at = now()
+          WHERE workspace_id = $1 AND status = 'PENDING'
+        `,
+        [access.workspaceId],
+      );
+
+      await this.recordAudit(manager, {
+        workspaceId: access.workspaceId,
+        actorUserId,
+        action: 'workspace.archived',
+        objectId: access.workspaceId,
+        traceId,
+        outcome: 'ok',
+      });
+
+      return { archived: true, workspaceId: access.workspaceId };
+    });
+  }
 }

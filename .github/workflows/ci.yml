@@ -34,6 +34,7 @@ jobs:
       DB_STATEMENT_TIMEOUT_MS: 5000
       NEXT_PUBLIC_APP_URL: http://localhost:4000
       API_INTERNAL_URL: http://127.0.0.1:4001
+      CORS_ORIGIN: http://localhost:4000
 
     steps:
       - uses: actions/checkout@v4
@@ -74,3 +75,21 @@ jobs:
 
       - name: Build all packages
         run: env -u NODE_ENV pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @petawarga/web exec playwright install --with-deps chromium
+
+      - name: Web mobile UI smoke (Playwright 360px)
+        run: |
+          node apps/api/dist/main.js &
+          API_PID=$!
+          env NODE_ENV=production pnpm --filter @petawarga/web exec next start -p 4000 &
+          WEB_PID=$!
+          trap "kill $API_PID $WEB_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:4001/api/v1/health/ready >/dev/null && curl -fsS http://127.0.0.1:4000/login >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          pnpm --filter @petawarga/web test:e2e:ui

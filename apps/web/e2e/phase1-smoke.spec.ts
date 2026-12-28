@@ -14,7 +14,7 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await expect(page.getByRole('heading', { name: /Kenal tetangga/i })).toBeVisible();
     await page.getByRole('button', { name: /Jelajahi denah/i }).click();
     await expect(page.getByRole('tab', { name: 'Denah' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByText('Ilustrasi denah')).toBeVisible();
+    await expect(page.getByRole('img', { name: /Ilustrasi denah/i })).toBeVisible();
     await page.getByRole('button', { name: 'Jeda animasi' }).click();
     await expect(page.getByRole('button', { name: 'Putar animasi' })).toBeVisible();
     for (const width of [320, 1440]) {
@@ -24,6 +24,7 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
       );
       expect(overflow, `landing overflow at ${width}px`).toBeLessThanOrEqual(1);
     }
+    await expect(page.getByText('Ilustrasi denah')).toBeVisible();
 
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/login');
@@ -88,6 +89,11 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await page.goto(`/workspaces/${workspaceId}/settings`);
     await expect(page.getByRole('heading', { name: 'Pengaturan', exact: true })).toBeVisible();
     await expect(page.getByText(/Keanggotaan tertutup/i).first()).toBeVisible();
+    await expect(page.getByText(/Backup data & arsip ruang kerja/i)).toBeVisible();
+    await expect(page.getByText(/Komunitas & moderasi/i)).toBeVisible();
+
+    await page.goto('/community');
+    await expect(page.getByRole('heading', { name: /Jelajahi komunitas/i })).toBeVisible();
 
     await page.goto(`/workspaces/${workspaceId}/insights`);
     await expect(page.getByRole('heading', { name: /Ringkasan Lingkungan/i })).toBeVisible();
@@ -108,6 +114,10 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     }
 
     await page.setViewportSize({ width: 360, height: 740 });
+    await page.getByRole('button', { name: /Filter dan alat peta/i }).click();
+    await expect(page.getByLabel('Filter klasifikasi bangunan')).toBeVisible();
+    await expect(page.getByLabel('Filter status perkenalan')).toBeVisible();
+    await expect(page.getByLabel('Filter status hunian')).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Daftar' })).toBeVisible();
     await page.getByRole('tab', { name: 'Daftar' }).click();
     await expect(page.getByLabel('Longitude')).toBeVisible();

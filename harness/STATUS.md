@@ -768,3 +768,21 @@ Review outcome / next task:
   - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 13 files`, `web 11 files / 26/26`), `pnpm test:integration`, `pnpm test:e2e` (**`17/17` files, `35/35` tests**) — **PASS**.
   - `env -u NODE_ENV pnpm build` (`14/14` static web routes incl. `/community`) + `build:serverless` (`119` `.mjs` files, **`ESM OK`**) — **PASS**.
 - Known limitations / unrun checks: Interactive Playwright smoke against `/community` and `CommunityModerationPanel` not yet run against live server (unit/build/API E2E green); not yet pushed/deployed (note: Neon will auto-run migrations `0015` & `0016` on push to `main`). External gates (`R2`, `Resend`, distributed rate limiter, Neon backup policy, RT 013, formal UU PDP & ODbL sign-off) remain **OPEN**.
+
+### 2026-12-29 / Lead Software Engineer (AI) / Close All Engineering Product Gaps (`P04`, `P08`, `P13`, `BR-17`, `D35`, CI UI Smoke)
+- Branch / commit: `main` (base `2918694`; committed locally, awaiting PO review & push confirmation).
+- Status: `in_review`
+- Gaps closed (1-by-1, zero DB migration needed):
+  1. **Complete Map Filters (`P08`, `BR-11`, `BR-13`)**: `GET /buildings` now supports `recognition` (strictly actor-scoped) & `occupancyStatus` (returns empty `[]` for non-owners without `HOUSE_DETAILS`, zero count oracle leak); added classification, recognition, and occupancy dropdowns in `/map` (`Alat` drawer on mobile + inline on desktop).
+  2. **Upgrade Marker → Polygon UI (`P04`)**: added *"Ganti jadi poligon"* button on `MANUAL_MARKER` buildings in `BuildingDetailSheet` + `updateBuildingGeometry` (`PATCH /buildings/:id`, `If-Match`) preserving same `buildingId` & `houseId` with cancelable banner.
+  3. **In-Sheet Proposal Form (`P13`)**: added collapsible *"Ajukan perubahan (moderasi)"* form in `BuildingDetailSheet` for non-owners (`submitContributionProposal`, `baseVersion`).
+  4. **Owner Full Backup & Soft-Archive Workspace (`BR-17`)**: added `GET /workspaces/:id/export/full-backup` (`OWNER` only, `private, no-store`, `nosniff`, strictly owner's own `myNotes`/`myRecognition` — never exposes another user's private rows) and `POST /workspaces/:id/archive` (`OWNER` only, `If-Match`, revokes non-owners/invites/join requests, disables discovery) + Settings UI with `ConfirmationDialog`.
+  5. **Email Verification Banner (`D35`)**: added dismissible reminder banner + *"Kirim ulang verifikasi"* button on `/workspaces` when `user.emailVerifiedAt` is null.
+  6. **CI Playwright Smoke + Mobile Regression Catch**: added `CORS_ORIGIN: http://localhost:4000` + Playwright Chromium smoke step to `.github/workflows/ci.yml`; fixed `phase1-smoke.spec.ts` assertion for `Ilustrasi denah` pill hidden below `420px` and expanded it to verify `/community`, Settings backup/moderation panels, and all 3 new map filters.
+- Verification:
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 13 files / 38/38`, `web 11 files / 26/26`), `pnpm test:integration` — **PASS**.
+  - `pnpm test:e2e`: 17/18 suites passed; fixed `exportFullBackup` (`areas` computed `ST_Area`, `houses` without `area_id`, sequential transaction queries) and re-ran `workspace-backup-filters.e2e-spec.ts` -> **PASS (`455ms`)**.
+  - `env -u NODE_ENV pnpm build` (`14/14` static web routes) + `build:serverless` (`119` `.mjs` files, **`ESM OK`**) — **PASS**.
+  - `pnpm --filter @petawarga/web test:e2e:ui` (`phase1-smoke.spec.ts`, `360px` mobile Chromium incl. `/community`, Settings, and all 3 new map filters): **PASS (`5.1s`)**; synthetic rows cleaned (`DELETE 6`, `DELETE 6`).
+- Remaining items requiring Product Owner / External Infrastructure (NOT code):
+  - Cloudflare R2 (`S3_*`), Resend (`RESEND_API_KEY`, `MAIL_FROM`), distributed rate limiter (e.g. Upstash Redis), Neon scheduled backups + prod restore drill, real RT 013 Overture check + self-hosted Protomaps PMTiles, formal **UU PDP & OSM ODbL** legal sign-off (`D30`/`D33`), and operational moderation policy approval.

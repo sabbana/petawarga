@@ -338,6 +338,8 @@ export function listBuildingsViewport(
     areaId?: string;
     state?: BuildingState;
     classification?: BuildingClassification;
+    recognition?: RecognitionStatus;
+    occupancyStatus?: OccupancyStatus;
     signal?: AbortSignal;
   },
 ): Promise<BuildingViewportResponseDto> {
@@ -345,9 +347,30 @@ export function listBuildingsViewport(
   if (options?.areaId) params.set('areaId', options.areaId);
   if (options?.state) params.set('state', options.state);
   if (options?.classification) params.set('classification', options.classification);
+  if (options?.recognition) params.set('recognition', options.recognition);
+  if (options?.occupancyStatus) params.set('occupancyStatus', options.occupancyStatus);
   return getDetail<BuildingViewportResponseDto>(
     wsPath(workspaceId, `/buildings?${params.toString()}`),
     { signal: options?.signal },
+  );
+}
+
+export function updateBuildingGeometry(
+  workspaceId: string,
+  buildingId: string,
+  version: number,
+  input: {
+    mappingMethod: Extract<MappingMethod, 'MANUAL_POLYGON' | 'MANUAL_MARKER'>;
+    geometry: BuildingGeometry;
+  },
+): Promise<BuildingDetailDto> {
+  return getDetail<BuildingDetailDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}`),
+    {
+      method: 'PATCH',
+      body: input,
+      ifMatch: version,
+    },
   );
 }
 
@@ -931,6 +954,21 @@ export function rejectCommunityJoinRequest(
 }
 
 // Phase 3 (PW-16): Contribution proposals & moderation
+export function submitContributionProposal(
+  workspaceId: string,
+  buildingId: string,
+  payload: {
+    baseVersion: number;
+    patch: Record<string, unknown>;
+    summary?: string | null;
+  },
+): Promise<ContributionProposalDto> {
+  return getDetail<ContributionProposalDto>(
+    wsPath(workspaceId, `/buildings/${encodeURIComponent(buildingId)}/proposals`),
+    { method: 'POST', body: payload },
+  );
+}
+
 export function listContributionProposals(
   workspaceId: string,
   status?: ContributionProposalStatus,
@@ -957,5 +995,32 @@ export function rejectContributionProposal(
   return getDetail<ContributionProposalDto>(
     wsPath(workspaceId, `/proposals/${encodeURIComponent(proposalId)}/reject`),
     { method: 'POST', body: { reason: reason ?? null } },
+  );
+}
+
+// BR-17: Full owner backup export & soft-archive workspace
+export async function downloadFullWorkspaceBackup(
+  workspaceId: string,
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch(
+    `${API_PREFIX}${wsPath(workspaceId, '/export/full-backup')}`,
+    { method: 'GET', credentials: 'include' },
+  );
+  if (!response.ok) {
+    throw new ApiClientError(response.status, 'PW-BACKUP-ERROR', 'Failed to export backup');
+  }
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] ?? 'petawarga-backup.json';
+  return { blob: await response.blob(), filename };
+}
+
+export function archiveWorkspace(
+  workspaceId: string,
+  version: number,
+): Promise<{ archived: true; workspaceId: string }> {
+  return getDetail<{ archived: true; workspaceId: string }>(
+    wsPath(workspaceId, '/archive'),
+    { method: 'POST', ifMatch: version },
   );
 }

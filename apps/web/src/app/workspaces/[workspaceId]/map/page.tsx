@@ -7,7 +7,9 @@ import type {
   BuildingGeometry,
   BuildingViewportItemDto,
   DiscoveryJobDto,
+  OccupancyStatus,
   RecognitionInsightsDto,
+  RecognitionStatus,
   SearchResultItemDto,
 } from '@petawarga/contracts';
 import {
@@ -53,6 +55,7 @@ import {
   retryDiscoveryJob,
   searchWorkspace,
   startDiscoveryJob,
+  updateBuildingGeometry,
 } from '@/lib/api-client';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 import {
@@ -141,6 +144,12 @@ export default function MapPage() {
   const workspaceCtx = useWorkspaceContext();
   const currentWorkspace = workspaceCtx?.workspace ?? null;
   const isOwner = Boolean(currentWorkspace && currentWorkspace.role === 'OWNER');
+  const canDirectEdit = Boolean(
+    !currentWorkspace ||
+      currentWorkspace.role === 'OWNER' ||
+      currentWorkspace.role === 'ADMIN' ||
+      currentWorkspace.role === 'EDITOR',
+  );
   const canManageSharing = Boolean(isOwner && currentWorkspace?.visibility === 'SHARED');
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
@@ -148,6 +157,10 @@ export default function MapPage() {
   const [drawMode, setDrawMode] = useState<DrawToolMode>('select');
   const [classification, setClassification] = useState<BuildingClassification>('RESIDENTIAL');
   const [selectedAreaId, setSelectedAreaId] = useState('');
+  const [filterClassification, setFilterClassification] = useState<BuildingClassification | ''>('');
+  const [filterRecognition, setFilterRecognition] = useState<RecognitionStatus | ''>('');
+  const [filterOccupancy, setFilterOccupancy] = useState<OccupancyStatus | ''>('');
+  const [upgradingBuilding, setUpgradingBuilding] = useState<BuildingDetailDto | null>(null);
   const [label, setLabel] = useState('');
   const [bbox, setBbox] = useState(DEFAULT_BBOX);
 
@@ -166,7 +179,13 @@ export default function MapPage() {
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const hasActiveFilterOrTool = Boolean(selectedAreaId || drawMode !== 'select');
+  const hasActiveFilterOrTool = Boolean(
+    selectedAreaId ||
+      filterClassification ||
+      filterRecognition ||
+      filterOccupancy ||
+      drawMode !== 'select',
+  );
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -314,6 +333,9 @@ export default function MapPage() {
       try {
         const res = await listBuildingsViewport(workspaceId, targetBbox, {
           areaId: selectedAreaId || undefined,
+          classification: filterClassification || undefined,
+          recognition: filterRecognition || undefined,
+          occupancyStatus: filterOccupancy || undefined,
           signal: controller.signal,
         });
         setBuildings(res.items);
@@ -346,7 +368,16 @@ export default function MapPage() {
         );
       }
     },
-    [isEn, router, selectedAreaId, toast, workspaceId],
+    [
+      filterClassification,
+      filterOccupancy,
+      filterRecognition,
+      isEn,
+      router,
+      selectedAreaId,
+      toast,
+      workspaceId,
+    ],
   );
 
   useEffect(() => {
@@ -530,6 +561,26 @@ export default function MapPage() {
     method: 'MANUAL_POLYGON' | 'MANUAL_MARKER',
   ): Promise<void> {
     try {
+      if (upgradingBuilding && method === 'MANUAL_POLYGON') {
+        const updated = await updateBuildingGeometry(
+          workspaceId,
+          upgradingBuilding.id,
+          upgradingBuilding.version,
+          { mappingMethod: 'MANUAL_POLYGON', geometry },
+        );
+        setUpgradingBuilding(null);
+        setDrawMode('select');
+        setSelectedBuildingId(updated.id);
+        setSelectedDetail(updated);
+        toast.success(
+          isEn
+            ? 'Marker upgraded to polygon (same ID preserved).'
+            : 'Penanda berhasil diubah ke poligon (ID & data tetap tersimpan).',
+        );
+        await Promise.all([fetchViewport(bbox), loadInsights()]);
+        return;
+      }
+
       const created = await createManualBuilding(workspaceId, {
         areaId: selectedAreaId || null,
         classification,
@@ -903,7 +954,47 @@ export default function MapPage() {
                 {isEn ? 'Export / Import' : 'Ekspor / Impor'}
               </Link>
 
-              {drawMode !== 'select' && (
+              <select
+                aria-label={isEn ? 'Filter by classification' : 'Filter klasifikasi bangunan'}
+                value={filterClassification}
+                onChange={(e) =>
+                  setFilterClassification(e.target.value as BuildingClassification | '')
+                }
+                className="min-h-[40px] rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground min-[791px]:min-h-[36px] min-[791px]:text-[13px]"
+              >
+                <option value="">{isEn ? 'All types' : 'Semua jenis'}</option>
+                {localizedClassifications.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label={isEn ? 'Filter by recognition' : 'Filter status perkenalan'}
+                value={filterRecognition}
+                onChange={(e) => setFilterRecognition(e.target.value as RecognitionStatus | '')}
+                className="min-h-[40px] rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground min-[791px]:min-h-[36px] min-[791px]:text-[13px]"
+              >
+                <option value="">{isEn ? 'All recognition' : 'Semua status kenal'}</option>
+                <option value="KNOWN">{isEn ? 'Known' : 'Sudah dikenal'}</option>
+                <option value="PARTIAL">{isEn ? 'Partial' : 'Sebagian'}</option>
+                <option value="UNKNOWN">{isEn ? 'Unknown' : 'Belum dikenal'}</option>
+              </select>
+
+              <select
+                aria-label={isEn ? 'Filter by occupancy' : 'Filter status hunian'}
+                value={filterOccupancy}
+                onChange={(e) => setFilterOccupancy(e.target.value as OccupancyStatus | '')}
+                className="min-h-[40px] rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground min-[791px]:min-h-[36px] min-[791px]:text-[13px]"
+              >
+                <option value="">{isEn ? 'All occupancy' : 'Semua hunian'}</option>
+                <option value="OCCUPIED">{isEn ? 'Occupied' : 'Dihuni'}</option>
+                <option value="VACANT">{isEn ? 'Vacant' : 'Kosong'}</option>
+                <option value="UNKNOWN">{isEn ? 'Occupancy unknown' : 'Hunian belum tahu'}</option>
+              </select>
+
+              {drawMode !== 'select' && !upgradingBuilding && (
                 <select
                   aria-label={isEn ? 'New building classification' : 'Klasifikasi bangunan baru'}
                   value={classification}
@@ -952,18 +1043,36 @@ export default function MapPage() {
       {/* Inline status banners */}
       <div className="space-y-2 px-4 pt-2 empty:hidden">
         {viewMode === 'map' && !webGlMissing && drawMode !== 'select' && (
-          <p
+          <div
             role="status"
-            className="rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[12px] text-accent"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[12px] text-accent"
           >
-            {drawMode === 'polygon'
-              ? isEn
-                ? 'Polygon Mode: click building corners on the map, then click the first point or double-click to save.'
-                : 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
-              : isEn
-                ? 'Marker Mode: click once at the house location on the map.'
-                : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
-          </p>
+            <span>
+              {upgradingBuilding
+                ? isEn
+                  ? `Upgrade mode: draw a polygon to replace "${upgradingBuilding.label ?? 'marker'}" (same ID & data kept).`
+                  : `Mode upgrade poligon: gambar poligon untuk mengganti "${upgradingBuilding.label ?? 'penanda'}" (ID & data tetap tersimpan).`
+                : drawMode === 'polygon'
+                  ? isEn
+                    ? 'Polygon Mode: click building corners on the map, then click the first point or double-click to save.'
+                    : 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
+                  : isEn
+                    ? 'Marker Mode: click once at the house location on the map.'
+                    : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
+            </span>
+            {upgradingBuilding && (
+              <button
+                type="button"
+                onClick={() => {
+                  setUpgradingBuilding(null);
+                  setDrawMode('select');
+                }}
+                className="rounded-[6px] border border-accent/40 bg-surface px-2.5 py-1 text-[11px] font-semibold text-foreground"
+              >
+                {isEn ? 'Cancel' : 'Batal'}
+              </button>
+            )}
+          </div>
         )}
         {!satelliteEnabled && (
           <p className="text-[12px] text-muted-foreground">
@@ -1185,6 +1294,18 @@ export default function MapPage() {
                           classifications={localizedClassifications}
                           canManageSharing={canManageSharing}
                           isOwner={isOwner}
+                          canDirectEdit={canDirectEdit}
+                          onStartUpgradeToPolygon={(b) => {
+                            setUpgradingBuilding(b);
+                            setViewMode('map');
+                            setDrawMode('polygon');
+                            setSelectedBuildingId(null);
+                            toast.info(
+                              isEn
+                                ? 'Draw the building polygon on the map to replace this marker.'
+                                : 'Gambar poligon bangunan pada peta untuk mengganti titik ini.',
+                            );
+                          }}
                           onUpdated={(updated, message) => {
                             toast.success(message);
                             setSelectedDetail(updated);
@@ -1419,6 +1540,17 @@ export default function MapPage() {
               classifications={localizedClassifications}
               canManageSharing={canManageSharing}
               isOwner={isOwner}
+              canDirectEdit={canDirectEdit}
+              onStartUpgradeToPolygon={(b) => {
+                setUpgradingBuilding(b);
+                setViewMode('map');
+                setDrawMode('polygon');
+                toast.info(
+                  isEn
+                    ? 'Draw the building polygon on the map to replace this marker.'
+                    : 'Gambar poligon bangunan pada peta untuk mengganti titik ini.',
+                );
+              }}
               onUpdated={(updated, message) => {
                 toast.success(message);
                 setSelectedDetail(updated);

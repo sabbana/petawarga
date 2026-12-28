@@ -12,12 +12,14 @@ import type {
 } from '@petawarga/contracts';
 import {
   Copy,
+  Download,
   History,
   Link2,
   Lock,
   MapPinned,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   UserMinus,
   Users,
 } from 'lucide-react';
@@ -35,7 +37,9 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useToast } from '@/components/ui/toast';
 import {
   ApiClientError,
+  archiveWorkspace,
   createWorkspaceInvitation,
+  downloadFullWorkspaceBackup,
   getSharingPolicy,
   listAuditEvents,
   listSharingGrants,
@@ -132,6 +136,8 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
 
   const [downgradeConfirmOpen, setDowngradeConfirmOpen] = useState(false);
+  const [archiveWsConfirmOpen, setArchiveWsConfirmOpen] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
   const [memberToRevoke, setMemberToRevoke] = useState<WorkspaceMemberDto | null>(null);
   const [inviteToRevoke, setInviteToRevoke] = useState<WorkspaceInvitationDto | null>(null);
 
@@ -902,6 +908,73 @@ export default function SettingsPage() {
               allWorkspaces={allWorkspaces}
             />
 
+            {isOwner && (
+              <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
+                <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
+                  <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
+                  {isEn ? 'Data backup & workspace lifecycle' : 'Backup data & arsip ruang kerja'}
+                </h2>
+                <p className="text-[12px] text-muted-foreground">
+                  {isEn
+                    ? 'Full backup exports workspace data plus your own private notes and recognition only. Other users’ private notes are never included.'
+                    : 'Backup lengkap mengekspor data ruang kerja beserta catatan & status kenal pribadi Anda saja. Catatan privat pengguna lain tidak pernah disertakan.'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={backupBusy}
+                    onClick={() => {
+                      setBackupBusy(true);
+                      void downloadFullWorkspaceBackup(workspaceId)
+                        .then(({ blob, filename }) => {
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = filename;
+                          document.body.appendChild(a);
+                          a.click();
+                          a.remove();
+                          URL.revokeObjectURL(url);
+                          toast.success(
+                            isEn ? `Backup saved: ${filename}` : `Backup diunduh: ${filename}`,
+                          );
+                        })
+                        .catch((err) => {
+                          toast.error(
+                            err instanceof ApiClientError
+                              ? err.message
+                              : isEn
+                                ? 'Failed to export backup.'
+                                : 'Gagal mengunduh backup.',
+                          );
+                        })
+                        .finally(() => setBackupBusy(false));
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-border bg-background px-4 text-[13px] font-semibold text-foreground hover:bg-accent-surface disabled:opacity-50 sm:min-h-[38px]"
+                  >
+                    <Download className="h-4 w-4 text-accent" aria-hidden="true" />
+                    {backupBusy
+                      ? isEn
+                        ? 'Exporting...'
+                        : 'Menyiapkan...'
+                      : isEn
+                        ? 'Download full backup (.json)'
+                        : 'Unduh backup lengkap (.json)'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setArchiveWsConfirmOpen(true)}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-destructive/40 bg-background px-4 text-[13px] font-semibold text-destructive hover:bg-destructive-surface disabled:opacity-50 sm:min-h-[38px]"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    {isEn ? 'Archive workspace' : 'Arsipkan ruang kerja'}
+                  </button>
+                </div>
+              </section>
+            )}
+
             <section className="flex flex-wrap gap-2 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
               <Link
                 href={`/workspaces/${workspaceId}/areas`}
@@ -978,6 +1051,46 @@ export default function SettingsPage() {
           isPending={busy}
           onCancel={() => setInviteToRevoke(null)}
           onConfirm={handleConfirmRevokeInvite}
+        />
+
+        <ConfirmationDialog
+          open={archiveWsConfirmOpen}
+          tone="danger"
+          title={isEn ? 'Archive this workspace?' : 'Arsipkan ruang kerja ini?'}
+          description={
+            isEn
+              ? 'This workspace will be hidden immediately and all non-owner members, invites, and pending join requests will be revoked.'
+              : 'Ruang kerja ini akan langsung disembunyikan dan seluruh anggota non-pemilik, undangan, serta permintaan bergabung akan dicabut.'
+          }
+          callout={
+            isEn
+              ? 'Download a full backup first if you need to keep a local copy.'
+              : 'Unduh backup lengkap terlebih dahulu jika Anda memerlukan salinan lokal.'
+          }
+          confirmLabel={isEn ? 'Yes, archive workspace' : 'Ya, arsipkan ruang kerja'}
+          isPending={busy}
+          onCancel={() => setArchiveWsConfirmOpen(false)}
+          onConfirm={() => {
+            if (!workspace) return;
+            setBusy(true);
+            void archiveWorkspace(workspace.id, workspace.version)
+              .then(() => {
+                setArchiveWsConfirmOpen(false);
+                toast.success(isEn ? 'Workspace archived.' : 'Ruang kerja diarsipkan.');
+                router.replace('/workspaces');
+              })
+              .catch((err) => {
+                setArchiveWsConfirmOpen(false);
+                toast.error(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : isEn
+                      ? 'Failed to archive workspace.'
+                      : 'Gagal mengarsipkan ruang kerja.',
+                );
+              })
+              .finally(() => setBusy(false));
+          }}
         />
 
         <ConfirmationDialog

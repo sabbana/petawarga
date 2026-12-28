@@ -20,6 +20,8 @@ import type {
   BuildingProfileDto,
   BuildingState,
   BuildingViewportResponseDto,
+  OccupancyStatus,
+  RecognitionStatus,
 } from '@petawarga/contracts';
 import type { Response } from 'express';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
@@ -63,6 +65,8 @@ export class BuildingsController {
     @Query('areaId') areaId: string | undefined,
     @Query('state') state: string | undefined,
     @Query('classification') classification: string | undefined,
+    @Query('recognition') recognition: string | undefined,
+    @Query('occupancyStatus') occupancyStatus: string | undefined,
     @TraceId() traceId: string,
   ): Promise<ApiEnvelope<BuildingViewportResponseDto>> {
     const parsedBbox = parseAndValidateBbox(bboxRaw);
@@ -102,10 +106,36 @@ export class BuildingsController {
       validClassification = classification as BuildingClassification;
     }
 
+    const RECOGNITION_VALUES: readonly RecognitionStatus[] = ['UNKNOWN', 'PARTIAL', 'KNOWN'];
+    let validRecognition: RecognitionStatus | undefined;
+    if (recognition !== undefined && recognition !== '') {
+      if (!RECOGNITION_VALUES.includes(recognition as RecognitionStatus)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-RECOGNITION', {
+          id: 'Filter status perkenalan tidak valid',
+          en: 'Invalid recognition filter',
+        });
+      }
+      validRecognition = recognition as RecognitionStatus;
+    }
+
+    const OCCUPANCY_VALUES: readonly OccupancyStatus[] = ['UNKNOWN', 'OCCUPIED', 'VACANT'];
+    let validOccupancy: OccupancyStatus | undefined;
+    if (occupancyStatus !== undefined && occupancyStatus !== '') {
+      if (!OCCUPANCY_VALUES.includes(occupancyStatus as OccupancyStatus)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-OCCUPANCY', {
+          id: 'Filter status hunian tidak valid',
+          en: 'Invalid occupancy status filter',
+        });
+      }
+      validOccupancy = occupancyStatus as OccupancyStatus;
+    }
+
     const data = await this.buildingsService.listViewport(access.workspaceId, parsedBbox.bbox, {
       areaId: areaId || undefined,
       state: validState,
       classification: validClassification,
+      recognition: validRecognition,
+      occupancyStatus: validOccupancy,
       actorUserId: actor.userId,
       role: access.role,
     });

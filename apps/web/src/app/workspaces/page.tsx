@@ -30,6 +30,7 @@ import {
   getCurrentUser,
   listWorkspaces,
   logoutAccount,
+  resendAccountVerification,
 } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
 
@@ -50,6 +51,8 @@ export default function WorkspacesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [verifyBannerDismissed, setVerifyBannerDismissed] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const isEn = locale === 'en';
@@ -213,6 +216,65 @@ export default function WorkspacesPage() {
             </button>
           </div>
         </div>
+
+        {user && !user.emailVerifiedAt && !verifyBannerDismissed && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-warning/40 bg-warning-surface px-4 py-2.5 text-[12px] text-foreground"
+          >
+            <span>
+              {isEn
+                ? 'Your email is not verified yet. Verify your email to ensure smooth password recovery.'
+                : 'Email Anda belum terverifikasi. Verifikasi email untuk kelancaran pemulihan kata sandi.'}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={resendingVerify}
+                onClick={() => {
+                  setResendingVerify(true);
+                  void resendAccountVerification()
+                    .then((res) => {
+                      toast.info(
+                        res.sent
+                          ? isEn
+                            ? 'Verification email sent.'
+                            : 'Email verifikasi telah dikirim.'
+                          : isEn
+                            ? 'Email delivery is currently disabled on this environment.'
+                            : 'Pengiriman email belum aktif di lingkungan ini.',
+                      );
+                    })
+                    .catch((err) => {
+                      toast.error(
+                        err instanceof ApiClientError
+                          ? err.message
+                          : isEn
+                            ? 'Failed to send verification email.'
+                            : 'Gagal mengirim email verifikasi.',
+                      );
+                    })
+                    .finally(() => setResendingVerify(false));
+                }}
+                className="min-h-[34px] rounded-[6px] border border-warning/50 bg-surface px-3 text-[12px] font-semibold text-foreground hover:bg-background disabled:opacity-50"
+              >
+                {resendingVerify
+                  ? '...'
+                  : isEn
+                    ? 'Resend verification'
+                    : 'Kirim ulang verifikasi'}
+              </button>
+              <button
+                type="button"
+                aria-label={isEn ? 'Dismiss verification notice' : 'Tutup pemberitahuan verifikasi'}
+                onClick={() => setVerifyBannerDismissed(true)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-background"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div

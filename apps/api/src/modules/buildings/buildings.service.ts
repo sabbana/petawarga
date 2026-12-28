@@ -8,6 +8,7 @@ import {
   type BuildingViewportItemDto,
   type BuildingViewportResponseDto,
   type MappingMethod,
+  type OccupancyStatus,
   type OperationalStatus,
   type OverlapStatus,
   type RecognitionStatus,
@@ -182,6 +183,8 @@ export class BuildingsService {
       areaId?: string;
       state?: BuildingState;
       classification?: BuildingClassification;
+      recognition?: RecognitionStatus;
+      occupancyStatus?: OccupancyStatus;
       actorUserId?: string;
       role?: WorkspaceRole;
     },
@@ -195,6 +198,14 @@ export class BuildingsService {
       filters.role,
     );
     if (!accessFilter.unrestricted && !accessFilter.allowedCategories.has('BUILDING_GEOMETRY')) {
+      return { items: [], truncated: false };
+    }
+    // BR-13: Prevent occupancyStatus filter acting as an unauthorized count oracle for non-owners.
+    if (
+      filters.occupancyStatus &&
+      !accessFilter.unrestricted &&
+      !accessFilter.allowedCategories.has('HOUSE_DETAILS')
+    ) {
       return { items: [], truncated: false };
     }
 
@@ -246,6 +257,19 @@ export class BuildingsService {
          AND r.house_id = h.id
          AND r.user_id = ${actorParam}`;
       recognitionSelect = 'r.recognition_status, r.is_home,';
+    }
+
+    // Actor-scoped recognition filter (BR-10 / BR-11): only registered residential houses match.
+    if (filters.recognition) {
+      conditions.push('h.id IS NOT NULL');
+      params.push(filters.recognition);
+      conditions.push(`COALESCE(r.recognition_status, 'UNKNOWN') = $${params.length}`);
+    }
+
+    if (filters.occupancyStatus) {
+      conditions.push('h.id IS NOT NULL');
+      params.push(filters.occupancyStatus);
+      conditions.push(`h.occupancy_status = $${params.length}`);
     }
 
     // Fetch cap + 1 to detect truncation accurately without an extra COUNT query.

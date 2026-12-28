@@ -288,4 +288,54 @@ export class WorkspaceController {
       { page: 1, total: items.length, size: items.length, rows_per_page: 100 },
     );
   }
+
+  @Get(':workspaceId/export/full-backup')
+  @UseGuards(WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER')
+  async exportFullBackup(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Res() res: Response,
+    @TraceId() traceId: string,
+  ): Promise<void> {
+    const backup = await this.workspaceService.exportFullBackup(access, actor.userId, traceId);
+    const filename = `petawarga-backup-${access.workspaceId.slice(0, 8)}.json`;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Trace-Id', traceId);
+    res.status(HttpStatus.OK).send(JSON.stringify(backup, null, 2));
+  }
+
+  @Post(':workspaceId/archive')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
+  @RequireWorkspaceRoles('OWNER')
+  async archiveWorkspace(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Headers('if-match') ifMatch: string | undefined,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<{ archived: true; workspaceId: string }>> {
+    const expectedVersion = parseQuotedIfMatch(ifMatch);
+    if (expectedVersion === null) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-IF-MATCH-REQUIRED', {
+        id: 'Header If-Match integer bertanda kutip wajib dikirim',
+        en: 'Quoted integer If-Match header is required',
+      });
+    }
+    const result = await this.workspaceService.archiveWorkspace(
+      access,
+      actor.userId,
+      expectedVersion,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-WORKSPACE-ARCHIVED-200',
+      { id: 'Ruang kerja diarsipkan', en: 'Workspace archived' },
+      result,
+    );
+  }
 }
