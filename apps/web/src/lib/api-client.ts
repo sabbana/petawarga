@@ -30,6 +30,8 @@ import {
   type InsightsSummaryDto,
   type InvitableWorkspaceRole,
   type MappingMethod,
+  type MarkerDuplicateStrategy,
+  type MarkerImportResultDto,
   type OccupancyStatus,
   type PersonDirectoryItemDto,
   type PublicShareLinkDto,
@@ -773,5 +775,95 @@ export function verifyAccountEmail(token: string): Promise<{ verified: true }> {
 export function resendAccountVerification(): Promise<{ sent: boolean }> {
   return getDetail<{ sent: boolean }>('/auth/resend-verification', {
     method: 'POST',
+  });
+}
+
+export interface ExportMarkersParams {
+  areaId?: string;
+  classification?: BuildingClassification;
+  includeResidentialLabels?: boolean;
+  includeNonResidentialLabels?: boolean;
+  includeProfiles?: boolean;
+}
+
+export async function downloadMarkersGeoJson(
+  workspaceId: string,
+  params: ExportMarkersParams = {},
+): Promise<{ blob: Blob; filename: string }> {
+  const qs = new URLSearchParams();
+  if (params.areaId) qs.set('areaId', params.areaId);
+  if (params.classification) qs.set('classification', params.classification);
+  if (params.includeResidentialLabels !== undefined) {
+    qs.set('includeResidentialLabels', String(params.includeResidentialLabels));
+  }
+  if (params.includeNonResidentialLabels !== undefined) {
+    qs.set('includeNonResidentialLabels', String(params.includeNonResidentialLabels));
+  }
+  if (params.includeProfiles !== undefined) {
+    qs.set('includeProfiles', String(params.includeProfiles));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const response = await fetch(`${API_PREFIX}${wsPath(workspaceId, `/markers/export${suffix}`)}`, {
+    method: 'GET',
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    let message = 'Failed to export markers';
+    let code = 'PW-EXPORT-ERROR';
+    try {
+      const json = (await response.json()) as {
+        trace_id?: string;
+        response_schema?: { response_code?: string; response_message?: { id?: string; en?: string } };
+      };
+      const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
+      message =
+        (isEn
+          ? json.response_schema?.response_message?.en
+          : json.response_schema?.response_message?.id) ?? message;
+      code = json.response_schema?.response_code ?? code;
+      throw new ApiClientError(response.status, code, message);
+    } catch (err) {
+      if (err instanceof ApiClientError) throw err;
+      throw new ApiClientError(response.status, code, message);
+    }
+  }
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] ?? 'petawarga-markers.geojson';
+  return { blob: await response.blob(), filename };
+}
+
+export function importMarkersGeoJson(
+  workspaceId: string,
+  payload: {
+    targetAreaId?: string | null;
+    duplicateStrategy?: MarkerDuplicateStrategy;
+    dryRun?: boolean;
+    features: unknown[];
+  },
+): Promise<MarkerImportResultDto> {
+  return getDetail<MarkerImportResultDto>(wsPath(workspaceId, '/markers/import'), {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function copyMarkersToWorkspace(
+  sourceWorkspaceId: string,
+  payload: {
+    targetWorkspaceId: string;
+    targetAreaId?: string | null;
+    sourceAreaId?: string | null;
+    classification?: BuildingClassification;
+    duplicateStrategy?: MarkerDuplicateStrategy;
+    includeResidentialLabels?: boolean;
+    includeNonResidentialLabels?: boolean;
+    includeProfiles?: boolean;
+    dryRun?: boolean;
+  },
+): Promise<MarkerImportResultDto> {
+  return getDetail<MarkerImportResultDto>(wsPath(sourceWorkspaceId, '/markers/copy-to'), {
+    method: 'POST',
+    body: payload,
   });
 }

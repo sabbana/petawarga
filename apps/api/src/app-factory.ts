@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@petawarga/contracts';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
@@ -10,10 +11,11 @@ import { ApiExceptionFilter } from './common/errors/api-exception.filter';
 export type ExpressRequestHandler = (req: unknown, res: unknown) => void;
 
 export async function createConfiguredNestApp() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   const config = app.get<AppConfig>(APP_CONFIG);
 
   app.setGlobalPrefix(API_PREFIX.replace(/^\//, ''));
+  app.useBodyParser('json', { limit: '2mb' });
   app.use(cookieParser());
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(

@@ -523,3 +523,58 @@ export interface PublicSharedPointDto {
   center: GeoJsonPosition;
   expiresAt: string;
 }
+
+/**
+ * Portable marker/building export & import (GeoJSON FeatureCollection).
+ * Intentionally excludes internal IDs, notes, recognition, isHome, households,
+ * family members, photos, and contactLabel PII (BR-11, BR-13, BR-17).
+ */
+export const MARKER_TRANSFER_FORMAT = 'petawarga.markers/v1' as const;
+export const MARKER_TRANSFER_MAX_ITEMS = 500;
+export const MARKER_IMPORT_MAX_BYTES = 2 * 1024 * 1024; // 2 MB (under Vercel 4.5 MB limit)
+export const MARKER_DUPLICATE_DISTANCE_METERS = 3;
+
+export type MarkerDuplicateStrategy = 'SKIP_NEARBY' | 'IMPORT_ALL';
+
+export interface MarkerExportProfileDto {
+  categorySubtype: string | null;
+  operationalStatus: OperationalStatus;
+  operatingHours: string | null;
+  shortDescription: string | null;
+}
+
+export interface MarkerExportFeaturePropertiesDto {
+  classification: BuildingClassification;
+  mappingMethod: MappingMethod;
+  label: string | null;
+  areaName: string | null;
+  profile: MarkerExportProfileDto | null;
+}
+
+export interface MarkerExportFeatureDto {
+  type: 'Feature';
+  geometry: BuildingGeometry;
+  properties: MarkerExportFeaturePropertiesDto;
+}
+
+export interface MarkerExportCollectionDto {
+  type: 'FeatureCollection';
+  petawargaFormat: typeof MARKER_TRANSFER_FORMAT;
+  exportedAt: string;
+  truncated: boolean;
+  features: MarkerExportFeatureDto[];
+}
+
+export interface MarkerImportErrorDto {
+  index: number;
+  reason: string;
+}
+
+export interface MarkerImportResultDto {
+  dryRun: boolean;
+  totalReceived: number;
+  importedCount: number;
+  skippedDuplicates: number;
+  invalidCount: number;
+  errors: MarkerImportErrorDto[];
+}

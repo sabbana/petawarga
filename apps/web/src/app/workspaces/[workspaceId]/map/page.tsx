@@ -11,6 +11,7 @@ import type {
   SearchResultItemDto,
 } from '@petawarga/contracts';
 import {
+  ArrowLeftRight,
   Building2,
   GraduationCap,
   HelpCircle,
@@ -30,6 +31,7 @@ import {
   Warehouse,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
@@ -579,6 +581,17 @@ export default function MapPage() {
               {t('viewList')}
             </button>
           </div>
+
+          <Link
+            href={`/workspaces/${workspaceId}/settings#marker-transfer`}
+            title={isEn ? 'Export or import markers' : 'Ekspor atau impor marker'}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px]"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <span className="hidden sm:inline">
+              {isEn ? 'Export / Import' : 'Ekspor / Impor'}
+            </span>
+          </Link>
 
           <button
             type="button"

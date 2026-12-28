@@ -20,6 +20,7 @@ import { AuthEmailTokens1735261200014 } from './db/migrations/0014-auth-email-to
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
+import { MarkerTransferModule } from './modules/marker-transfer/marker-transfer.module';
 import { HouseholdsModule } from './modules/households/households.module';
 import { HousesModule } from './modules/houses/houses.module';
 import { PhotosModule } from './modules/photos/photos.module';
@@ -83,6 +84,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     SearchModule,
     SharingPolicyModule,
     PublicShareModule,
+    MarkerTransferModule,
   ],
 })
 export class AppModule implements NestModule {

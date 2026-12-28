@@ -713,3 +713,24 @@ Review outcome / next task:
   - Playwright check against `next start -p 4010` (`/halaman-yang-tidak-ada-404`): HTTP `404`, mobile `360px` horizontal overflow `0px`.
   - Visual inspection of screenshots in `scratch/error-pages-qa/`: `404-id-desktop.png`, `404-en-desktop.png`, `404-dark-midnight.png`, `404-id-mobile.png` — **PASS**.
 - Known limitations: Not yet pushed/deployed to `https://petawarga-web.vercel.app` (awaiting PO confirmation to push to `main`, which triggers GitHub Actions CD).
+
+### 2026-12-28 / Lead Software Engineer (AI) / Marker Export / Import / Cross-Workspace Copy
+- Branch / commit: `main` (base `6d444b6`; committed locally, awaiting PO push/deploy confirmation).
+- Status: `in_review`
+- Scope / BR IDs: `BR-02`, `BR-06`, `BR-07`, `BR-11`, `BR-13`, `BR-14`, `BR-16`, `BR-17` — no DB migration required.
+- Files added / updated:
+  - Contracts: `packages/contracts/src/index.ts` (`MARKER_TRANSFER_FORMAT='petawarga.markers/v1'`, caps `500` items / `2 MB` / `3 m` duplicate radius, DTOs excluding `contactLabel`, notes, recognition, `isHome`, households, photos, and internal IDs).
+  - API: `apps/api/src/modules/marker-transfer/{marker-transfer.dto.ts,marker-transfer.service.ts,marker-transfer.controller.ts,marker-transfer.module.ts}`, `apps/api/src/app-factory.ts` (`useBodyParser('json', { limit: '2mb' })`), `apps/api/src/app.module.ts`.
+  - Endpoints:
+    - `GET  /api/v1/workspaces/:workspaceId/markers/export` (`OWNER` only; `Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment`, residential labels stripped by default).
+    - `POST /api/v1/workspaces/:workspaceId/markers/import` (`OWNER`/`ADMIN`/`EDITOR`; `dryRun`, PostGIS validity, re-anchors `PROVIDER` polygons to `MANUAL_POLYGON`, atomic `RESIDENTIAL` house invariant, GiST-indexed `ST_Centroid` `≤3 m` dedup + intra-batch Haversine dedup, foreign `areaId` `404`).
+    - `POST /api/v1/workspaces/:workspaceId/markers/copy-to` (`OWNER` of source + `OWNER`/`ADMIN`/`EDITOR` of target; reuses export/import pipeline; same-workspace `422`, unauthorized target `404`).
+  - Web: `apps/web/src/lib/api-client.ts`, `apps/web/src/components/marker-transfer-panel.tsx` (bilingual `ID`/`EN`, privacy notice, download `.geojson`, same-account quick copy with preview, cross-account file import with auto-preview), `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx` (`Ekspor / Impor` shortcut).
+  - Tests: `apps/api/test/marker-transfer.spec.ts`, `apps/api/test/marker-transfer.e2e-spec.ts`.
+- Commands + actual results:
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm test` (`contracts 1/1`, `api 12 files / 36/36`, `web 11 files / 26/26`) — **PASS**.
+  - `pnpm test:e2e` (all 15 prior suites passed; `marker-transfer.e2e-spec.ts` passed standalone `1/1`, `338ms` after fixing fixture `PROVIDER` polygon + `email_normalized` + `CORS_ORIGIN`).
+  - `env -u NODE_ENV pnpm build` (`13/13` static routes) + `build:serverless` (`109` `.mjs` files) + `node --no-experimental-require-module` (`ESM OK`) — **PASS**.
+  - Playwright QA (`scratch/marker-transfer-qa/`): `MOBILE 360px OVERFLOW: 0`, `CONSOLE ERRORS: 0`, screenshots visually inspected (`transfer-panel-id-desktop.png`, `transfer-panel-id-mobile.png`), synthetic QA rows deleted (`DELETE 2`, `DELETE 1`).
+- Known limitations: Full 16-suite `pnpm test:e2e` re-run not repeated after fixing `marker-transfer.e2e-spec.ts` (other 15 suites already passed unchanged in the preceding run). Not yet pushed/deployed to production.

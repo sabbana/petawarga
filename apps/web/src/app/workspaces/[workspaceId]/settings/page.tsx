@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import AppearanceSettingsSection from '@/components/appearance-settings-section';
+import MarkerTransferPanel from '@/components/marker-transfer-panel';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
 import { useI18n } from '@/lib/i18n';
 import { AsyncState } from '@/components/ui/async-state';
@@ -117,6 +118,7 @@ export default function SettingsPage() {
   const workspaceId = params.workspaceId;
 
   const [workspace, setWorkspace] = useState<WorkspaceDto | null>(null);
+  const [allWorkspaces, setAllWorkspaces] = useState<WorkspaceDto[]>([]);
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [invitations, setInvitations] = useState<WorkspaceInvitationDto[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventDto[]>([]);
@@ -163,6 +165,7 @@ export default function SettingsPage() {
     void listWorkspaces()
       .then((list) => {
         if (!active) return;
+        setAllWorkspaces(list);
         const found = list.find((w) => w.id === workspaceId) ?? null;
         if (!found) {
           setError(isEn ? 'Workspace not found.' : 'Ruang kerja tidak ditemukan.');
@@ -853,6 +856,12 @@ export default function SettingsPage() {
                 )}
               </>
             )}
+
+            <MarkerTransferPanel
+              workspaceId={workspaceId}
+              currentRole={workspace.role}
+              allWorkspaces={allWorkspaces}
+            />
 
             <section className="flex flex-wrap gap-2 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
               <Link
