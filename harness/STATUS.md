@@ -685,3 +685,18 @@ Review outcome / next task:
   - `apps/api/vercel.json` & `apps/web/vercel.json`: added `"git": { "deploymentEnabled": false }` to prevent duplicate builds when using GitHub Actions.
   - `docs/DEPLOYMENT_VERCEL.md`: documented Section 7 GitHub Actions CD pipeline & exact GitHub Secrets table.
 - Verified locally: JSON & YAML syntax validated (no remote push/deploy executed).
+
+### 2026-12-28 / Lead Software Engineer (AI) / First Live Production Deploy (Vercel + Neon + GitHub Actions)
+- Branch / commit: `main` (`50918fe`).
+- GitHub Actions Run: **`52286476776`** — **SUCCESS** (`verify / verify` `1m11s`, `Run Neon DB Migrations` `24s`, `Deploy API to Vercel` `48s`, `Deploy Web to Vercel` `46s`).
+- Live URLs verified:
+  - Web: `https://petawarga-web.vercel.app` (`/login` `200`, `/privacy` `200`, proxied `/api/v1/health/ready` `200 {"status":"ok"}`, proxied `/api/v1/auth/csrf` `200` with `HttpOnly; Secure; SameSite=Lax`).
+  - API: `https://petawarga-api.vercel.app` (`/api/v1/health/ready` `200 {"status":"ok"}` on Neon Postgres + PostGIS).
+- Issues caught & resolved during first deploy:
+  1. `VERCEL_TOKEN` whitespace fixed by PO via `gh secret set VERCEL_TOKEN`.
+  2. `STATIC_BUILD_NO_OUT_DIR` resolved safely with empty `apps/api/public/.gitkeep` (`outputDirectory: "public"` so `dist/` is never exposed statically).
+  3. `ERR_REQUIRE_ESM` on Vercel's Node 26 launcher (`@nestjs/*@12.7.6` pure ESM) resolved by emitting native `.mjs` ESM bundle (`dist-esm/`, `tsconfig.serverless.json`, `scripts/finalize-esm.mjs`, `api/index.mjs`) while keeping local/CI CJS `dist/` untouched. Set `VERCEL_USE_BYTECODE_CACHING=0` on `petawarga-api`.
+  4. Vercel SSO Deployment Protection returned `302` on hash URLs; added `API_PROD_URL` and `WEB_PROD_URL` GitHub Secrets to target canonical production domains.
+- Temporary flags / remaining items before real resident data:
+  - `PHOTO_STORAGE_BACKEND=local` (`PHOTO_STORAGE_DIR=/tmp/petawarga-photos`, ephemeral!) and `MAIL_PROVIDER=noop` until PO provisions **Cloudflare R2** (`S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) and **Resend** (`RESEND_API_KEY`, `MAIL_FROM`).
+  - Rate limiter remains in-memory per serverless instance; formal **UU PDP & ODbL** legal review (`D30`/`D33`) remains mandatory before real resident/public production rollout.
