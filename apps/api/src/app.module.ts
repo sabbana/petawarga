@@ -17,10 +17,14 @@ import { SharedInvitations1735261200011 } from './db/migrations/0011-shared-invi
 import { SharingPolicy1735261200012 } from './db/migrations/0012-sharing-policy';
 import { PublicShareLinks1735261200013 } from './db/migrations/0013-public-share-links';
 import { AuthEmailTokens1735261200014 } from './db/migrations/0014-auth-email-tokens';
+import { CommunityDiscovery1735261200015 } from './db/migrations/0015-community-discovery';
+import { Contributions1735261200016 } from './db/migrations/0016-contributions';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
 import { MarkerTransferModule } from './modules/marker-transfer/marker-transfer.module';
+import { CommunityModule } from './modules/community/community.module';
+import { ContributionsModule } from './modules/contributions/contributions.module';
 import { HouseholdsModule } from './modules/households/households.module';
 import { HousesModule } from './modules/houses/houses.module';
 import { PhotosModule } from './modules/photos/photos.module';
@@ -63,6 +67,8 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
           SharingPolicy1735261200012,
           PublicShareLinks1735261200013,
           AuthEmailTokens1735261200014,
+          CommunityDiscovery1735261200015,
+          Contributions1735261200016,
         ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
@@ -85,10 +91,12 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     SharingPolicyModule,
     PublicShareModule,
     MarkerTransferModule,
+    CommunityModule,
+    ContributionsModule,
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(TraceIdMiddleware).forRoutes('*');
+    consumer.apply(TraceIdMiddleware).forRoutes('{*path}');
   }
 }

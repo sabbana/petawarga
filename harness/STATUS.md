@@ -1,8 +1,8 @@
 # Project state / session handoff
-Baseline 2026-12-27. `PW-00`–`PW-10` (`done`). `PW-11` personal POC readiness completed (`in_review`; production/public deploy remains gated).
-- Current phase: Phase 1 — Release Gate (`PW-11`, Personal POC ready for sign-off).
-- Current task: PW-11 (`in_review` — PO decisions `D27`–`D30` recorded, `/privacy`, `S3CompatibleStorageProvider`, and Playwright `360px` E2E verified; public/prod deploy still gated).
-- Next gate: Product Owner review of `feat/pw-11-poc-readiness` and final approval before closing `PW-11` for Personal POC (or advancing to staging/Phase 2 `PW-12`).
+Baseline 2026-12-28. `PW-00`–`PW-10`, `PW-12`, `PW-13` (`done`). `PW-11` (`blocked` on external infra/legal gates). Production live at `https://petawarga-web.vercel.app` & `https://petawarga-api.vercel.app` (synthetic data only).
+- Current phase: Phase 2 Gate (`PW-14`) → Phase 3 (`PW-15`–`PW-17`, authorized for local dev with synthetic fixtures per `D33`).
+- Current task: Executing remaining backlog (`PW-14` audit, `PW-15` closed community & metadata-only discovery, `PW-16` versioned contributions & moderation, `PW-17` Phase 3 release gate).
+- Next gate: Product Owner review & external sign-offs (Cloudflare R2, Resend, Neon scheduled backup, RT 013 Overture check, formal UU PDP & OSM ODbL legal review) before any real resident/public rollout.
 - Branch/commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
 - Tests: Full suite passed (`frozen install`, `peers` 0, `audit` 0, `lint`, `typecheck`, `db:migrate`, unit `1/1` + `18/18` + `11/11`, integration `11/11`, API E2E `27/27`, Playwright `360px` mobile E2E `1/1` in `2.1s`, `build` 8 static/dynamic routes incl. `/privacy`), plus `pg_dump`/`pg_restore` drill and Esri v2 `HTTP 200`.
 - Tests: `PW-10` unit (contracts 1/1, api 16/16, web 11/11), integration (9 files, 11/11), API E2E (10 files, 27/27), lint, typecheck, build, frozen install, peers, audit, and migration check all passed.
@@ -752,3 +752,19 @@ Review outcome / next task:
   - Added true CSS **Fullscreen mode** (`fixed inset-0 z-50 h-dvh w-screen`), `Escape` exit, body scroll lock, floating top pill (`Keluar`, draw tools, GPS, satellite toggle), floating building detail sheet inside fullscreen, and `ResizeObserver` -> `map.resize()`.
   - Added floating 1-tap GPS & Fullscreen quick buttons on the map corner.
 - Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`26/26`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`13/13` static routes) — **PASS**. Playwright QA (`393px` Redmi Note 14 Pro & `320px`): `OVERFLOW 393px: 0`, `OVERFLOW 320px: 0`, `HEADER VISIBLE AFTER ESC: true`. Screenshots inspected in `scratch/map-fullscreen-qa/` (`map-mobile-collapsed.png`, `map-mobile-tools-open.png`, `map-mobile-fullscreen.png`); synthetic QA rows deleted (`DELETE 1`, `DELETE 1`).
+
+### 2026-12-28 / Lead Software Engineer (AI) / Remaining Backlog (`PW-14`, `PW-15`, `PW-16`, `PW-17`)
+- Branch / commit: `main` (base `ff1f2c2`; committed locally, awaiting PO review & push confirmation).
+- Status: `PW-14`–`PW-16` -> `in_review`, `PW-17` -> `blocked` (code/tests complete; external infra & legal gates remain open per `D30`/`D33`).
+- Files & migrations:
+  - Docs: `docs/RELEASE_GATE_PHASE2.md`, `docs/RELEASE_GATE_PHASE3.md`.
+  - Migrations: `0015-community-discovery.ts` (`workspaces.{region_label,discoverable}`, `community_join_requests`), `0016-contributions.ts` (`contribution_proposals`), registered in `data-source.ts` and `app.module.ts`.
+  - Contracts: `packages/contracts/src/index.ts` (Phase 3 discovery, join request, proposal DTOs).
+  - API: `apps/api/src/modules/community/*`, `apps/api/src/modules/contributions/*`, `apps/api/src/modules/workspace/workspace.service.ts` (unlocked `COMMUNITY` mode with `discoverable=false` default + full downgrade cleanup), `apps/api/src/app.module.ts` (`forRoutes('{*path}')` eliminating `LegacyRouteConverter` warning).
+  - Web: `apps/web/src/lib/api-client.ts`, `apps/web/src/app/community/page.tsx`, `apps/web/src/components/community-moderation-panel.tsx`, `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx`, `apps/web/src/app/workspaces/page.tsx`.
+  - Tests: `apps/api/test/contributions.spec.ts`, `apps/api/test/phase3-community-contributions.e2e-spec.ts`, updated `auth-workspace.e2e-spec.ts`, `invitations.e2e-spec.ts`, `phase1-smoke.spec.ts`.
+- Commands + actual results:
+  - `pnpm db:migrate` (×2): applied `0015` & `0016`; repeat run `No migrations are pending` — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 13 files`, `web 11 files / 26/26`), `pnpm test:integration`, `pnpm test:e2e` (**`17/17` files, `35/35` tests**) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`14/14` static web routes incl. `/community`) + `build:serverless` (`119` `.mjs` files, **`ESM OK`**) — **PASS**.
+- Known limitations / unrun checks: Interactive Playwright smoke against `/community` and `CommunityModerationPanel` not yet run against live server (unit/build/API E2E green); not yet pushed/deployed (note: Neon will auto-run migrations `0015` & `0016` on push to `main`). External gates (`R2`, `Resend`, distributed rate limiter, Neon backup policy, RT 013, formal UU PDP & ODbL sign-off) remain **OPEN**.

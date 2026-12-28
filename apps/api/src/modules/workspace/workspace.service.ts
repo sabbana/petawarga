@@ -161,11 +161,8 @@ export class WorkspaceService {
       return null;
     }
 
-    // BR-13 & BR-14: PRIVATE allows OWNER only; SHARED allows active members; COMMUNITY gated to Phase 3.
+    // BR-13 & BR-14: PRIVATE allows OWNER only; SHARED and COMMUNITY allow active members (default-deny sharing policy applies).
     if (workspace.visibility === 'PRIVATE' && member.role !== 'OWNER') {
-      return null;
-    }
-    if (workspace.visibility !== 'PRIVATE' && workspace.visibility !== 'SHARED') {
       return null;
     }
 
@@ -198,7 +195,7 @@ export class WorkspaceService {
         WHERE w.archived_at IS NULL
           AND (
             (w.visibility = 'PRIVATE' AND m.role = 'OWNER')
-            OR w.visibility = 'SHARED'
+            OR w.visibility IN ('SHARED', 'COMMUNITY')
           )
         ORDER BY w.created_at DESC
       `,
@@ -280,12 +277,7 @@ export class WorkspaceService {
       });
     }
 
-    if (dto.visibility === 'COMMUNITY') {
-      throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-VISIBILITY-CHANGE-DENIED', {
-        id: 'Mode Komunitas belum tersedia di Fase 2',
-        en: 'Community mode is not available in Phase 2',
-      });
-    }
+    // BR-13: COMMUNITY mode keeps discoverable=false by default and enforces default-deny sharing policy.
 
     const nextName = dto.name !== undefined ? dto.name.trim() : undefined;
     if (nextName !== undefined && nextName.length === 0) {
@@ -367,9 +359,20 @@ export class WorkspaceService {
         });
       }
 
-      // BR-14: downgrade to PRIVATE immediately revokes ALL non-owner memberships and pending invitations.
-      // Re-enabling SHARED later NEVER automatically restores revoked memberships.
-      if (current.visibility === 'SHARED' && targetVisibility === 'PRIVATE') {
+      // BR-14: downgrade to PRIVATE immediately revokes ALL non-owner memberships, pending invitations,
+      // pending community join requests, and disables discovery. Never auto-restores later.
+      if (
+        (current.visibility === 'SHARED' || current.visibility === 'COMMUNITY') &&
+        targetVisibility === 'PRIVATE'
+      ) {
+        await manager.query(
+          `
+            UPDATE workspaces
+            SET discoverable = false
+            WHERE id = $1
+          `,
+          [access.workspaceId],
+        );
         await manager.query(
           `
             UPDATE workspace_members
@@ -390,6 +393,15 @@ export class WorkspaceService {
           `,
           [access.workspaceId],
         );
+        await manager.query(
+          `
+            UPDATE community_join_requests
+            SET status = 'CANCELLED', updated_at = now()
+            WHERE workspace_id = $1
+              AND status = 'PENDING'
+          `,
+          [access.workspaceId],
+        );
         await this.recordAudit(manager, {
           workspaceId: access.workspaceId,
           actorUserId,
@@ -402,7 +414,10 @@ export class WorkspaceService {
         await this.recordAudit(manager, {
           workspaceId: access.workspaceId,
           actorUserId,
-          action: 'workspace.visibility.changed_to_shared',
+          action:
+            targetVisibility === 'COMMUNITY'
+              ? 'workspace.visibility.changed_to_community'
+              : 'workspace.visibility.changed_to_shared',
           objectId: access.workspaceId,
           traceId,
           outcome: 'ok',

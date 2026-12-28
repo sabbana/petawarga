@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import AppearanceSettingsSection from '@/components/appearance-settings-section';
+import CommunityModerationPanel from '@/components/community-moderation-panel';
 import MarkerTransferPanel from '@/components/marker-transfer-panel';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
 import { useI18n } from '@/lib/i18n';
@@ -198,7 +199,9 @@ export default function SettingsPage() {
     };
   }, [isEn, loadSharingData, router, workspaceId]);
 
-  async function handleVisibilityChange(nextVisibility: 'PRIVATE' | 'SHARED'): Promise<void> {
+  async function handleVisibilityChange(
+    nextVisibility: 'PRIVATE' | 'SHARED' | 'COMMUNITY',
+  ): Promise<void> {
     if (!workspace || !isOwner) return;
     setBusy(true);
     try {
@@ -214,9 +217,13 @@ export default function SettingsPage() {
           ? isEn
             ? 'Workspace switched to Shared (Invite-only) mode.'
             : 'Ruang kerja diubah ke mode Berbagi (Undangan).'
-          : isEn
-            ? 'Workspace reverted to Private. All non-owner members were revoked.'
-            : 'Ruang kerja dikembalikan ke Pribadi. Semua anggota non-pemilik dicabut.',
+          : nextVisibility === 'COMMUNITY'
+            ? isEn
+              ? 'Workspace switched to closed Community mode (discovery stays off until enabled).'
+              : 'Ruang kerja diubah ke mode Komunitas tertutup (penemuan tetap nonaktif sampai Anda aktifkan).'
+            : isEn
+              ? 'Workspace reverted to Private. All non-owner members were revoked.'
+              : 'Ruang kerja dikembalikan ke Pribadi. Semua anggota non-pemilik dicabut.',
       );
       await loadSharingData();
     } catch (err) {
@@ -498,17 +505,43 @@ export default function SettingsPage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between rounded-[8px] border border-border bg-background px-3 py-2.5 opacity-60">
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-[8px] border px-3 py-2.5 ${
+                    workspace.visibility === 'COMMUNITY'
+                      ? 'border-accent bg-accent-surface'
+                      : 'border-border bg-background'
+                  }`}
+                >
                   <div>
-                    <p className="text-[13px] font-medium text-foreground">{t('communityTitle')}</p>
-                    <p className="text-[12px] text-muted-foreground">{t('communityDesc')}</p>
+                    <p className="text-[13px] font-semibold text-foreground">{t('communityTitle')}</p>
+                    <p className="text-[12px] text-muted-foreground">
+                      {isEn
+                        ? 'Closed approval-based membership with optional metadata-only discovery.'
+                        : 'Keanggotaan tertutup dengan persetujuan; penemuan umum hanya metadata (nonaktif bawaan).'}
+                    </p>
                   </div>
-                  <StatusBadge tone="unknown">{t('badgeDisabled')}</StatusBadge>
+                  {workspace.visibility === 'COMMUNITY' ? (
+                    <StatusBadge tone="known">{t('badgeActive')}</StatusBadge>
+                  ) : isOwner ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        void handleVisibilityChange('COMMUNITY');
+                      }}
+                      className="min-h-[36px] rounded-[8px] border border-border bg-surface px-3 text-[12px] font-semibold text-foreground hover:bg-accent-surface disabled:opacity-50"
+                    >
+                      {isEn ? 'Enable Community' : 'Aktifkan Komunitas'}
+                    </button>
+                  ) : (
+                    <StatusBadge tone="unknown">{t('badgeOwnerOnly')}</StatusBadge>
+                  )}
                 </div>
               </div>
             </section>
 
-            {canManage && workspace.visibility === 'SHARED' && (
+            {canManage &&
+              (workspace.visibility === 'SHARED' || workspace.visibility === 'COMMUNITY') && (
               <>
                 <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -856,6 +889,12 @@ export default function SettingsPage() {
                 )}
               </>
             )}
+
+            <CommunityModerationPanel
+              workspaceId={workspaceId}
+              visibility={workspace.visibility}
+              role={workspace.role}
+            />
 
             <MarkerTransferPanel
               workspaceId={workspaceId}

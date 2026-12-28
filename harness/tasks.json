@@ -371,10 +371,19 @@
       ],
       "title": "Phase 2 release gate",
       "acceptance": "P12, full negative permission matrix, approved policy/retention",
-      "status": "pending",
+      "status": "in_review",
       "phase": 2,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "docs/RELEASE_GATE_PHASE2.md",
+        "Automated matrix verified across invitations, sharing-policy, recognition-notes, photos-search, public-share, and marker-transfer E2E/integration suites",
+        "Fixed NestJS LegacyRouteConverter warning (forRoutes('{*path}')) and synced STATUS.md header"
+      ],
+      "review": {
+        "status": "pending",
+        "reviewer": "Product Owner",
+        "date": "2026-12-28",
+        "notes": "Engineering verification complete with synthetic fixtures. External gates remain open (R2, Resend, distributed rate limiter, Neon backups, RT 013, formal UU PDP & ODbL legal sign-off)."
+      }
     },
     {
       "id": "PW-15",
@@ -383,10 +392,21 @@
       ],
       "title": "Closed community approval/discovery",
       "acceptance": "closed membership and metadata-only discovery, no anonymous precise locations",
-      "status": "pending",
+      "status": "in_review",
       "phase": 3,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Migration 0015-community-discovery.ts (region_label, discoverable default false, community_join_requests with uq_community_join_pending) applied and idempotent (x2)",
+        "CommunityModule (GET /community/workspaces coarse metadata only, join request submit, OWNER/ADMIN approve/reject, least-privilege VIEWER default)",
+        "COMMUNITY -> PRIVATE downgrade revokes non-owner members, resets discoverable=false, cancels pending join requests",
+        "Web UI: /community discovery page, Settings COMMUNITY mode toggle & CommunityModerationPanel, /workspaces link",
+        "Verified via phase3-community-contributions.e2e-spec.ts (no auto-publish, metadata-only, duplicate 409, double-approve 409, default-deny 404, downgrade)"
+      ],
+      "review": {
+        "status": "pending",
+        "reviewer": "Product Owner",
+        "date": "2026-12-28",
+        "notes": "Implemented for local/synthetic testing per D33. Awaiting PO review."
+      }
     },
     {
       "id": "PW-16",
@@ -395,10 +415,20 @@
       ],
       "title": "Contributions & moderation",
       "acceptance": "versioned proposal, permissions, stale conflict, idempotent approval",
-      "status": "pending",
+      "status": "in_review",
       "phase": 3,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "Migration 0016-contributions.ts (contribution_proposals immutable patch_json, base_version, composite FK) applied and idempotent (x2)",
+        "ContributionsModule (POST /buildings/:id/proposals with SharingPolicy 404 check & strict allowlist stripping contactLabel, GET /proposals, OWNER/ADMIN approve/reject)",
+        "Atomic approve locks proposal + building FOR UPDATE; double-approve 409; stale baseVersion commits STALE & returns 409",
+        "Verified via contributions.spec.ts (2/2) and phase3-community-contributions.e2e-spec.ts"
+      ],
+      "review": {
+        "status": "pending",
+        "reviewer": "Product Owner",
+        "date": "2026-12-28",
+        "notes": "Implemented for local/synthetic testing per D33. Awaiting PO review."
+      }
     },
     {
       "id": "PW-17",
@@ -407,10 +437,19 @@
       ],
       "title": "Phase 3 release gate",
       "acceptance": "P13, moderation and privacy tests, operational approval",
-      "status": "pending",
+      "status": "blocked",
       "phase": 3,
-      "evidence": [],
-      "review": null
+      "evidence": [
+        "docs/RELEASE_GATE_PHASE3.md",
+        "Full suite passed: db:migrate x2 (0015 & 0016), lint, typecheck, unit (contracts 1/1, api 13 files, web 11 files 26/26), integration, E2E (17/17 files, 35/35 tests)",
+        "Production build (14/14 static web routes incl. /community) + Vercel serverless bundle (119 .mjs files, ESM OK)"
+      ],
+      "review": {
+        "status": "blocked",
+        "reviewer": "Product Owner",
+        "date": "2026-12-28",
+        "notes": "Blocked on external gates before real resident/public rollout: Cloudflare R2, Resend, distributed rate limiter, Neon scheduled backups, RT 013 Overture check, formal UU PDP & ODbL legal sign-off, and operational moderation policy."
+      }
     }
   ]
 }

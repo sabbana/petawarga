@@ -4,6 +4,7 @@ import type { AuthUserDto, WorkspaceDto } from '@petawarga/contracts';
 import {
   ArrowRight,
   ChartNoAxesColumn,
+  Compass,
   Layers,
   Lock,
   LogOut,
@@ -194,14 +195,23 @@ export default function WorkspacesPage() {
             </h1>
             <p className="mt-0.5 text-[13px] text-muted-foreground">{t('workspacesSubtitle')}</p>
           </div>
-          <button
-            type="button"
-            onClick={openCreateDialog}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:min-h-[38px]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{t('createWorkspaceBtn')}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/community"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent-surface sm:min-h-[38px]"
+            >
+              <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span>{locale === 'en' ? 'Communities' : 'Komunitas'}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={openCreateDialog}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:min-h-[38px]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{t('createWorkspaceBtn')}</span>
+            </button>
+          </div>
         </div>
 
         {error && (

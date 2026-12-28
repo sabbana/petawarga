@@ -250,14 +250,14 @@ describe('Auth, CSRF, private workspace & tenant guard (E2E)', () => {
       .set('Cookie', `pw_session=${userA.sessionCookie}`)
       .expect(400);
 
-    // Phase 2 blocks COMMUNITY mode transition -> 403 (SHARED unlocked in PW-12)
+    // Phase 3 (PW-15): COMMUNITY mode is unlocked for OWNER; invalid visibility enum is rejected 400.
     await request(app.getHttpServer())
       .patch(`/api/v1/workspaces/${wsA.id}`)
       .set('Cookie', `pw_session=${userA.sessionCookie}`)
       .set(CSRF_HEADER_NAME, userA.csrfToken)
       .set('If-Match', '"1"')
-      .send({ visibility: 'COMMUNITY' })
-      .expect(403);
+      .send({ visibility: 'PUBLIC' })
+      .expect(400);
 
     // Missing If-Match -> 400
     await request(app.getHttpServer())

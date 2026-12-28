@@ -106,15 +106,7 @@ describe('Shared workspace, invitations, role guards & downgrade revoke (PW-12 E
       .send({ role: 'VIEWER' })
       .expect(409);
 
-    // Enable SHARED mode (COMMUNITY still rejected 403)
-    await request(app.getHttpServer())
-      .patch(`/api/v1/workspaces/${wsId}`)
-      .set('Cookie', `pw_session=${owner.sessionCookie}`)
-      .set(CSRF_HEADER_NAME, owner.csrfToken)
-      .set('If-Match', `"${wsVersion}"`)
-      .send({ visibility: 'COMMUNITY' })
-      .expect(403);
-
+    // Enable SHARED mode (COMMUNITY lifecycle verified in phase3-community-contributions.e2e-spec.ts)
     const sharedRes = await request(app.getHttpServer())
       .patch(`/api/v1/workspaces/${wsId}`)
       .set('Cookie', `pw_session=${owner.sessionCookie}`)

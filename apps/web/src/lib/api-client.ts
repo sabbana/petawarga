@@ -16,6 +16,11 @@ import {
   type BuildingProfileDto,
   type BuildingState,
   type BuildingViewportResponseDto,
+  type CommunityDiscoveryItemDto,
+  type CommunityJoinRequestDto,
+  type CommunitySettingsDto,
+  type ContributionProposalDto,
+  type ContributionProposalStatus,
   type CreateInvitationResponseDto,
   type CreatePublicShareResponseDto,
   type CsrfTokenDto,
@@ -866,4 +871,91 @@ export function copyMarkersToWorkspace(
     method: 'POST',
     body: payload,
   });
+}
+
+// Phase 3 (PW-15): Closed community discovery & join requests
+export function listCommunityWorkspaces(query?: string): Promise<CommunityDiscoveryItemDto[]> {
+  const qs = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
+  return getList<CommunityDiscoveryItemDto>(`/community/workspaces${qs}`);
+}
+
+export function submitCommunityJoinRequest(
+  workspaceId: string,
+  message?: string | null,
+): Promise<{ id: string; workspaceId: string; status: string }> {
+  return getDetail<{ id: string; workspaceId: string; status: string }>(
+    `/community/workspaces/${encodeURIComponent(workspaceId)}/join-requests`,
+    { method: 'POST', body: { message: message ?? null } },
+  );
+}
+
+export function getCommunitySettings(workspaceId: string): Promise<CommunitySettingsDto> {
+  return getDetail<CommunitySettingsDto>(wsPath(workspaceId, '/community/settings'));
+}
+
+export function updateCommunitySettings(
+  workspaceId: string,
+  payload: { discoverable: boolean; regionLabel?: string | null },
+): Promise<CommunitySettingsDto> {
+  return getDetail<CommunitySettingsDto>(wsPath(workspaceId, '/community/settings'), {
+    method: 'PUT',
+    body: payload,
+  });
+}
+
+export function listCommunityJoinRequests(
+  workspaceId: string,
+): Promise<CommunityJoinRequestDto[]> {
+  return getList<CommunityJoinRequestDto>(wsPath(workspaceId, '/community/join-requests'));
+}
+
+export function approveCommunityJoinRequest(
+  workspaceId: string,
+  requestId: string,
+  role: 'VIEWER' | 'EDITOR' = 'VIEWER',
+): Promise<CommunityJoinRequestDto> {
+  return getDetail<CommunityJoinRequestDto>(
+    wsPath(workspaceId, `/community/join-requests/${encodeURIComponent(requestId)}/approve`),
+    { method: 'POST', body: { role } },
+  );
+}
+
+export function rejectCommunityJoinRequest(
+  workspaceId: string,
+  requestId: string,
+): Promise<CommunityJoinRequestDto> {
+  return getDetail<CommunityJoinRequestDto>(
+    wsPath(workspaceId, `/community/join-requests/${encodeURIComponent(requestId)}/reject`),
+    { method: 'POST' },
+  );
+}
+
+// Phase 3 (PW-16): Contribution proposals & moderation
+export function listContributionProposals(
+  workspaceId: string,
+  status?: ContributionProposalStatus,
+): Promise<ContributionProposalDto[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  return getList<ContributionProposalDto>(wsPath(workspaceId, `/proposals${qs}`));
+}
+
+export function approveContributionProposal(
+  workspaceId: string,
+  proposalId: string,
+): Promise<ContributionProposalDto> {
+  return getDetail<ContributionProposalDto>(
+    wsPath(workspaceId, `/proposals/${encodeURIComponent(proposalId)}/approve`),
+    { method: 'POST' },
+  );
+}
+
+export function rejectContributionProposal(
+  workspaceId: string,
+  proposalId: string,
+  reason?: string | null,
+): Promise<ContributionProposalDto> {
+  return getDetail<ContributionProposalDto>(
+    wsPath(workspaceId, `/proposals/${encodeURIComponent(proposalId)}/reject`),
+    { method: 'POST', body: { reason: reason ?? null } },
+  );
 }

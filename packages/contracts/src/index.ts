@@ -578,3 +578,66 @@ export interface MarkerImportResultDto {
   invalidCount: number;
   errors: MarkerImportErrorDto[];
 }
+
+/**
+ * Phase 3 (PW-15): Closed community membership & strictly coarse metadata-only discovery (BR-13).
+ * Never exposes coordinates, precise homes, resident directories, or private records.
+ */
+export type CommunityJoinRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface CommunityDiscoveryItemDto {
+  workspaceId: string;
+  name: string;
+  regionLabel: string | null;
+  memberCount: number;
+  requestStatus: 'NONE' | CommunityJoinRequestStatus;
+}
+
+export interface CommunitySettingsDto {
+  workspaceId: string;
+  visibility: WorkspaceVisibility;
+  discoverable: boolean;
+  regionLabel: string | null;
+}
+
+export interface CommunityJoinRequestDto {
+  id: string;
+  workspaceId: string;
+  requesterUserId: string;
+  requesterDisplayName: string;
+  message: string | null;
+  status: CommunityJoinRequestStatus;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+/**
+ * Phase 3 (PW-16): Immutable versioned contribution proposals & moderation (BR-15).
+ * Strictly excludes personal notes, recognition, isHome, households, photos, and contactLabel.
+ */
+export type ContributionProposalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'STALE';
+
+export interface ContributionProposalPatchDto {
+  label?: string | null;
+  classification?: BuildingClassification;
+  geometry?: BuildingGeometry;
+  profile?: MarkerExportProfileDto | null;
+}
+
+export interface ContributionProposalDto {
+  id: string;
+  workspaceId: string;
+  buildingId: string;
+  baseVersion: number;
+  authorUserId: string;
+  authorDisplayName: string;
+  patch: ContributionProposalPatchDto;
+  summary: string | null;
+  status: ContributionProposalStatus;
+  moderationReason: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

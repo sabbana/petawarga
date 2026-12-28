@@ -87,7 +87,7 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
 
     await page.goto(`/workspaces/${workspaceId}/settings`);
     await expect(page.getByRole('heading', { name: 'Pengaturan', exact: true })).toBeVisible();
-    await expect(page.getByText('Tersedia pada tahap berikutnya.').first()).toBeVisible();
+    await expect(page.getByText(/Keanggotaan tertutup/i).first()).toBeVisible();
 
     await page.goto(`/workspaces/${workspaceId}/insights`);
     await expect(page.getByRole('heading', { name: /Ringkasan Lingkungan/i })).toBeVisible();

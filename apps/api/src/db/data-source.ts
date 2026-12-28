@@ -17,6 +17,8 @@ import { SharedInvitations1735261200011 } from './migrations/0011-shared-invitat
 import { SharingPolicy1735261200012 } from './migrations/0012-sharing-policy';
 import { PublicShareLinks1735261200013 } from './migrations/0013-public-share-links';
 import { AuthEmailTokens1735261200014 } from './migrations/0014-auth-email-tokens';
+import { CommunityDiscovery1735261200015 } from './migrations/0015-community-discovery';
+import { Contributions1735261200016 } from './migrations/0016-contributions';
 
 const config = validateEnv(process.env);
 
@@ -41,6 +43,8 @@ const AppDataSource = new DataSource({
     SharingPolicy1735261200012,
     PublicShareLinks1735261200013,
     AuthEmailTokens1735261200014,
+    CommunityDiscovery1735261200015,
+    Contributions1735261200016,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,
