@@ -29,8 +29,8 @@ export default function LandingView() {
         <PublicHeader rightHref="/login" rightLabel={t('loginBtn')} showArrow />
 
         <main>
-          <section className="grid items-center gap-8 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
-            <div>
+          <section className="grid grid-cols-1 items-center gap-8 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
+            <div className="min-w-0">
               <p className="inline-flex items-center gap-2.5 text-[13px] font-medium text-muted-foreground">
                 <span className="inline-block h-[1.5px] w-7 bg-border" aria-hidden="true" />
                 {t('landingEyebrow')}

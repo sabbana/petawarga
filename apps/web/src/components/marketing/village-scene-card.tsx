@@ -126,8 +126,10 @@ export default function VillageSceneCard({
   return (
     <div
       data-paused={paused ? 'true' : 'false'}
-      className={`relative overflow-hidden rounded-[20px] border border-border bg-[#CFE2C4] shadow-sm ${
-        compact ? 'aspect-[4/3.1] min-h-[300px]' : 'aspect-[4/3.2] min-h-[340px] sm:min-h-[410px]'
+      className={`relative w-full max-w-full overflow-hidden rounded-[20px] border border-border bg-[#CFE2C4] shadow-sm ${
+        compact
+          ? 'aspect-[4/3.2] min-h-[220px] sm:aspect-[4/3.1] sm:min-h-[300px]'
+          : 'aspect-[4/3.2] min-h-[240px] sm:min-h-[340px] lg:min-h-[410px]'
       }`}
     >
       {/* Top floating toggle + pause controls */}
@@ -142,7 +144,7 @@ export default function VillageSceneCard({
             role="tab"
             aria-selected={mode === 'village'}
             onClick={() => setMode('village')}
-            className={`min-h-[36px] rounded-[8px] px-3 text-[12px] font-semibold transition-colors sm:px-3.5 sm:text-[13px] ${
+            className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-[13px] ${
               mode === 'village'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent-surface'
@@ -155,7 +157,7 @@ export default function VillageSceneCard({
             role="tab"
             aria-selected={mode === 'plan'}
             onClick={() => setMode('plan')}
-            className={`min-h-[36px] rounded-[8px] px-3 text-[12px] font-semibold transition-colors sm:px-3.5 sm:text-[13px] ${
+            className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-[13px] ${
               mode === 'plan'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent-surface'
@@ -408,9 +410,9 @@ export default function VillageSceneCard({
       )}
 
       {/* Bottom floating info card + caption pill */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 p-3 sm:p-4">
-        <div className="flex max-w-[72%] items-center gap-2.5 rounded-[14px] border border-border/80 bg-surface/95 px-3 py-2.5 shadow-sm">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-surface text-accent">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 p-2.5 sm:p-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-border/80 bg-surface/95 px-2.5 py-2 shadow-sm sm:flex-initial sm:max-w-[72%] sm:gap-2.5 sm:px-3 sm:py-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-surface text-accent sm:h-9 sm:w-9">
             {mode === 'village' ? (
               <HeartHandshake className="h-4 w-4" aria-hidden="true" />
             ) : (
@@ -418,7 +420,7 @@ export default function VillageSceneCard({
             )}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-foreground">
+            <p className="truncate text-[12px] font-semibold text-foreground sm:text-[13px]">
               {mode === 'village'
                 ? isEn
                   ? 'Greet & get to know'
@@ -434,7 +436,7 @@ export default function VillageSceneCard({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-border/80 bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-sm">
+        <span className="hidden shrink-0 rounded-full border border-border/80 bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-sm min-[420px]:inline-flex">
           {mode === 'village'
             ? isEn
               ? 'Village illustration'

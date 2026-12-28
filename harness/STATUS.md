@@ -734,3 +734,10 @@ Review outcome / next task:
   - `env -u NODE_ENV pnpm build` (`13/13` static routes) + `build:serverless` (`109` `.mjs` files) + `node --no-experimental-require-module` (`ESM OK`) — **PASS**.
   - Playwright QA (`scratch/marker-transfer-qa/`): `MOBILE 360px OVERFLOW: 0`, `CONSOLE ERRORS: 0`, screenshots visually inspected (`transfer-panel-id-desktop.png`, `transfer-panel-id-mobile.png`), synthetic QA rows deleted (`DELETE 2`, `DELETE 1`).
 - Known limitations: Full 16-suite `pnpm test:e2e` re-run not repeated after fixing `marker-transfer.e2e-spec.ts` (other 15 suites already passed unchanged in the preceding run). Not yet pushed/deployed to production.
+
+### 2026-12-28 / Lead Software Engineer (AI) / Mobile Responsive Fix (Auth & Public Pages)
+- Branch / commit: `main` (base `aaf24dd`; committed locally, awaiting PO push/deploy confirmation).
+- Status: `in_review`
+- Root cause: On mobile viewports (`~393px`, e.g., Redmi Note 14 Pro), `login/page.tsx` and `register/page.tsx` omitted `grid-cols-1` and `min-w-0`, while `VillageSceneCard` set `aspect-[4/3.1] min-h-[300px]` (forcing `~387px` intrinsic minimum width inside a `~313px` inner container), expanding the CSS Grid column and clipping the right edge of the heading, subtitle, and illustration pill.
+- Files changed: `apps/web/src/components/marketing/village-scene-card.tsx`, `apps/web/src/app/login/page.tsx`, `apps/web/src/app/register/page.tsx`, `apps/web/src/components/marketing/public-header.tsx`, `apps/web/src/components/marketing/landing-view.tsx`.
+- Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`26/26`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`13/13` static routes) — **PASS**. Playwright 80-check sweep (`/`, `/login`, `/register`, `/forgot-password`, `/privacy` × `ID`/`EN` × `320/360/390/393/412/768/1024/1440`): **`FAILURES: 0`** (0px overflow & zero right-edge clipped `h1/h2/section/main`). Screenshots inspected in `scratch/mobile-responsive-qa/` (`login-en-393.png`, `register-en-393.png`, `landing-en-393.png`, `login-id-320.png`).

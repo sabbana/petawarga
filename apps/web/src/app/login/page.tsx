@@ -46,26 +46,26 @@ export default function LoginPage() {
       <div className="mx-auto max-w-5xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
         <PublicHeader rightHref="/" rightLabel={t('homeBtn')} />
 
-        <main className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
+        <main className="grid grid-cols-1 gap-5 p-4 sm:gap-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
           {/* Left soft sage welcome + interactive village illustration */}
-          <section className="rounded-[20px] bg-accent-surface/65 p-5 sm:p-6">
-            <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+          <section className="min-w-0 rounded-[20px] bg-accent-surface/65 p-4 sm:p-6">
+            <h2 className="text-[22px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
               {t('loginTitle') === 'Sign in to PetaWarga'
                 ? 'Welcome to your neighborhood.'
                 : 'Selamat datang di lingkunganmu.'}
             </h2>
-            <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground sm:mt-2.5 sm:text-[14px]">
               {t('loginTitle') === 'Sign in to PetaWarga'
                 ? 'Every house has a story. Start getting to know one another.'
                 : 'Setiap rumah punya cerita. Mari mulai mengenal satu sama lain.'}
             </p>
-            <div className="mt-5">
+            <div className="mt-4 min-w-0 sm:mt-5">
               <VillageSceneCard compact />
             </div>
           </section>
 
           {/* Right login form */}
-          <section className="px-1 py-2 sm:px-3">
+          <section className="min-w-0 px-1 py-2 sm:px-3">
             <h1 className="text-[24px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">
               {t('loginTitle')}
             </h1>

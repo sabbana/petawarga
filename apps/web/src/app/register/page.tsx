@@ -47,24 +47,24 @@ export default function RegisterPage() {
       <div className="mx-auto max-w-5xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
         <PublicHeader rightHref="/" rightLabel={t('homeBtn')} />
 
-        <main className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
-          <section className="rounded-[20px] bg-accent-surface/65 p-5 sm:p-6">
-            <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+        <main className="grid grid-cols-1 gap-5 p-4 sm:gap-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
+          <section className="min-w-0 rounded-[20px] bg-accent-surface/65 p-4 sm:p-6">
+            <h2 className="text-[22px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
               {t('registerTitle') === 'Create PetaWarga account'
                 ? 'Start with one house.'
                 : 'Mulai dari satu rumah.'}
             </h2>
-            <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground sm:mt-2.5 sm:text-[14px]">
               {t('registerTitle') === 'Create PetaWarga account'
                 ? 'Create your private workspace. No national ID or phone number required.'
                 : 'Buat ruang kerja pribadi Anda. Tidak perlu data KTP/NIK atau nomor telepon.'}
             </p>
-            <div className="mt-5">
+            <div className="mt-4 min-w-0 sm:mt-5">
               <VillageSceneCard compact />
             </div>
           </section>
 
-          <section className="px-1 py-2 sm:px-3">
+          <section className="min-w-0 px-1 py-2 sm:px-3">
             <h1 className="text-[24px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[26px]">
               {t('registerTitle')}
             </h1>

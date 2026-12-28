@@ -19,16 +19,16 @@ export default function PublicHeader({
   const { locale, setLocale, t } = useI18n();
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3.5 sm:px-8">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3 sm:gap-3 sm:px-8 sm:py-3.5">
       <Link
         href="/"
-        className="inline-flex min-h-[44px] items-center"
+        className="inline-flex min-h-[44px] shrink-0 items-center"
         aria-label="PetaWarga"
       >
         <BrandLogo size="md" />
       </Link>
 
-      <div className="flex items-center gap-2.5 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         <div
           role="group"
           aria-label="Language"
