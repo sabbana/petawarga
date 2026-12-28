@@ -700,3 +700,16 @@ Review outcome / next task:
 - Temporary flags / remaining items before real resident data:
   - `PHOTO_STORAGE_BACKEND=local` (`PHOTO_STORAGE_DIR=/tmp/petawarga-photos`, ephemeral!) and `MAIL_PROVIDER=noop` until PO provisions **Cloudflare R2** (`S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) and **Resend** (`RESEND_API_KEY`, `MAIL_FROM`).
   - Rate limiter remains in-memory per serverless instance; formal **UU PDP & ODbL** legal review (`D30`/`D33`) remains mandatory before real resident/public production rollout.
+
+### 2026-12-28 / Lead Software Engineer (AI) / Custom Error & 404 Pages (`400`–`503`)
+- Branch / commit: `main` (base `51b0120`; committed locally, awaiting PO push/deploy confirmation).
+- Status: `in_review`
+- Files added:
+  - `apps/web/src/components/error-page-view.tsx` (reusable bilingual `ID`/`EN`, theme-aware `<ErrorPageView code={400|401|403|404|429|500|503} referenceCode? onRetry? />` matching the 6 Desktop reference mockups + `503`, using semantic CSS tokens for all 5 palettes + Dark Mode and schematic SVG map illustration).
+  - `apps/web/src/app/not-found.tsx` (`404`), `apps/web/src/app/error.tsx` (`500` with `digest` + retry), `apps/web/src/app/global-error.tsx` (root `<html><body>` `500` fallback).
+  - `apps/web/test/error-page.spec.ts` (covers all 7 HTTP error specs & tones).
+- Commands + actual results:
+  - `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`11` files, `26/26`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`13/13` static routes incl. `/_not-found` + dynamic `/share/[token]`) — **PASS**.
+  - Playwright check against `next start -p 4010` (`/halaman-yang-tidak-ada-404`): HTTP `404`, mobile `360px` horizontal overflow `0px`.
+  - Visual inspection of screenshots in `scratch/error-pages-qa/`: `404-id-desktop.png`, `404-en-desktop.png`, `404-dark-midnight.png`, `404-id-mobile.png` — **PASS**.
+- Known limitations: Not yet pushed/deployed to `https://petawarga-web.vercel.app` (awaiting PO confirmation to push to `main`, which triggers GitHub Actions CD).
