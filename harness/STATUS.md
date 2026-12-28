@@ -649,3 +649,29 @@ Review outcome / next task:
   - `env -u NODE_ENV pnpm build` (`contracts`, `api`, `web` incl. dynamic `/share/[token]`; `next-env.d.ts` restored) & `pnpm --filter @petawarga/web test:e2e:ui` (`1/1` in `4.0s`) — **PASS**.
   - Playwright QA against prod build (`.../scratch/public-share-qa/`): `RESIDENTIAL` hides panel, `RELIGIOUS` creates link via confirmation modal, anonymous page renders without `contactLabel` PII, `robots=noindex, nofollow`, `ID`/`EN` toggle verified, mobile `360px` overflow `0px`, revoke immediately shows unavailable state; 5 screenshots visually inspected. Synthetic DB rows cleaned (`DELETE 1`, `DELETE 1`).
 - Known limitations: Public endpoint rate limiter is in-memory (single-instance); formal UU PDP / ODbL legal review (`D30`/`D33`) remains mandatory before any public/production rollout.
+
+### 2026-12-28 / Product Owner Approval / D34 Public Share Merged to `main`
+- Branch / commit: `feat/public-non-residential-share` merged `--no-ff` into `main` (`e827eb5`).
+- Status: `done` (merged per explicit PO decision prior to `D35` Vercel/Neon/R2/Resend setup).
+
+### 2026-12-28 / Lead Software Engineer (AI) / Vercel + Neon + R2 + Resend Deployment Prep (`D35`)
+- Branch / commit: `feat/deploy-vercel-neon-r2-resend` (base `main` `e827eb5`).
+- Status: `in_review` (ready for PO review & external credential provisioning; no production deploy executed).
+- Scope & files:
+  - Decisions & runbook: `docs/DECISIONS.md` (`D35`), `docs/DEPLOYMENT_VERCEL.md` (complete step-by-step setup for Neon, R2, Resend, 2 Vercel projects, env vars, and post-deploy smoke checklist), `.env.example`.
+  - Neon / R2 / 4 MB cap: `apps/api/src/common/config/env.ts` (`DATABASE_DIRECT_URL`, `APP_PUBLIC_URL`, `MAIL_PROVIDER`, `RESEND_API_KEY`, `MAIL_FROM`), `apps/api/src/db/data-source.ts` (uses `databaseDirectUrl` for migrations), `packages/contracts/src/index.ts` (`MAX_PHOTO_BYTES` lowered `5 MB → 4 MB` for Vercel `4.5 MB` body cap), `apps/api/src/modules/photos/{image-sanitizer.ts,photos.service.ts}`, `apps/web/src/components/photos-panel.tsx`, `apps/web/src/app/privacy/page.tsx`.
+  - Resend email relay & flows: installed `resend@6.51.2`; migration `apps/api/src/db/migrations/0014-auth-email-tokens.ts` (`users.email_verified_at`, `auth_action_tokens`); `apps/api/src/modules/mail/{mail.port.ts,noop-mail.provider.ts,resend-mail.provider.ts,mail-templates.ts,mail.service.ts,mail.module.ts}`; `AuthController`/`AuthService` (`forgot-password` anti-enumeration, `reset-password` revoking all sessions, `verify-email`, `resend-verification`, verification email on `register`); `WorkspaceService` (`SHARED` invite email when `inviteeEmail` provided, `emailSent`).
+  - Vercel serverless topology: `apps/api/src/app-factory.ts` (uses built-in `app.getHttpAdapter().getInstance()` — caught & eliminated transitive `express` import issue!), `apps/api/src/main.ts`, `apps/api/src/serverless.ts`, `apps/api/api/index.js` (CommonJS shim preserving NestJS `emitDecoratorMetadata`), `apps/api/vercel.json`, `apps/web/vercel.json`, `discovery.service.ts` (runs bounded inline when `VERCEL=1` instead of `setImmediate`).
+  - Web UI: `apps/web/src/lib/api-client.ts`, `apps/web/src/app/forgot-password/page.tsx`, `apps/web/src/app/reset-password/page.tsx`, `apps/web/src/app/verify-email/page.tsx`, `apps/web/src/app/login/page.tsx` (replaced Phase 1 notice with real `<Link href="/forgot-password">`), updated `apps/web/e2e/phase1-smoke.spec.ts`.
+  - Tests: `apps/api/test/mail.spec.ts`, `apps/api/test/auth-email.e2e-spec.ts`, updated `apps/api/test/overture-provider.spec.ts` & `photos-search.e2e-spec.ts`.
+- Commands + actual results:
+  - `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm peers check` (`0` issues), `pnpm audit --audit-level=high` (`0` vulns) — **PASS**.
+  - `pnpm db:migrate` (×2): applied `AuthEmailTokens1735261200014`; repeat run `No migrations are pending` — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 31/31`, `web 25/25`) — **PASS**.
+  - `pnpm test:integration` (`10` files, `12/12`), `pnpm test:e2e` (`15` files, `33/33`) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`13/13` static web routes + dynamic `/share/[token]`; `next-env.d.ts` restored) — **PASS**.
+  - Live serverless shim probe (`http.createServer(require('./apps/api/api/index.js'))` → `GET /api/v1/health/ready`): **`200 {"status":"ok"}`** — **PASS**.
+  - Playwright mobile smoke (`pnpm --filter @petawarga/web test:e2e:ui` against prod build): **`1/1` (`1.3s`)** — **PASS**.
+- Known limitations / external gates still required before production deploy:
+  - Live Neon, Cloudflare R2, Resend API keys/verified domain, and actual Vercel Linux x64 deploy smoke (`argon2` + `sharp` native builds & `allowBuilds`) must be executed by PO after provisioning accounts.
+  - Rate limiter remains in-memory per serverless instance; formal UU PDP & ODbL legal review (`D30`/`D33`) remains OPEN for real resident data.

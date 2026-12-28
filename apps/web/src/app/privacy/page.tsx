@@ -64,7 +64,7 @@ export default function PrivacyPage() {
           <p className="mt-1 text-muted-foreground">
             {isEn ? (
               <>
-                Photos are validated (JPEG/PNG/WebP, max 5 MB), re-encoded to strip EXIF/GPS
+                Photos are validated (JPEG/PNG/WebP, max 4 MB), re-encoded to strip EXIF/GPS
                 metadata, and served over authenticated endpoints with{' '}
                 <code className="font-mono">private, no-store</code>. The PWA service worker only
                 caches static icons/manifest and never caches personal data, photos, or API
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
               </>
             ) : (
               <>
-                Foto rumah divalidasi (JPEG/PNG/WebP, maks. 5 MB), di-encode ulang untuk menghapus
+                Foto rumah divalidasi (JPEG/PNG/WebP, maks. 4 MB), di-encode ulang untuk menghapus
                 metadata EXIF/GPS, dan disajikan melalui endpoint terautentikasi dengan header{' '}
                 <code className="font-mono">private, no-store</code>. Service worker PWA hanya
                 menyimpan ikon/manifest statis dan tidak pernah menyimpan data pribadi, foto, atau

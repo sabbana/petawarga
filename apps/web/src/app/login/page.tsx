@@ -16,7 +16,6 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotInfo, setShowForgotInfo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -149,27 +148,15 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowForgotInfo((prev) => !prev)}
+                <Link
+                  href="/forgot-password"
                   className="text-[13px] font-semibold text-accent hover:underline"
                 >
                   {t('loginTitle') === 'Sign in to PetaWarga'
                     ? 'Forgot password?'
                     : 'Lupa kata sandi?'}
-                </button>
+                </Link>
               </div>
-
-              {showForgotInfo && (
-                <p
-                  role="status"
-                  className="rounded-[10px] border border-border bg-accent-surface/50 px-3.5 py-2.5 text-[12px] text-foreground"
-                >
-                  {t('loginTitle') === 'Sign in to PetaWarga'
-                    ? 'Email password recovery is not yet available in Phase 1 (local/private mode). Please contact your local admin or create a new account.'
-                    : 'Pemulihan kata sandi lewat email belum tersedia di Tahap 1 (mode lokal/privat). Silakan hubungi pengelola lokal atau buat akun baru.'}
-                </p>
-              )}
 
               <button
                 type="submit"

@@ -133,7 +133,7 @@ describe('Secure house photos & scoped search (E2E)', () => {
       })
       .expect(422);
 
-    // 2. Reject oversized file (>5 MB)
+    // 2. Reject oversized file (>4 MB)
     await request(app.getHttpServer())
       .post(`/api/v1/workspaces/${a.workspaceId}/houses/${houseId}/photos`)
       .set('Cookie', `pw_session=${a.sessionCookie}`)

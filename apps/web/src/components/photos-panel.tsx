@@ -51,7 +51,7 @@ export default function PhotosPanel({ workspaceId, buildingId, houseId }: Photos
     if (!file) return;
 
     if (file.size > MAX_PHOTO_BYTES) {
-      toast.warning(isEn ? 'Maximum photo size is 5 MB.' : 'Ukuran foto maksimal 5 MB.');
+      toast.warning(isEn ? 'Maximum photo size is 4 MB.' : 'Ukuran foto maksimal 4 MB.');
       return;
     }
 
