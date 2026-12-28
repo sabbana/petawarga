@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import type { AuthUserDto } from '@petawarga/contracts';
 import { randomUUID } from 'node:crypto';
 import { IsNull, Repository } from 'typeorm';
+import { extractReturningRows } from '../../common/db/pg-helpers';
 import {
   generateOpaqueToken,
   hashOpaqueToken,
@@ -21,6 +22,7 @@ import {
 import { APP_CONFIG } from '../../common/config/config.module';
 import type { AppConfig } from '../../common/config/env';
 import { ApiHttpException } from '../../common/errors/api-error';
+import { MailService } from '../mail/mail.service';
 import type { LoginDto, RegisterDto } from './auth.dto';
 import { SessionEntity } from './entities/session.entity';
 import { UserEntity } from './entities/user.entity';
@@ -37,8 +39,12 @@ function toUserDto(user: UserEntity): AuthUserDto {
     id: user.id,
     email: user.emailNormalized,
     displayName: user.displayName,
+    emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
   };
 }
+
+const PASSWORD_RESET_TTL_MINUTES = 30;
+const EMAIL_VERIFY_TTL_HOURS = 24;
 
 @Injectable()
 export class AuthService {
@@ -46,7 +52,37 @@ export class AuthService {
     @InjectRepository(UserEntity) private readonly usersRepo: Repository<UserEntity>,
     @InjectRepository(SessionEntity) private readonly sessionsRepo: Repository<SessionEntity>,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly mailService: MailService,
   ) {}
+
+  private async createActionToken(
+    userId: string,
+    purpose: 'PASSWORD_RESET' | 'EMAIL_VERIFY',
+    ttlIntervalSql: string,
+    ttlAmount: number,
+  ): Promise<string> {
+    const rawToken = generateOpaqueToken(32);
+    const tokenHash = hashOpaqueToken(rawToken);
+    await this.usersRepo.manager.transaction(async (manager) => {
+      // Invalidate any prior unused token for the same user + purpose.
+      await manager.query(
+        `
+          UPDATE auth_action_tokens
+          SET used_at = now()
+          WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL
+        `,
+        [userId, purpose],
+      );
+      await manager.query(
+        `
+          INSERT INTO auth_action_tokens (id, user_id, purpose, token_hash, expires_at)
+          VALUES ($1, $2, $3, $4, now() + ${ttlIntervalSql})
+        `,
+        [randomUUID(), userId, purpose, tokenHash, ttlAmount],
+      );
+    });
+    return rawToken;
+  }
 
   getCookieSecure(): boolean {
     return this.config.nodeEnv === 'production';
@@ -125,6 +161,19 @@ export class AuthService {
       await this.revokeByRawToken(previousRawToken);
     }
 
+    // Best-effort verification email via configured MailProvider (D35).
+    const verifyToken = await this.createActionToken(
+      user.id,
+      'EMAIL_VERIFY',
+      'make_interval(hours => $5::int)',
+      EMAIL_VERIFY_TTL_HOURS,
+    );
+    void this.mailService.sendEmailVerification({
+      to: user.emailNormalized,
+      displayName: user.displayName,
+      token: verifyToken,
+    });
+
     const issued = await this.issueSession(user.id);
     return {
       user: toUserDto(user),
@@ -155,6 +204,19 @@ export class AuthService {
     if (previousRawToken) {
       await this.revokeByRawToken(previousRawToken);
     }
+
+    // Best-effort verification email via configured MailProvider (D35).
+    const verifyToken = await this.createActionToken(
+      user.id,
+      'EMAIL_VERIFY',
+      'make_interval(hours => $5::int)',
+      EMAIL_VERIFY_TTL_HOURS,
+    );
+    void this.mailService.sendEmailVerification({
+      to: user.emailNormalized,
+      displayName: user.displayName,
+      token: verifyToken,
+    });
 
     const issued = await this.issueSession(user.id);
     return {
@@ -203,9 +265,124 @@ export class AuthService {
       userId: user.id,
       email: user.emailNormalized,
       displayName: user.displayName,
+      emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
       sessionId: session.id,
       csrfTokenHash: session.csrfTokenHash,
       rawSessionToken: rawToken,
     };
+  }
+
+  /**
+   * Anti-enumeration password reset request (D35): always succeeds identically regardless of email existence.
+   */
+  async requestPasswordReset(rawEmail: string): Promise<void> {
+    const emailNormalized = normalizeEmail(rawEmail);
+    const user = await this.usersRepo.findOne({ where: { emailNormalized } });
+    if (!user || user.status !== 'ACTIVE') {
+      return;
+    }
+    const token = await this.createActionToken(
+      user.id,
+      'PASSWORD_RESET',
+      'make_interval(mins => $5::int)',
+      PASSWORD_RESET_TTL_MINUTES,
+    );
+    await this.mailService.sendPasswordReset({
+      to: user.emailNormalized,
+      displayName: user.displayName,
+      token,
+    });
+  }
+
+  /**
+   * Consumes single-use PASSWORD_RESET token, updates Argon2id hash, and revokes ALL active sessions.
+   */
+  async resetPassword(rawToken: string, newPassword: string): Promise<void> {
+    const tokenHash = hashOpaqueToken(rawToken);
+    const nextHash = await hashPassword(newPassword);
+
+    await this.usersRepo.manager.transaction(async (manager) => {
+      const consumed = await manager.query(
+        `
+          UPDATE auth_action_tokens
+          SET used_at = now()
+          WHERE token_hash = $1
+            AND purpose = 'PASSWORD_RESET'
+            AND used_at IS NULL
+            AND expires_at > now()
+          RETURNING user_id
+        `,
+        [tokenHash],
+      );
+      const row = extractReturningRows<{ user_id: string }>(consumed)[0];
+      if (!row) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-RESET-TOKEN-INVALID', {
+          id: 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa',
+          en: 'Password reset link is invalid or expired',
+        });
+      }
+
+      await manager.query(
+        `UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1`,
+        [row.user_id, nextHash],
+      );
+      // Security: force re-authentication on all devices after password reset.
+      await manager.query(
+        `UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+        [row.user_id],
+      );
+    });
+  }
+
+  async verifyEmail(rawToken: string): Promise<void> {
+    const tokenHash = hashOpaqueToken(rawToken);
+    await this.usersRepo.manager.transaction(async (manager) => {
+      const consumed = await manager.query(
+        `
+          UPDATE auth_action_tokens
+          SET used_at = now()
+          WHERE token_hash = $1
+            AND purpose = 'EMAIL_VERIFY'
+            AND used_at IS NULL
+            AND expires_at > now()
+          RETURNING user_id
+        `,
+        [tokenHash],
+      );
+      const row = extractReturningRows<{ user_id: string }>(consumed)[0];
+      if (!row) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-VERIFY-TOKEN-INVALID', {
+          id: 'Tautan verifikasi email tidak valid atau sudah kedaluwarsa',
+          en: 'Email verification link is invalid or expired',
+        });
+      }
+      await manager.query(
+        `
+          UPDATE users
+          SET email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()
+          WHERE id = $1
+        `,
+        [row.user_id],
+      );
+    });
+  }
+
+  async resendEmailVerification(userId: string): Promise<{ sent: boolean }> {
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    if (!user || user.status !== 'ACTIVE' || user.emailVerifiedAt) {
+      return { sent: false };
+    }
+    const token = await this.createActionToken(
+      user.id,
+      'EMAIL_VERIFY',
+      'make_interval(hours => $5::int)',
+      EMAIL_VERIFY_TTL_HOURS,
+    );
+    const sent = await this.mailService.sendEmailVerification({
+      to: user.emailNormalized,
+      displayName: user.displayName,
+      token,
+    });
+    return { sent };
   }
 }

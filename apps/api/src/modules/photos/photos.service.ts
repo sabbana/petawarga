@@ -68,7 +68,7 @@ export class PhotosService {
     } catch (err) {
       if (err instanceof ImageSanitizationError) {
         throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, err.code, {
-          id: 'File gambar tidak valid atau melebihi batas 5 MB (hanya JPEG/PNG/WebP)',
+          id: 'File gambar tidak valid atau melebihi batas 4 MB (hanya JPEG/PNG/WebP)',
           en: err.message,
         });
       }

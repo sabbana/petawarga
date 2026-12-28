@@ -28,7 +28,7 @@ import { APP_CONFIG } from '../../common/config/config.module';
 import type { AppConfig } from '../../common/config/env';
 import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope } from '../../common/errors/response-envelope';
-import { LoginDto, RegisterDto } from './auth.dto';
+import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto, VerifyEmailDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { SessionGuard } from './session.guard';
 
@@ -190,7 +190,94 @@ export class AuthController {
         id: actor.userId,
         email: actor.email,
         displayName: actor.displayName,
+        emailVerifiedAt: actor.emailVerifiedAt ?? null,
       },
+    );
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @Req() req: AuthenticatedRequest,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<{ accepted: true }>> {
+    this.assertOrigin(req);
+    this.rateLimiter.check(`forgot:${req.ip ?? 'unknown'}`);
+    await this.authService.requestPasswordReset(dto.email);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-AUTH-RESET-REQUESTED',
+      {
+        id: 'Jika email terdaftar, tautan reset kata sandi telah dikirim.',
+        en: 'If the email is registered, a password reset link has been sent.',
+      },
+      { accepted: true },
+    );
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<{ reset: true }>> {
+    this.assertOrigin(req);
+    this.rateLimiter.check(`reset:${req.ip ?? 'unknown'}`);
+    await this.authService.resetPassword(dto.token, dto.newPassword);
+    this.clearSessionCookie(res);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-AUTH-RESET-DONE',
+      {
+        id: 'Kata sandi berhasil diperbarui. Silakan masuk kembali.',
+        en: 'Password updated. Please sign in again.',
+      },
+      { reset: true },
+    );
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(
+    @Body() dto: VerifyEmailDto,
+    @Req() req: AuthenticatedRequest,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<{ verified: true }>> {
+    this.assertOrigin(req);
+    this.rateLimiter.check(`verify:${req.ip ?? 'unknown'}`);
+    await this.authService.verifyEmail(dto.token);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-AUTH-EMAIL-VERIFIED',
+      {
+        id: 'Email berhasil diverifikasi.',
+        en: 'Email verified successfully.',
+      },
+      { verified: true },
+    );
+  }
+
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionGuard, CsrfGuard)
+  async resendVerification(
+    @CurrentActor() actor: AuthActor,
+    @Req() req: AuthenticatedRequest,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<{ sent: boolean }>> {
+    this.rateLimiter.check(`resend-verify:${req.ip ?? 'unknown'}`);
+    const result = await this.authService.resendEmailVerification(actor.userId);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-AUTH-VERIFY-SENT',
+      {
+        id: 'Permintaan verifikasi email diproses.',
+        en: 'Email verification request processed.',
+      },
+      result,
     );
   }
 }

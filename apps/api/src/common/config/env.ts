@@ -4,12 +4,17 @@ export interface AppConfig {
   nodeEnv: NodeEnv;
   apiPort: number;
   databaseUrl: string;
+  databaseDirectUrl: string;
   dbConnectTimeoutMs: number;
   dbStatementTimeoutMs: number;
   corsOrigin: string;
+  appPublicUrl: string;
   logLevel: string;
   photoStorageBackend: 'local' | 's3';
   photoStorageDir: string | undefined;
+  mailProvider: 'noop' | 'resend';
+  resendApiKey: string | undefined;
+  mailFrom: string;
   discoveryProvider: 'fake' | 'overture';
   overtureStacCatalogUrl: string;
   overtureRelease: string | undefined;
@@ -61,6 +66,29 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     throw new Error('DATABASE_URL must use postgres:// or postgresql:// scheme');
   }
 
+  const databaseDirectUrl = input.DATABASE_DIRECT_URL?.trim() || databaseUrl;
+  let parsedDirectUrl: URL;
+  try {
+    parsedDirectUrl = new URL(databaseDirectUrl);
+  } catch {
+    throw new Error('Invalid URL format for DATABASE_DIRECT_URL');
+  }
+  if (parsedDirectUrl.protocol !== 'postgres:' && parsedDirectUrl.protocol !== 'postgresql:') {
+    throw new Error('DATABASE_DIRECT_URL must use postgres:// or postgresql:// scheme');
+  }
+
+  const mailProviderRaw = (input.MAIL_PROVIDER ?? 'noop').trim().toLowerCase();
+  if (mailProviderRaw !== 'noop' && mailProviderRaw !== 'resend') {
+    throw new Error('Invalid MAIL_PROVIDER configuration (expected noop or resend)');
+  }
+  const resendApiKey = input.RESEND_API_KEY?.trim() || undefined;
+  if (mailProviderRaw === 'resend' && !resendApiKey) {
+    throw new Error('MAIL_PROVIDER=resend requires RESEND_API_KEY');
+  }
+  const mailFrom = input.MAIL_FROM?.trim() || 'PetaWarga <no-reply@example.test>';
+  const corsOrigin = input.CORS_ORIGIN?.trim() || 'http://localhost:4000';
+  const appPublicUrl = (input.APP_PUBLIC_URL?.trim() || corsOrigin).replace(/\/+$/, '');
+
   const discoveryProviderRaw = (input.DISCOVERY_PROVIDER ?? 'fake').trim().toLowerCase();
   if (discoveryProviderRaw !== 'fake' && discoveryProviderRaw !== 'overture') {
     throw new Error('Invalid DISCOVERY_PROVIDER configuration (expected fake or overture)');
@@ -82,6 +110,7 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     nodeEnv: nodeEnvRaw as NodeEnv,
     apiPort: parsePositiveInt(input.API_PORT, 4001, 'API_PORT', 1, 65535),
     databaseUrl,
+    databaseDirectUrl,
     dbConnectTimeoutMs: parsePositiveInt(
       input.DB_CONNECT_TIMEOUT_MS,
       5000,
@@ -96,11 +125,15 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
       100,
       60000,
     ),
-    corsOrigin: input.CORS_ORIGIN?.trim() || 'http://localhost:4000',
+    corsOrigin,
+    appPublicUrl,
     logLevel: input.LOG_LEVEL?.trim() || 'info',
     photoStorageBackend:
       (input.PHOTO_STORAGE_BACKEND ?? 'local').trim().toLowerCase() === 's3' ? 's3' : 'local',
     photoStorageDir: input.PHOTO_STORAGE_DIR?.trim() || undefined,
+    mailProvider: mailProviderRaw,
+    resendApiKey,
+    mailFrom,
     discoveryProvider: discoveryProviderRaw,
     overtureStacCatalogUrl,
     overtureRelease: input.OVERTURE_RELEASE?.trim() || undefined,

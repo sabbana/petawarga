@@ -16,6 +16,7 @@ import { BuildingProfiles1735261200010 } from './db/migrations/0010-building-pro
 import { SharedInvitations1735261200011 } from './db/migrations/0011-shared-invitations';
 import { SharingPolicy1735261200012 } from './db/migrations/0012-sharing-policy';
 import { PublicShareLinks1735261200013 } from './db/migrations/0013-public-share-links';
+import { AuthEmailTokens1735261200014 } from './db/migrations/0014-auth-email-tokens';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
@@ -26,6 +27,7 @@ import { RecognitionNotesModule } from './modules/recognition-notes/recognition-
 import { SearchModule } from './modules/search/search.module';
 import { SharingPolicyModule } from './modules/sharing-policy/sharing-policy.module';
 import { PublicShareModule } from './modules/public-share/public-share.module';
+import { MailModule } from './modules/mail/mail.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SessionEntity } from './modules/auth/entities/session.entity';
 import { UserEntity } from './modules/auth/entities/user.entity';
@@ -37,6 +39,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
 @Module({
   imports: [
     AppConfigModule,
+    MailModule,
     TypeOrmModule.forRootAsync({
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => ({
@@ -58,6 +61,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
           SharedInvitations1735261200011,
           SharingPolicy1735261200012,
           PublicShareLinks1735261200013,
+          AuthEmailTokens1735261200014,
         ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
