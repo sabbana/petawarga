@@ -1,11 +1,55 @@
 'use client';
 
-import { HeartHandshake, House, Pause, Play } from 'lucide-react';
+import { AlertTriangle, HeartHandshake, House, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 
-export type SceneMode = 'village' | 'plan';
+export type SceneMode = 'village' | 'plan' | 'incidents';
+
+interface DemoIncident {
+  id: string;
+  label: string;
+  labelEn: string;
+  badge: string;
+  badgeEn: string;
+  note: string;
+  noteEn: string;
+  color: string;
+}
+
+const DEMO_INCIDENTS: DemoIncident[] = [
+  {
+    id: 'inc-flood',
+    label: 'Genangan Gang Selatan (±45 cm)',
+    labelEn: 'South Alley Flood (±45 cm)',
+    badge: 'Tinggi · Area Genangan',
+    badgeEn: 'High · Flood Area',
+    note: 'Terverifikasi pengurus · aktif 48 jam · data rumah tetap privat.',
+    noteEn: 'Verified by admin · 48h TTL · residential data stays private.',
+    color: '#EA580C',
+  },
+  {
+    id: 'inc-bridge',
+    label: 'Jembatan Sungai Terputus',
+    labelEn: 'River Bridge Collapsed',
+    badge: 'Darurat · Ruas Jalan',
+    badgeEn: 'Critical · Road Segment',
+    note: 'Gunakan jalur timur · dapat dibagikan ke WhatsApp secara anonim.',
+    noteEn: 'Use east detour · shareable anonymously via WhatsApp.',
+    color: '#DC2626',
+  },
+  {
+    id: 'inc-tree',
+    label: 'Pohon Tumbang Dekat Pos',
+    labelEn: 'Fallen Tree Near Post',
+    badge: 'Sedang · Titik Lokasi',
+    badgeEn: 'Moderate · Point Marker',
+    note: 'Sedang ditangani warga · otomatis masuk riwayat setelah selesai.',
+    noteEn: 'In progress · moves to internal history once resolved.',
+    color: '#D97706',
+  },
+];
 
 interface DemoLot {
   id: string;
@@ -111,6 +155,7 @@ export default function VillageSceneCard({
   const [internalMode, setInternalMode] = useState<SceneMode>('village');
   const [paused, setPaused] = useState(false);
   const [selectedLotId, setSelectedLotId] = useState<string>(DEMO_LOTS[1]!.id);
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string>(DEMO_INCIDENTS[0]!.id);
 
   const mode = controlledMode ?? internalMode;
   const setMode = (next: SceneMode): void => {
@@ -122,6 +167,12 @@ export default function VillageSceneCard({
   const selectedLotLabel = isEn ? selectedLot.labelEn : selectedLot.label;
   const selectedLotStatus = isEn ? selectedLot.statusLabelEn : selectedLot.statusLabel;
   const selectedLotNote = isEn ? selectedLot.noteEn : selectedLot.note;
+
+  const selectedIncident =
+    DEMO_INCIDENTS.find((i) => i.id === selectedIncidentId) ?? DEMO_INCIDENTS[0]!;
+  const selectedIncidentLabel = isEn ? selectedIncident.labelEn : selectedIncident.label;
+  const selectedIncidentBadge = isEn ? selectedIncident.badgeEn : selectedIncident.badge;
+  const selectedIncidentNote = isEn ? selectedIncident.noteEn : selectedIncident.note;
 
   return (
     <div
@@ -164,6 +215,19 @@ export default function VillageSceneCard({
             }`}
           >
             {isEn ? 'Plan' : 'Denah'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'incidents'}
+            onClick={() => setMode('incidents')}
+            className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-[13px] ${
+              mode === 'incidents'
+                ? 'bg-destructive text-white'
+                : 'text-foreground hover:bg-destructive-surface'
+            }`}
+          >
+            {isEn ? 'Incidents' : 'Kejadian'}
           </button>
         </div>
 
@@ -344,7 +408,7 @@ export default function VillageSceneCard({
             </text>
           </g>
         </svg>
-      ) : (
+      ) : mode === 'plan' ? (
         <svg
           viewBox="0 0 460 320"
           role="img"
@@ -407,16 +471,137 @@ export default function VillageSceneCard({
             );
           })}
         </svg>
+      ) : (
+        <svg
+          viewBox="0 0 460 320"
+          role="img"
+          aria-label={
+            isEn
+              ? 'Interactive public incident layer illustration showing flood area, blocked road, and fallen tree'
+              : 'Ilustrasi layer kejadian publik menampilkan area banjir, jalan terputus, dan pohon tumbang'
+          }
+          className="absolute inset-0 h-full w-full"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <rect width="460" height="320" fill="#EFF3F1" />
+          {/* River & roads */}
+          <path d="M0 102 Q160 84 285 112 T460 94" fill="none" stroke="#B7DBF2" strokeWidth="20" />
+          <rect x="0" y="178" width="460" height="22" fill="#FFFFFF" />
+          <rect x="210" y="0" width="22" height="320" fill="#FFFFFF" />
+          {/* Subtle non-identifiable grey building footprints */}
+          {[
+            [70, 128, 42, 32],
+            [126, 126, 48, 34],
+            [258, 130, 52, 32],
+            [334, 134, 46, 30],
+            [264, 214, 54, 34],
+          ].map(([x, y, w, h], idx) => (
+            <rect key={idx} x={x} y={y} width={w} height={h} rx="4" fill="#D9E2DC" />
+          ))}
+
+          {/* Interactive Flood Polygon */}
+          <g
+            role="button"
+            tabIndex={0}
+            aria-label={isEn ? 'Flood area sample' : 'Contoh area genangan banjir'}
+            onClick={() => setSelectedIncidentId('inc-flood')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedIncidentId('inc-flood');
+              }
+            }}
+            className="cursor-pointer outline-none"
+          >
+            <polygon
+              points="76,192 192,188 198,252 84,258"
+              fill="#EA580C"
+              fillOpacity={selectedIncident.id === 'inc-flood' ? 0.42 : 0.28}
+              stroke="#EA580C"
+              strokeWidth={selectedIncident.id === 'inc-flood' ? 3.5 : 2.2}
+            />
+            <circle cx="138" cy="222" r="9" fill="#EA580C" stroke="#FFFFFF" strokeWidth="2.5" />
+          </g>
+
+          {/* Interactive Collapsed Bridge / Blocked Road LineString */}
+          <g
+            role="button"
+            tabIndex={0}
+            aria-label={isEn ? 'Collapsed bridge sample' : 'Contoh jembatan terputus'}
+            onClick={() => setSelectedIncidentId('inc-bridge')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedIncidentId('inc-bridge');
+              }
+            }}
+            className="cursor-pointer outline-none"
+          >
+            <line
+              x1="221"
+              y1="74"
+              x2="221"
+              y2="148"
+              stroke="#FFFFFF"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+            <line
+              x1="221"
+              y1="74"
+              x2="221"
+              y2="148"
+              stroke="#DC2626"
+              strokeWidth={selectedIncident.id === 'inc-bridge' ? 7 : 5}
+              strokeDasharray="10 6"
+              strokeLinecap="round"
+            />
+            <circle cx="221" cy="110" r="9.5" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2.5" />
+          </g>
+
+          {/* Interactive Fallen Tree Point */}
+          <g
+            role="button"
+            tabIndex={0}
+            aria-label={isEn ? 'Fallen tree sample' : 'Contoh pohon tumbang'}
+            onClick={() => setSelectedIncidentId('inc-tree')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedIncidentId('inc-tree');
+              }
+            }}
+            className="cursor-pointer outline-none"
+          >
+            <circle cx="348" cy="189" r="20" fill="#D97706" fillOpacity="0.22" />
+            <circle
+              cx="348"
+              cy="189"
+              r={selectedIncident.id === 'inc-tree' ? 11.5 : 9.5}
+              fill="#D97706"
+              stroke="#FFFFFF"
+              strokeWidth="2.5"
+            />
+          </g>
+        </svg>
       )}
 
       {/* Bottom floating info card + caption pill */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 p-2.5 sm:p-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-border/80 bg-surface/95 px-2.5 py-2 shadow-sm sm:flex-initial sm:max-w-[72%] sm:gap-2.5 sm:px-3 sm:py-2.5">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-surface text-accent sm:h-9 sm:w-9">
+          <span
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] sm:h-9 sm:w-9 ${
+              mode === 'incidents'
+                ? 'bg-destructive-surface text-destructive'
+                : 'bg-accent-surface text-accent'
+            }`}
+          >
             {mode === 'village' ? (
               <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-            ) : (
+            ) : mode === 'plan' ? (
               <House className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             )}
           </span>
           <div className="min-w-0">
@@ -425,14 +610,18 @@ export default function VillageSceneCard({
                 ? isEn
                   ? 'Greet & get to know'
                   : 'Saling sapa, saling kenal'
-                : selectedLotLabel}
+                : mode === 'plan'
+                  ? selectedLotLabel
+                  : selectedIncidentLabel}
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
               {mode === 'village'
                 ? isEn
                   ? 'Start from your closest neighbors.'
                   : 'Mulai dari lingkungan terdekat.'
-                : `${selectedLotStatus} · ${selectedLotNote}`}
+                : mode === 'plan'
+                  ? `${selectedLotStatus} · ${selectedLotNote}`
+                  : `${selectedIncidentBadge} · ${selectedIncidentNote}`}
             </p>
           </div>
         </div>
@@ -441,9 +630,13 @@ export default function VillageSceneCard({
             ? isEn
               ? 'Village illustration'
               : 'Ilustrasi desa'
-            : isEn
-              ? 'Plan illustration'
-              : 'Ilustrasi denah'}
+            : mode === 'plan'
+              ? isEn
+                ? 'Plan illustration'
+                : 'Ilustrasi denah'
+              : isEn
+                ? 'Incident illustration'
+                : 'Ilustrasi kejadian'}
         </span>
       </div>
     </div>

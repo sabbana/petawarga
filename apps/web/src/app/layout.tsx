@@ -37,7 +37,8 @@ function resolveMetadataBase(): URL {
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: 'PetaWarga',
-  description: 'Peta lingkungan pribadi berbasis mobile.',
+  description:
+    'Peta lingkungan privat & info kejadian darurat warga — petakan rumah dan fasilitas, kenali tetangga, dan bagikan peta banjir atau akses terputus dengan privasi terjaga.',
   manifest: '/manifest.webmanifest',
 };
 

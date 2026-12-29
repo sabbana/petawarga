@@ -830,3 +830,11 @@ Review outcome / next task:
   - `apps/web/src/components/incident-share-panel.tsx` & `map/page.tsx`: pre-fill WhatsApp/Telegram/X share message with primary active incident title.
   - `docs/DECISIONS.md` (`D37`), `docs/product/PRD_PHASE4_INCIDENTS.md`.
 - Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`12` files, `29/29` incl. `public-incident-og.spec.ts`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`14/14` static + `/incidents/[token]/opengraph-image`), live local render verified (`HTTP 200 image/png`, `312 KB`, `noindex, nofollow`, visually inspected `scratch/og-qa/incident-og-600.png` with zero watermark, synthetic Monas rows cleaned up).
+
+### 2026-12-29 / Lead Software Engineer (AI) / Landing Page Expansion Alignment (Phases 1–4)
+- Branch / commit: `main` (on top of `bf5e8f2`, awaiting PO `push`).
+- Changes:
+  - `apps/web/src/components/marketing/landing-view.tsx` & `apps/web/src/lib/i18n.tsx`: aligned hero copy (`Kenal tetangga, jaga lingkungan.` / `Know your neighbors, protect your area.`), expanded `#cara-kerja` to 4 pillars (homes & facilities + GeoJSON, private families/notes, incident & hazard layer + WhatsApp share, controlled sharing/community), added **"Dua layer terpisah, privasi tetap aman"** privacy-boundary section, and updated `communityDesc` copy.
+  - `apps/web/src/components/marketing/village-scene-card.tsx`: added interactive 3rd tab **`Kejadian` / `Incidents`** showcasing clickable flood polygon, collapsed bridge dashed line, and fallen tree point.
+  - `apps/web/src/app/layout.tsx`: updated root meta description to reflect both private neighborhood mapping and verified emergency updates.
+- Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`12/12`, `29/29`), `next build`, Playwright E2E (`2/2` in `5.4s`), `0px` horizontal overflow at `320px`/`360px`/`1280px`/`1440px`, visually inspected `landing-desktop.png`, `landing-incidents-tab-ok.png`, and `landing-mobile-360.png`.

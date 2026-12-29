@@ -1,6 +1,14 @@
 'use client';
 
-import { ArrowRight, HeartHandshake, Map, MapPinned, ShieldCheck, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Lock,
+  Map,
+  MapPinned,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
@@ -13,13 +21,34 @@ export default function LandingView() {
   const sceneRef = useRef<HTMLDivElement | null>(null);
 
   const features = [
-    { icon: MapPinned, title: t('featMapTitle'), body: t('featMapBody') },
-    { icon: Users, title: t('featFamilyTitle'), body: t('featFamilyBody') },
-    { icon: HeartHandshake, title: t('featCareTitle'), body: t('featCareBody') },
+    {
+      icon: MapPinned,
+      title: t('featMapTitle'),
+      body: t('featMapBody'),
+      tone: 'accent' as const,
+    },
+    {
+      icon: Users,
+      title: t('featFamilyTitle'),
+      body: t('featFamilyBody'),
+      tone: 'accent' as const,
+    },
+    {
+      icon: AlertTriangle,
+      title: t('featIncidentTitle'),
+      body: t('featIncidentBody'),
+      tone: 'danger' as const,
+    },
+    {
+      icon: ShieldCheck,
+      title: t('featCareTitle'),
+      body: t('featCareBody'),
+      tone: 'accent' as const,
+    },
   ];
 
-  function handleExplorePlan(): void {
-    setSceneMode('plan');
+  function handleSelectScene(next: SceneMode): void {
+    setSceneMode(next);
     sceneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
@@ -54,7 +83,7 @@ export default function LandingView() {
                 </Link>
                 <button
                   type="button"
-                  onClick={handleExplorePlan}
+                  onClick={() => handleSelectScene('plan')}
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] border border-border bg-surface px-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
                 >
                   <Map className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -81,13 +110,19 @@ export default function LandingView() {
           <section
             id="cara-kerja"
             aria-label={t('howItWorks')}
-            className="grid gap-6 border-t border-border bg-surface px-5 py-7 sm:grid-cols-3 sm:px-8"
+            className="grid gap-6 border-t border-border bg-surface px-5 py-7 sm:grid-cols-2 sm:px-8 lg:grid-cols-4"
           >
             {features.map((feature) => {
               const Icon = feature.icon;
               return (
                 <div key={feature.title} className="flex items-start gap-3.5">
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent-surface text-accent">
+                  <span
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
+                      feature.tone === 'danger'
+                        ? 'bg-destructive-surface text-destructive'
+                        : 'bg-accent-surface text-accent'
+                    }`}
+                  >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -99,6 +134,58 @@ export default function LandingView() {
                 </div>
               );
             })}
+          </section>
+
+          <section
+            aria-label={t('landingLayersTitle')}
+            className="border-t border-border bg-background/60 px-5 py-8 sm:px-8"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="max-w-2xl">
+                <h2 className="text-[18px] font-semibold tracking-tight text-foreground sm:text-[20px]">
+                  {t('landingLayersTitle')}
+                </h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                  {t('landingLayersSubtitle')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectScene('incidents')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-destructive/30 bg-destructive-surface px-3.5 text-[12px] font-semibold text-destructive transition-opacity hover:opacity-90"
+              >
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('landingTryIncidentBtn')}</span>
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[14px] border border-border bg-surface p-4 sm:p-5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-surface px-2.5 py-1 text-[11px] font-semibold text-accent">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  {t('landingLayerPrivateBadge')}
+                </span>
+                <h3 className="mt-3 text-[15px] font-semibold text-foreground">
+                  {t('landingLayerPrivateTitle')}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                  {t('landingLayerPrivateDesc')}
+                </p>
+              </div>
+
+              <div className="rounded-[14px] border border-border bg-surface p-4 sm:p-5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive-surface px-2.5 py-1 text-[11px] font-semibold text-destructive">
+                  <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                  {t('landingLayerPublicBadge')}
+                </span>
+                <h3 className="mt-3 text-[15px] font-semibold text-foreground">
+                  {t('landingLayerPublicTitle')}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                  {t('landingLayerPublicDesc')}
+                </p>
+              </div>
+            </div>
           </section>
         </main>
       </div>
