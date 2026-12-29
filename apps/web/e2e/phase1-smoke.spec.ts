@@ -11,12 +11,14 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
 
     // 0. Landing page & Login visual/interactive checks (320px & 1440px)
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Petakan banjir/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Kenal tetangga, sigap satu kampung/i })).toBeVisible();
     await page.getByRole('button', { name: /Jelajahi denah/i }).click();
     await expect(page.getByRole('tab', { name: 'Denah' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('img', { name: /Ilustrasi denah/i })).toBeVisible();
     await page.getByRole('button', { name: 'Jeda animasi' }).click();
     await expect(page.getByRole('button', { name: 'Putar animasi' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Jembatan Roboh' }).click();
+    await expect(page.getByText('Jembatan Kali Barat Terputus').first()).toBeVisible();
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const overflow = await page.evaluate(

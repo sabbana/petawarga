@@ -263,7 +263,7 @@ html,
 body {
   background-color: var(--pw-background);
   color: var(--pw-foreground);
-  overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.5;
   text-rendering: optimizeLegibility;
   font-feature-settings: "kern" 1, "liga" 1;
