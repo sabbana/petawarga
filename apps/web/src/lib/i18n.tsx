@@ -149,9 +149,10 @@ const DICTIONARIES = {
     allAreas: 'Semua area',
     // Login & Register
     loginTitle: 'Masuk ke PetaWarga',
-    loginSubtitle: 'Lanjutkan perjalanan mengenal tetanggamu.',
+    loginSubtitle: 'Buka peta tetangga privat dan pantau info insiden kampungmu.',
     registerTitle: 'Daftar PetaWarga',
-    registerSubtitle: 'Siapkan akun untuk memetakan lingkungan Anda secara privat.',
+    registerSubtitle:
+      'Buat ruang kerja untuk petakan rumah tetangga dan bagikan info insiden ke warga.',
   },
   en: {
     // Nav & shell
@@ -286,9 +287,9 @@ const DICTIONARIES = {
     allAreas: 'All areas',
     // Login & Register
     loginTitle: 'Sign in to PetaWarga',
-    loginSubtitle: 'Continue getting to know your neighbors.',
+    loginSubtitle: 'Open your private neighbor map and manage local incident alerts.',
     registerTitle: 'Create PetaWarga account',
-    registerSubtitle: 'Set up an account to map your neighborhood privately.',
+    registerSubtitle: 'Set up a workspace to map neighbor homes and share verified alerts.',
   },
 } as const;
 

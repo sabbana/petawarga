@@ -84,15 +84,19 @@ function LoginPageContent() {
         <main className="grid grid-cols-1 gap-5 p-4 sm:gap-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
           {/* Left soft sage welcome + interactive village illustration */}
           <section className="min-w-0 rounded-[20px] bg-accent-surface/65 p-4 sm:p-6">
-            <h2 className="text-[22px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
-              {t('loginTitle') === 'Sign in to PetaWarga'
-                ? 'Welcome to your neighborhood.'
-                : 'Selamat datang di lingkunganmu.'}
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1 text-[12px] font-semibold text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+              {isEn ? 'Neighborhood map & live local alerts' : 'Peta kampung & info insiden warga'}
+            </p>
+            <h2 className="mt-3 text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+              {isEn
+                ? 'Know your neighbors, catch every alert.'
+                : 'Kenal tetangga, sigap satu kampung.'}
             </h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground sm:mt-2.5 sm:text-[14px]">
-              {t('loginTitle') === 'Sign in to PetaWarga'
-                ? 'Every house has a story. Start getting to know one another.'
-                : 'Setiap rumah punya cerita. Mari mulai mengenal satu sama lain.'}
+            <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
+              {isEn
+                ? 'Pick up mapping your neighborhood, or pin floods and blocked roads to share verified alerts to WhatsApp.'
+                : 'Lanjutkan pemetaan rumah di lingkunganmu, atau tandai banjir & akses putus untuk dibagikan cepat ke grup WA.'}
             </p>
             <div className="mt-4 min-w-0 sm:mt-5">
               <VillageSceneCard compact />
@@ -222,9 +226,9 @@ function LoginPageContent() {
             <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                {t('loginTitle') === 'Sign in to PetaWarga'
-                  ? 'Private map — your data belongs only to your account. '
-                  : 'Peta pribadi — data hanya untuk akun Anda. '}
+                {isEn
+                  ? 'Private homes stay private. Public alerts are opt-in. '
+                  : 'Data rumah tetap privat. Info insiden publik hanya atas izin. '}
                 <Link href="/privacy" className="underline hover:text-foreground">
                   {t('landingPrivacyLink')}
                 </Link>

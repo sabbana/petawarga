@@ -50,15 +50,19 @@ export default function RegisterPage() {
 
         <main className="grid grid-cols-1 gap-5 p-4 sm:gap-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] md:items-center md:gap-10">
           <section className="min-w-0 rounded-[20px] bg-accent-surface/65 p-4 sm:p-6">
-            <h2 className="text-[22px] leading-[1.2] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
-              {t('registerTitle') === 'Create PetaWarga account'
-                ? 'Start with one house.'
-                : 'Mulai dari satu rumah.'}
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1 text-[12px] font-semibold text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+              {isEn ? 'Two separate layers, one map' : 'Dua layer terpisah, satu aplikasi'}
+            </p>
+            <h2 className="mt-3 text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
+              {isEn
+                ? 'Start mapping your neighborhood today.'
+                : 'Mulai petakan kampungmu hari ini.'}
             </h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground sm:mt-2.5 sm:text-[14px]">
-              {t('registerTitle') === 'Create PetaWarga account'
-                ? 'Create your private workspace. No national ID or phone number required.'
-                : 'Buat ruang kerja pribadi Anda. Tidak perlu data KTP/NIK atau nomor telepon.'}
+            <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
+              {isEn
+                ? 'Keep neighbor notes strictly private, and share flood or road-closure snapshots with residents—no national ID or phone number needed.'
+                : 'Simpan catatan tetangga di layer privat, dan bagikan snapshot banjir atau jalan putus ke warga—tanpa KTP/NIK atau nomor HP.'}
             </p>
             <div className="mt-4 min-w-0 sm:mt-5">
               <VillageSceneCard compact />
@@ -205,9 +209,9 @@ export default function RegisterPage() {
             <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                {t('registerTitle') === 'Create PetaWarga account'
-                  ? 'Private map — your data belongs only to your account. '
-                  : 'Peta pribadi — data hanya untuk akun Anda. '}
+                {isEn
+                  ? 'Private homes stay private. Public alerts are opt-in. '
+                  : 'Data rumah tetap privat. Info insiden publik hanya atas izin. '}
                 <Link href="/privacy" className="underline hover:text-foreground">
                   {t('landingPrivacyLink')}
                 </Link>
