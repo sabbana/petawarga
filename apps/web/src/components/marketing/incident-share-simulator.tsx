@@ -207,8 +207,8 @@ export default function IncidentShareSimulator() {
               }}
               className={`inline-flex min-h-[42px] items-center gap-2 rounded-[12px] border px-3.5 text-[13px] font-semibold transition-all ${
                 active
-                  ? 'border-[#B45333] bg-[#B45333] text-white shadow-sm'
-                  : 'border-[#E6DFD3] bg-surface text-foreground hover:border-[#B45333]/40 hover:bg-[#FBF0EC]/60 dark:border-border dark:hover:bg-accent-surface'
+                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                  : 'border-border bg-surface text-foreground hover:border-accent/40 hover:bg-accent-surface/60'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -221,7 +221,7 @@ export default function IncidentShareSimulator() {
       {/* 2-column Interactive Preview: Left = Incident Detail Card, Right = Safe WhatsApp/Social Snapshot */}
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Left: Incident Report Card */}
-        <article className="flex flex-col justify-between gap-4 rounded-[18px] border border-[#E6DFD3] bg-surface p-5 shadow-xs dark:border-border">
+        <article className="flex flex-col justify-between gap-4 rounded-[18px] border border-border bg-surface p-5 shadow-xs">
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -326,11 +326,11 @@ export default function IncidentShareSimulator() {
         </article>
 
         {/* Right: Redacted / Safe WhatsApp & Social Share Card Preview */}
-        <div className="flex flex-col justify-between gap-4 rounded-[18px] border border-[#E6DFD3] bg-[#F7F3EC] p-5 dark:border-border dark:bg-[#1A211D]">
+        <div className="flex flex-col justify-between gap-4 rounded-[18px] border border-border bg-background p-5">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
-                <ShareCardRadarIcon className="h-4 w-4 text-[#B45333] dark:text-[#E2A288]" />
+                <ShareCardRadarIcon className="h-4 w-4 text-accent" />
                 {isEn ? 'Safe WhatsApp / Social Snapshot' : 'Pratinjau Aman untuk WA / Sosmed'}
               </span>
               <span className="rounded-full bg-accent-surface px-2.5 py-0.5 text-[10.5px] font-semibold text-accent">
@@ -339,19 +339,19 @@ export default function IncidentShareSimulator() {
             </div>
 
             {/* Simulated WhatsApp bubble */}
-            <div className="rounded-[14px] border border-[#D4E2D7] bg-[#EAF6EC] p-3.5 text-[#172E26] shadow-xs dark:border-[#2F473A] dark:bg-[#22352B] dark:text-[#E8F1EB]">
-              <div className="rounded-[10px] border border-black/8 bg-white/85 p-3 dark:border-white/10 dark:bg-black/25">
+            <div className="rounded-[14px] border border-accent/25 bg-accent-surface/75 p-3.5 text-foreground shadow-xs">
+              <div className="rounded-[10px] border border-border bg-surface/90 p-3">
                 <p className="text-[11px] font-bold tracking-wide uppercase" style={{ color: card.color }}>
                   {label} · {status}
                 </p>
                 <p className="mt-0.5 text-[13.5px] font-bold leading-snug">{title}</p>
-                <p className="mt-1 text-[11.5px] opacity-80">{summary}</p>
-                <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10.5px] opacity-65">
+                <p className="mt-1 text-[11.5px] text-muted-foreground">{summary}</p>
+                <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10.5px] text-muted-foreground">
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   petawarga-web.vercel.app
                 </p>
               </div>
-              <pre className="mt-2.5 whitespace-pre-wrap font-sans text-[12px] leading-relaxed opacity-90">
+              <pre className="mt-2.5 whitespace-pre-wrap font-sans text-[12px] leading-relaxed text-foreground/90">
                 {redactedShareText}
               </pre>
             </div>
@@ -369,7 +369,7 @@ export default function IncidentShareSimulator() {
                 </p>
               </div>
               <div className="rounded-[10px] border border-border bg-surface/90 px-3 py-2">
-                <p className="font-semibold text-[#B45333] dark:text-[#E2A288]">
+                <p className="font-semibold text-destructive">
                   {isEn ? 'Always hidden' : 'Selalu disembunyikan'}
                 </p>
                 <p className="mt-0.5 text-muted-foreground">
@@ -386,7 +386,7 @@ export default function IncidentShareSimulator() {
             onClick={() => {
               void handleCopyPreview();
             }}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#176448] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-92 dark:bg-primary dark:text-primary-foreground"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-92"
           >
             {copied ? (
               <>

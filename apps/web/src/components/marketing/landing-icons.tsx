@@ -26,7 +26,7 @@ export function NeighborPinIcon({ className = 'h-6 w-6', ...props }: IconProps) 
       />
       <path d="M8.8 10.7 12 8.2l3.2 2.5" />
       <path d="M9.8 10.4v3.4h4.4v-3.4" />
-      <circle cx="18.2" cy="5.8" r="2.2" fill="#B45333" stroke="#B45333" />
+      <circle cx="18.2" cy="5.8" r="2.2" fill="currentColor" stroke="currentColor" />
     </svg>
   );
 }

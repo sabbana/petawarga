@@ -41,9 +41,9 @@ export default function PublicHeader({
         {showQuickAlerts && (
           <Link
             href="/#info-insiden"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#B45333]/25 bg-[#FBF0EC] px-2.5 text-[12px] font-semibold text-[#9C4428] transition-colors hover:bg-[#F6E2DA] dark:border-[#E2A288]/30 dark:bg-[#3A231B] dark:text-[#F0B7A0] sm:px-3"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-destructive/25 bg-destructive-surface px-2.5 text-[12px] font-semibold text-destructive transition-opacity hover:opacity-90 sm:px-3"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B45333] dark:bg-[#F0B7A0]" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden="true" />
             <span>{isEn ? 'Alerts' : 'Insiden'}</span>
           </Link>
         )}

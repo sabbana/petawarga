@@ -158,10 +158,10 @@ interface VillageSceneCardProps {
 
 function statusPillClasses(status: DemoAlertStatus): string {
   if (status === 'VERIFIED') {
-    return 'bg-[#FBF0EC] text-[#9C4428] border-[#B45333]/30 dark:bg-[#3A231B] dark:text-[#F0B7A0]';
+    return 'bg-destructive-surface text-destructive border-destructive/30';
   }
   if (status === 'REPORTED') {
-    return 'bg-[#FEF4DF] text-[#8A5311] border-[#D97706]/30 dark:bg-[#332714] dark:text-[#F2CE84]';
+    return 'bg-warning-surface text-warning-text border-warning/30';
   }
   return 'bg-accent-surface text-accent border-accent/25';
 }
@@ -200,7 +200,7 @@ export default function VillageSceneCard({
   return (
     <div
       data-paused={paused ? 'true' : 'false'}
-      className={`relative w-full max-w-full overflow-hidden rounded-[22px] border border-[#E4DCCE] bg-[#CFE2C4] shadow-sm dark:border-border ${
+      className={`relative w-full max-w-full overflow-hidden rounded-[22px] border border-border bg-[#CFE2C4] shadow-sm ${
         compact
           ? 'aspect-[4/3.2] min-h-[220px] sm:aspect-[4/3.1] sm:min-h-[300px]'
           : 'aspect-[4/3.2] min-h-[260px] sm:min-h-[350px] lg:min-h-[420px]'
@@ -220,7 +220,7 @@ export default function VillageSceneCard({
             onClick={() => setMode('village')}
             className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[12.5px] ${
               mode === 'village'
-                ? 'bg-[#176448] text-white'
+                ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent-surface'
             }`}
           >
@@ -233,8 +233,8 @@ export default function VillageSceneCard({
             onClick={() => setMode('incidents')}
             className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[12.5px] ${
               mode === 'incidents'
-                ? 'bg-[#B45333] text-white'
-                : 'text-foreground hover:bg-[#FBF0EC] dark:hover:bg-[#3A231B]'
+                ? 'bg-destructive text-destructive-foreground'
+                : 'text-foreground hover:bg-destructive-surface'
             }`}
           >
             {isEn ? 'Alerts' : 'Insiden'}
@@ -246,7 +246,7 @@ export default function VillageSceneCard({
             onClick={() => setMode('plan')}
             className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[12.5px] ${
               mode === 'plan'
-                ? 'bg-[#176448] text-white'
+                ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent-surface'
             }`}
           >
@@ -661,7 +661,7 @@ export default function VillageSceneCard({
           <span
             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] sm:h-9 sm:w-9 ${
               mode === 'incidents'
-                ? 'bg-[#FBF0EC] text-[#B45333] dark:bg-[#3A231B] dark:text-[#F0B7A0]'
+                ? 'bg-destructive-surface text-destructive'
                 : 'bg-accent-surface text-accent'
             }`}
           >
