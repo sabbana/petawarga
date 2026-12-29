@@ -263,8 +263,10 @@ html,
 body {
   background-color: var(--pw-background);
   color: var(--pw-foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
   overflow-x: clip;
-  line-height: 1.5;
+  line-height: 1.55;
   text-rendering: optimizeLegibility;
   font-feature-settings: "kern" 1, "liga" 1;
 }

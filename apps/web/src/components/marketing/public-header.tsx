@@ -41,7 +41,7 @@ export default function PublicHeader({
         {showQuickAlerts && (
           <Link
             href="/#info-insiden"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-destructive/25 bg-destructive-surface px-2.5 text-[12px] font-semibold text-destructive transition-opacity hover:opacity-90 sm:px-3"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-destructive/25 bg-destructive-surface px-3 text-[12.5px] font-semibold text-destructive transition-opacity hover:opacity-90 sm:text-[13px]"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden="true" />
             <span>{isEn ? 'Alerts' : 'Insiden'}</span>
@@ -50,7 +50,7 @@ export default function PublicHeader({
 
         <Link
           href="/#cara-kerja"
-          className="hidden min-h-[44px] items-center text-[13px] font-medium text-muted-foreground hover:text-foreground md:inline-flex"
+          className="hidden min-h-[44px] items-center text-[14px] font-medium text-muted-foreground hover:text-foreground md:inline-flex"
         >
           {t('howItWorks')}
         </Link>
@@ -58,7 +58,7 @@ export default function PublicHeader({
         {showQuickAlerts && (
           <Link
             href="/#faq"
-            className="hidden min-h-[44px] items-center text-[13px] font-medium text-muted-foreground hover:text-foreground md:inline-flex"
+            className="hidden min-h-[44px] items-center text-[14px] font-medium text-muted-foreground hover:text-foreground md:inline-flex"
           >
             FAQ
           </Link>
@@ -67,7 +67,7 @@ export default function PublicHeader({
         <div
           role="group"
           aria-label={isEn ? 'Language switcher' : 'Pilihan bahasa'}
-          className="inline-flex rounded-[8px] border border-border bg-background p-0.5 text-[11px] font-semibold"
+          className="inline-flex rounded-[8px] border border-border bg-background p-0.5 text-[12px] font-semibold"
         >
           <button
             type="button"
@@ -97,7 +97,7 @@ export default function PublicHeader({
 
         <Link
           href={rightHref}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent-surface sm:min-h-[42px] sm:px-4"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-surface sm:min-h-[42px] sm:px-4"
         >
           <span>{rightLabel}</span>
           {showArrow && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}

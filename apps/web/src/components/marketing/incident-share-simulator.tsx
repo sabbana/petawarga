@@ -205,7 +205,7 @@ export default function IncidentShareSimulator() {
                 setActiveId(item.id);
                 setCopied(false);
               }}
-              className={`inline-flex min-h-[42px] items-center gap-2 rounded-[12px] border px-3.5 text-[13px] font-semibold transition-all ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border px-4 text-[14px] font-semibold transition-all ${
                 active
                   ? 'border-primary bg-primary text-primary-foreground shadow-sm'
                   : 'border-border bg-surface text-foreground hover:border-accent/40 hover:bg-accent-surface/60'
@@ -224,33 +224,33 @@ export default function IncidentShareSimulator() {
         <article className="flex flex-col justify-between gap-4 rounded-[18px] border border-border bg-surface p-5 shadow-xs">
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-white"
                   style={{ backgroundColor: card.color }}
                 >
                   <ActiveIcon className="h-3.5 w-3.5" />
                   {label}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-accent-surface px-2.5 py-1 text-[11px] font-semibold text-accent">
+                <span className="inline-flex items-center rounded-full bg-accent-surface px-3 py-1 text-[12px] font-semibold text-accent">
                   {status}
                 </span>
               </div>
-              <span className="text-[11px] font-medium text-muted-foreground">
+              <span className="text-[12px] font-medium text-muted-foreground">
                 {updated} · {ttl}
               </span>
             </div>
 
             <div>
-              <h3 className="text-[18px] leading-snug font-bold tracking-tight text-foreground">
+              <h3 className="text-[19px] leading-snug font-bold tracking-tight text-foreground sm:text-[20px]">
                 {title}
               </h3>
-              <p className="mt-1 text-[12px] font-medium text-muted-foreground">
+              <p className="mt-1 text-[13px] font-medium text-muted-foreground">
                 {area} · {geomType}
               </p>
             </div>
 
-            <p className="text-[13.5px] leading-relaxed text-foreground/85">{summary}</p>
+            <p className="text-[14.5px] leading-[1.6] text-foreground/85 sm:text-[15px]">{summary}</p>
 
             {/* Mini schematic visual of the selected geometry */}
             <div className="relative h-[126px] w-full overflow-hidden rounded-[12px] border border-border bg-[#EDF2EC] dark:bg-[#19231E]">
@@ -311,13 +311,13 @@ export default function IncidentShareSimulator() {
                   </g>
                 )}
               </svg>
-              <span className="absolute right-2 bottom-2 rounded-full bg-surface/92 px-2.5 py-0.5 text-[10.5px] font-semibold text-foreground shadow-xs">
+              <span className="absolute right-2 bottom-2 rounded-full bg-surface/95 px-3 py-1 text-[12px] font-semibold text-foreground shadow-xs">
                 {metric}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[12px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[13px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
               {isEn ? 'Synthetic sample · Expires automatically' : 'Contoh simulasi · Kedaluwarsa otomatis'}
@@ -328,51 +328,51 @@ export default function IncidentShareSimulator() {
         {/* Right: Redacted / Safe WhatsApp & Social Share Card Preview */}
         <div className="flex flex-col justify-between gap-4 rounded-[18px] border border-border bg-background p-5">
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground">
                 <ShareCardRadarIcon className="h-4 w-4 text-accent" />
                 {isEn ? 'Safe WhatsApp / Social Snapshot' : 'Pratinjau Aman untuk WA / Sosmed'}
               </span>
-              <span className="rounded-full bg-accent-surface px-2.5 py-0.5 text-[10.5px] font-semibold text-accent">
+              <span className="rounded-full bg-accent-surface px-2.5 py-0.5 text-[12px] font-semibold text-accent">
                 {isEn ? 'Redacted & noindex' : 'Anonim & noindex'}
               </span>
             </div>
 
             {/* Simulated WhatsApp bubble */}
-            <div className="rounded-[14px] border border-accent/25 bg-accent-surface/75 p-3.5 text-foreground shadow-xs">
-              <div className="rounded-[10px] border border-border bg-surface/90 p-3">
-                <p className="text-[11px] font-bold tracking-wide uppercase" style={{ color: card.color }}>
+            <div className="rounded-[14px] border border-accent/25 bg-accent-surface/75 p-4 text-foreground shadow-xs">
+              <div className="rounded-[10px] border border-border bg-surface/92 p-3">
+                <p className="text-[12px] font-bold tracking-wide uppercase" style={{ color: card.color }}>
                   {label} · {status}
                 </p>
-                <p className="mt-0.5 text-[13.5px] font-bold leading-snug">{title}</p>
-                <p className="mt-1 text-[11.5px] text-muted-foreground">{summary}</p>
-                <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10.5px] text-muted-foreground">
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <p className="mt-0.5 text-[14.5px] font-bold leading-snug">{title}</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{summary}</p>
+                <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[12px] text-muted-foreground">
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   petawarga-web.vercel.app
                 </p>
               </div>
-              <pre className="mt-2.5 whitespace-pre-wrap font-sans text-[12px] leading-relaxed text-foreground/90">
+              <pre className="mt-3 whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-foreground/90">
                 {redactedShareText}
               </pre>
             </div>
 
             {/* Explicit Redaction Checklist */}
-            <div className="grid grid-cols-2 gap-2 text-[11.5px]">
-              <div className="rounded-[10px] border border-border bg-surface/90 px-3 py-2">
+            <div className="grid grid-cols-1 gap-2.5 text-[13px] sm:grid-cols-2">
+              <div className="rounded-[10px] border border-border bg-surface/90 px-3.5 py-2.5">
                 <p className="font-semibold text-accent">
                   {isEn ? 'Shown publicly' : 'Tampil di tautan publik'}
                 </p>
-                <p className="mt-0.5 text-muted-foreground">
+                <p className="mt-1 leading-relaxed text-muted-foreground">
                   {isEn
                     ? 'Incident spot, category, status, TTL & opt-in photos.'
                     : 'Lokasi kejadian, kategori, status, masa tayang & foto opt-in.'}
                 </p>
               </div>
-              <div className="rounded-[10px] border border-border bg-surface/90 px-3 py-2">
+              <div className="rounded-[10px] border border-border bg-surface/90 px-3.5 py-2.5">
                 <p className="font-semibold text-destructive">
                   {isEn ? 'Always hidden' : 'Selalu disembunyikan'}
                 </p>
-                <p className="mt-0.5 text-muted-foreground">
+                <p className="mt-1 leading-relaxed text-muted-foreground">
                   {isEn
                     ? 'Home addresses, neighbor names, private notes & reporter ID.'
                     : 'Alamat rumah, nama tetangga, catatan pribadi & identitas pelapor.'}
@@ -386,7 +386,7 @@ export default function IncidentShareSimulator() {
             onClick={() => {
               void handleCopyPreview();
             }}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-92"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-opacity hover:opacity-92"
           >
             {copied ? (
               <>

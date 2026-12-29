@@ -218,7 +218,7 @@ export default function VillageSceneCard({
             role="tab"
             aria-selected={mode === 'village'}
             onClick={() => setMode('village')}
-            className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[12.5px] ${
+            className={`min-h-[34px] rounded-[8px] px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[13px] ${
               mode === 'village'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent-surface'
@@ -231,7 +231,7 @@ export default function VillageSceneCard({
             role="tab"
             aria-selected={mode === 'incidents'}
             onClick={() => setMode('incidents')}
-            className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[12.5px] ${
+            className={`min-h-[34px] rounded-[8px] px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[13px] ${
               mode === 'incidents'
                 ? 'bg-destructive text-destructive-foreground'
                 : 'text-foreground hover:bg-destructive-surface'
@@ -244,7 +244,7 @@ export default function VillageSceneCard({
             role="tab"
             aria-selected={mode === 'plan'}
             onClick={() => setMode('plan')}
-            className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[12.5px] ${
+            className={`min-h-[34px] rounded-[8px] px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:text-[13px] ${
               mode === 'plan'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent-surface'
@@ -639,7 +639,7 @@ export default function VillageSceneCard({
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedIncidentId(item.id)}
-                className={`inline-flex min-h-[28px] items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold shadow-xs transition-transform ${statusPillClasses(
+                className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold shadow-xs transition-transform ${statusPillClasses(
                   item.status,
                 )} ${active ? 'ring-2 ring-foreground/25' : 'opacity-85 hover:opacity-100'}`}
               >
@@ -676,7 +676,7 @@ export default function VillageSceneCard({
             )}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[12px] font-semibold text-foreground sm:text-[13px]">
+            <p className="truncate text-[13px] font-semibold text-foreground sm:text-[14px]">
               {mode === 'village'
                 ? isEn
                   ? 'Warm kampung, instant alerts'
@@ -685,7 +685,7 @@ export default function VillageSceneCard({
                   ? selectedLotLabel
                   : selectedIncidentLabel}
             </p>
-            <p className="truncate text-[11px] text-muted-foreground">
+            <p className="truncate text-[12px] text-muted-foreground">
               {mode === 'village'
                 ? isEn
                   ? 'Private homes + public hazard pins in one app.'
@@ -696,7 +696,7 @@ export default function VillageSceneCard({
             </p>
           </div>
         </div>
-        <span className="hidden shrink-0 rounded-full border border-border/80 bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-sm min-[420px]:inline-flex">
+        <span className="hidden shrink-0 rounded-full border border-border/80 bg-surface/95 px-2.5 py-1 text-[12px] font-medium text-muted-foreground shadow-sm min-[420px]:inline-flex">
           {mode === 'village'
             ? isEn
               ? 'Village illustration'

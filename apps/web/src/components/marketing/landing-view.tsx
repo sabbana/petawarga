@@ -88,12 +88,12 @@ export default function LandingView() {
         <section className="overflow-hidden rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-11">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-11">
             <div className="min-w-0">
-              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[12px] font-semibold text-muted-foreground">
+              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1 text-[13px] font-semibold text-muted-foreground">
                 <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                 {isEn ? 'Neighborhood map & live local alerts' : 'Peta kampung & info insiden warga'}
               </p>
 
-              <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.03em] text-foreground sm:text-[46px]">
+              <h1 className="mt-4 text-[36px] leading-[1.1] font-bold tracking-[-0.03em] text-foreground sm:text-[48px]">
                 {isEn ? (
                   <>
                     Know your neighbors,
@@ -109,7 +109,7 @@ export default function LandingView() {
                 )}
               </h1>
 
-              <p className="mt-4 max-w-lg text-[15px] leading-[1.65] text-muted-foreground">
+              <p className="mt-4 max-w-lg text-[16px] leading-[1.65] text-muted-foreground sm:text-[17px]">
                 {isEn
                   ? 'Started for mapping neighbor homes around your block—now built for community readiness too. Keep house notes strictly private, and share verified flood or road-closure maps to WhatsApp in one tap.'
                   : 'Berawal dari peta untuk bantu pendatang baru kenal rumah tetangga di kampung, kini siap juga untuk info insiden sekitar. Catatan rumah tetap privat, sementara peta banjir atau akses putus siap dishare ke grup WA.'}
@@ -119,7 +119,7 @@ export default function LandingView() {
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/register"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-6 text-[14px] font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
                 >
                   <span>{isEn ? 'Start mapping' : 'Mulai petakan'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -127,7 +127,7 @@ export default function LandingView() {
                 <button
                   type="button"
                   onClick={handleJumpToAlerts}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] border border-border bg-background px-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] border border-border bg-background px-5 text-[15px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
                 >
                   <FloodWavePinIcon className="h-4 w-4 text-destructive" />
                   <span>{isEn ? 'View live alerts' : 'Lihat info insiden'}</span>
@@ -135,7 +135,7 @@ export default function LandingView() {
               </div>
 
               {/* Quick plan link + Privacy reassurance */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted-foreground">
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13.5px] leading-relaxed text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <PrivacyShieldLockIcon className="h-4 w-4 shrink-0 text-accent" />
                   <span>
@@ -175,13 +175,13 @@ export default function LandingView() {
                 <NeighborPinIcon className="h-6 w-6" />
               </span>
               <div className="min-w-0">
-                <span className="inline-flex rounded-full bg-accent-surface px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                <span className="inline-flex rounded-full bg-accent-surface px-3 py-0.5 text-[12px] font-semibold text-accent">
                   {isEn ? 'Private residential layer' : 'Layer hunian privat'}
                 </span>
-                <h2 className="mt-2 text-[19px] font-bold tracking-tight text-foreground">
+                <h2 className="mt-2.5 text-[20px] font-bold tracking-tight text-foreground sm:text-[21px]">
                   {isEn ? 'Connect & remember' : 'Kenal & Nyambung'}
                 </h2>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground sm:text-[15px]">
                   {isEn
                     ? 'Just moved in or helping out as local youth/RT? Pin homes, shops, prayer halls, and remember family names at your own pace—without storing NIK or leaking private notes.'
                     : 'Baru pindah rumah, anak muda kampung, atau pengurus RT? Tandai rumah, warung, dan musala sambil pelan-pelan ingat nama keluarga tetangga—tanpa perlu data KTP dan catatan selalu privat.'}
@@ -196,13 +196,13 @@ export default function LandingView() {
                 <ShareCardRadarIcon className="h-6 w-6" />
               </span>
               <div className="min-w-0">
-                <span className="inline-flex rounded-full bg-destructive-surface px-2.5 py-0.5 text-[11px] font-semibold text-destructive">
+                <span className="inline-flex rounded-full bg-destructive-surface px-3 py-0.5 text-[12px] font-semibold text-destructive">
                   {isEn ? 'Public-ready alert layer' : 'Layer insiden siap share'}
                 </span>
-                <h2 className="mt-2 text-[19px] font-bold tracking-tight text-foreground">
+                <h2 className="mt-2.5 text-[20px] font-bold tracking-tight text-foreground sm:text-[21px]">
                   {isEn ? 'Act fast & shareable' : 'Gerak Cepat & Shareable'}
                 </h2>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground sm:text-[15px]">
                   {isEn
                     ? 'Heavy rain, flooded alley, or broken bridge? Draw the affected spot once and drop a clean map link into WhatsApp, IG, or X—so neighbors instantly see where to detour.'
                     : 'Hujan deras, gang banjir, atau jembatan putus? Gambar titik atau area terdampak sekali saja lalu bagikan satu link peta ke grup WA, IG, atau X—biar warga langsung paham jalur alternatif.'}
@@ -220,18 +220,18 @@ export default function LandingView() {
           className="scroll-mt-20 rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9"
         >
           <div className="mb-5 max-w-2xl">
-            <p className="text-[12px] font-semibold tracking-wide text-accent uppercase">
+            <p className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">
               {isEn ? 'Interactive preview' : 'Coba simulasi langsung'}
             </p>
             <h2
               id="sim-heading"
-              className="mt-1 text-[24px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
+              className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[30px]"
             >
               {isEn
                 ? 'See what gets shared—and what stays protected'
                 : 'Lihat tampilan insiden & snapshot aman untuk WA'}
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-[15px] leading-[1.6] text-muted-foreground">
               {isEn
                 ? 'Switch categories below to inspect how PetaWarga packages verified incident alerts for public sharing without exposing private home addresses.'
                 : 'Pilih kategori di bawah untuk melihat bagaimana PetaWarga merangkum lokasi, status, dan masa tayang insiden agar siap dibagikan tanpa membocorkan data rumah warga.'}
@@ -248,12 +248,12 @@ export default function LandingView() {
           className="scroll-mt-20 rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9"
         >
           <div className="max-w-xl">
-            <p className="text-[12px] font-semibold tracking-wide text-accent uppercase">
+            <p className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">
               {t('howItWorks')}
             </p>
             <h2
               id="how-heading"
-              className="mt-1 text-[24px] font-bold tracking-tight text-foreground sm:text-[26px]"
+              className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[28px]"
             >
               {isEn ? 'Three quick steps, zero bureaucracy' : 'Tiga langkah ringkas, tanpa ribet'}
             </h2>
@@ -293,13 +293,13 @@ export default function LandingView() {
                   className="flex flex-col gap-3 rounded-[16px] border border-border bg-background p-5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[13px] font-bold text-accent">{step.num}</span>
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-accent-surface text-accent">
+                    <span className="font-mono text-[14px] font-bold text-accent">{step.num}</span>
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent-surface text-accent">
                       <Icon className="h-5 w-5" />
                     </span>
                   </div>
-                  <h3 className="text-[16px] font-bold text-foreground">{step.title}</h3>
-                  <p className="text-[13.5px] leading-relaxed text-muted-foreground">{step.body}</p>
+                  <h3 className="text-[17px] font-bold text-foreground sm:text-[18px]">{step.title}</h3>
+                  <p className="text-[14.5px] leading-[1.6] text-muted-foreground">{step.body}</p>
                 </li>
               );
             })}
@@ -313,13 +313,13 @@ export default function LandingView() {
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-accent uppercase">
+              <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold tracking-wide text-accent uppercase">
                 <PrivacyShieldLockIcon className="h-4 w-4" />
                 {isEn ? 'Trust & privacy architecture' : 'Arsitektur privasi & keamanan data'}
               </p>
               <h2
                 id="trust-heading"
-                className="mt-1.5 text-[24px] font-bold tracking-tight text-foreground sm:text-[28px]"
+                className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[30px]"
               >
                 {isEn
                   ? 'Two separate layers by design—not just a checkbox'
@@ -328,7 +328,7 @@ export default function LandingView() {
             </div>
             <Link
               href="/privacy"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-background px-4 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[10px] border border-border bg-background px-4 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
             >
               <span>{isEn ? 'Read privacy notice' : 'Baca pemberitahuan privasi'}</span>
               <ArrowRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
@@ -337,18 +337,18 @@ export default function LandingView() {
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {/* Layer 1: Private */}
-            <div className="rounded-[18px] border border-accent/25 bg-accent-surface/55 p-5">
+            <div className="rounded-[18px] border border-accent/25 bg-accent-surface/55 p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[11px] font-semibold text-accent shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12px] font-semibold text-accent shadow-2xs">
                   <PrivacyShieldLockIcon className="h-3.5 w-3.5" />
                   {isEn ? 'Layer 1 · Strictly Private' : 'Layer 1 · Privat & Terbatas'}
                 </span>
-                <span className="font-mono text-[11px] text-muted-foreground">default-deny</span>
+                <span className="font-mono text-[12px] text-muted-foreground">default-deny</span>
               </div>
-              <h3 className="mt-3 text-[17px] font-bold text-foreground">
+              <h3 className="mt-3.5 text-[18px] font-bold text-foreground">
                 {isEn ? 'Homes, Households & Personal Notes' : 'Hunian Warga, Keluarga & Catatan Pribadi'}
               </h3>
-              <ul className="mt-3 space-y-2 text-[13px] text-foreground/85">
+              <ul className="mt-3 space-y-2.5 text-[14.5px] leading-[1.6] text-foreground/85">
                 <li className="flex items-start gap-2">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                   <span>
@@ -369,18 +369,18 @@ export default function LandingView() {
             </div>
 
             {/* Layer 2: Public Incident */}
-            <div className="rounded-[18px] border border-destructive/25 bg-destructive-surface/60 p-5">
+            <div className="rounded-[18px] border border-destructive/25 bg-destructive-surface/60 p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[11px] font-semibold text-destructive shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12px] font-semibold text-destructive shadow-2xs">
                   <ShareCardRadarIcon className="h-3.5 w-3.5" />
                   {isEn ? 'Layer 2 · Public-Ready (Opt-in)' : 'Layer 2 · Publik Opt-in'}
                 </span>
-                <span className="font-mono text-[11px] text-muted-foreground">noindex · TTL</span>
+                <span className="font-mono text-[12px] text-muted-foreground">noindex · TTL</span>
               </div>
-              <h3 className="mt-3 text-[17px] font-bold text-foreground">
+              <h3 className="mt-3.5 text-[18px] font-bold text-foreground">
                 {isEn ? 'Verified Incidents & Expiring Share Links' : 'Laporan Insiden Terverifikasi & Masa Tayang'}
               </h3>
-              <ul className="mt-3 space-y-2 text-[13px] text-foreground/85">
+              <ul className="mt-3 space-y-2.5 text-[14.5px] leading-[1.6] text-foreground/85">
                 <li className="flex items-start gap-2">
                   <Clock className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                   <span>
@@ -409,10 +409,10 @@ export default function LandingView() {
           className="scroll-mt-20 rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9"
         >
           <div className="max-w-xl">
-            <p className="text-[12px] font-semibold tracking-wide text-accent uppercase">FAQ</p>
+            <p className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">FAQ</p>
             <h2
               id="faq-heading"
-              className="mt-1 text-[24px] font-bold tracking-tight text-foreground sm:text-[26px]"
+              className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[28px]"
             >
               {isEn ? 'Common questions about privacy & alerts' : 'Pertanyaan yang sering ditanyakan'}
             </h2>
@@ -430,7 +430,7 @@ export default function LandingView() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenFaqId(isOpen ? null : item.id)}
-                      className="flex min-h-[54px] w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-[14px] font-semibold text-foreground transition-colors hover:text-accent sm:px-5"
+                      className="flex min-h-[56px] w-full items-center justify-between gap-4 px-4 py-4 text-left text-[15px] font-semibold text-foreground transition-colors hover:text-accent sm:px-5 sm:text-[16px]"
                     >
                       <span>{isEn ? item.qEn : item.qId}</span>
                       <ChevronDown
@@ -444,7 +444,7 @@ export default function LandingView() {
                   {isOpen && (
                     <div
                       id={panelId}
-                      className="px-4 pb-4 text-[13.5px] leading-relaxed text-muted-foreground sm:px-5"
+                      className="px-4 pb-4 text-[14.5px] leading-[1.65] text-muted-foreground sm:px-5 sm:text-[15px]"
                     >
                       {isEn ? item.aEn : item.aId}
                     </div>
@@ -460,12 +460,12 @@ export default function LandingView() {
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
             <div className="max-w-md space-y-2.5">
               <BrandLogo size="md" />
-              <p className="text-[13px] leading-relaxed text-muted-foreground">
+              <p className="text-[14px] leading-relaxed text-muted-foreground">
                 {isEn
                   ? 'A community-first neighborhood GIS web app: keep residential maps private and share verified local alerts clearly when it matters.'
                   : 'Aplikasi peta komunitas berbasis web: bantu warga mengenal lingkungan secara privat dan berbagi info kejadian sekitar secara cepat dan aman.'}
               </p>
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[11.5px] font-medium text-muted-foreground">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[12px] font-medium text-muted-foreground">
                 <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                 <span>
                   {isEn
@@ -478,14 +478,14 @@ export default function LandingView() {
             <div className="flex flex-col items-start gap-3 sm:items-end">
               <Link
                 href="/register"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-primary px-5 text-[13.5px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-[12px] bg-primary px-5 text-[14.5px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
                 <span>{isEn ? 'Create your neighborhood map' : 'Buat peta lingkunganmu'}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <nav
                 aria-label={isEn ? 'Footer links' : 'Tautan footer'}
-                className="flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] font-medium text-muted-foreground"
+                className="flex flex-wrap gap-x-4 gap-y-2 text-[13.5px] font-medium text-muted-foreground"
               >
                 <Link href="/privacy" className="hover:text-foreground">
                   {t('landingPrivacyLink')}
