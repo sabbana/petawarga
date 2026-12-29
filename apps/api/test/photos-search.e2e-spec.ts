@@ -179,10 +179,12 @@ describe('Secure house photos & scoped search (E2E)', () => {
       })
       .expect(200);
 
+    expect(contentRes.headers['content-type']).toContain('image/webp');
     expect(contentRes.headers['cache-control']).toContain('private');
     expect(contentRes.headers['cache-control']).toContain('no-store');
     expect(contentRes.headers['x-content-type-options']).toBe('nosniff');
     const fetchedMeta = await sharp(contentRes.body as Buffer).metadata();
+    expect(fetchedMeta.format).toBe('webp');
     expect(fetchedMeta.exif).toBeUndefined();
 
     // 4. Cross-tenant photo metadata, content, and delete all return 404

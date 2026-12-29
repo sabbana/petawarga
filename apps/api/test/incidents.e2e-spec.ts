@@ -369,6 +369,7 @@ describe('Phase 4 Public Incidents & Hazard Layer (I01–I08 E2E)', () => {
     const pubPhotoRes = await request(app.getHttpServer())
       .get(`/api/v1/public/incidents/${shareToken}/photos/${photo.id}`)
       .expect(200);
+    expect(pubPhotoRes.headers['content-type']).toContain('image/webp');
     expect(pubPhotoRes.headers['cache-control']).toBe('private, no-store, max-age=0');
     expect(pubPhotoRes.headers['x-content-type-options']).toBe('nosniff');
     expect(pubPhotoRes.headers['x-robots-tag']).toBe('noindex, nofollow');

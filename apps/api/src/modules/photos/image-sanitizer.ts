@@ -18,8 +18,8 @@ async function loadSharp(): Promise<SharpFn> {
 
 export interface SanitizedImage {
   buffer: Buffer;
-  contentType: PhotoContentType;
-  extension: 'jpg' | 'png' | 'webp';
+  contentType: 'image/webp';
+  extension: 'webp';
   width: number;
   height: number;
   byteSize: number;
@@ -109,7 +109,8 @@ export async function sanitizeAndStripImage(input: Buffer): Promise<SanitizedIma
     );
   }
 
-  // Auto-orient into pixels first, then re-encode without calling .withMetadata() so EXIF/GPS/XMP/IPTC are stripped.
+  // Auto-orient into pixels first, then re-encode as WebP without calling .withMetadata()
+  // so EXIF/GPS/XMP/IPTC are stripped and file size stays compact with crisp quality across devices.
   const base = sharp(input, {
     limitInputPixels: MAX_INPUT_PIXELS,
     failOn: 'error',
@@ -123,23 +124,11 @@ export async function sanitizeAndStripImage(input: Buffer): Promise<SanitizedIma
     });
 
   let output: { data: Buffer; info: OutputInfo };
-  let contentType: PhotoContentType;
-  let extension: 'jpg' | 'png' | 'webp';
 
   try {
-    if (metadata.format === 'jpeg') {
-      output = await base.jpeg({ quality: 85, mozjpeg: true }).toBuffer({ resolveWithObject: true });
-      contentType = 'image/jpeg';
-      extension = 'jpg';
-    } else if (metadata.format === 'png') {
-      output = await base.png({ compressionLevel: 8 }).toBuffer({ resolveWithObject: true });
-      contentType = 'image/png';
-      extension = 'png';
-    } else {
-      output = await base.webp({ quality: 85 }).toBuffer({ resolveWithObject: true });
-      contentType = 'image/webp';
-      extension = 'webp';
-    }
+    output = await base
+      .webp({ quality: 82, effort: 4, smartSubsample: true })
+      .toBuffer({ resolveWithObject: true });
   } catch {
     throw new ImageSanitizationError('PW-PHOTO-CORRUPT', 'Image re-encoding failed');
   }
@@ -150,8 +139,8 @@ export async function sanitizeAndStripImage(input: Buffer): Promise<SanitizedIma
 
   return {
     buffer: output.data,
-    contentType,
-    extension,
+    contentType: 'image/webp',
+    extension: 'webp',
     width: output.info.width,
     height: output.info.height,
     byteSize: output.data.length,

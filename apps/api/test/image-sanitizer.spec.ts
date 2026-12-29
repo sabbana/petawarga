@@ -35,7 +35,7 @@ describe('image sanitizer (BR-12)', () => {
     });
   });
 
-  it('strips EXIF metadata including GPS tags from JPEG and preserves valid PNG/WebP', async () => {
+  it('strips EXIF metadata including GPS tags and normalizes JPEG/PNG/WebP uploads to WebP', async () => {
     const jpegWithExif = await sharp({
       create: { width: 16, height: 12, channels: 3, background: { r: 40, g: 120, b: 80 } },
     })
@@ -50,20 +50,24 @@ describe('image sanitizer (BR-12)', () => {
     expect(beforeMeta.exif).toBeDefined();
 
     const sanitized = await sanitizeAndStripImage(jpegWithExif);
-    expect(sanitized.contentType).toBe('image/jpeg');
+    expect(sanitized.contentType).toBe('image/webp');
+    expect(sanitized.extension).toBe('webp');
     expect(sanitized.width).toBe(16);
     expect(sanitized.height).toBe(12);
 
     const afterMeta = await sharp(sanitized.buffer).metadata();
+    expect(afterMeta.format).toBe('webp');
     expect(afterMeta.exif).toBeUndefined();
 
     const png = await sharp({
-      create: { width: 10, height: 10, channels: 4, background: { r: 10, g: 20, b: 30, alpha: 1 } },
+      create: { width: 10, height: 10, channels: 4, background: { r: 10, g: 20, b: 30, alpha: 0.5 } },
     })
       .png()
       .toBuffer();
     const outPng = await sanitizeAndStripImage(png);
-    expect(outPng.contentType).toBe('image/png');
+    expect(outPng.contentType).toBe('image/webp');
+    expect(outPng.extension).toBe('webp');
+    expect((await sharp(outPng.buffer).metadata()).format).toBe('webp');
 
     const webp = await sharp({
       create: { width: 10, height: 10, channels: 3, background: { r: 90, g: 50, b: 10 } },
@@ -72,5 +76,6 @@ describe('image sanitizer (BR-12)', () => {
       .toBuffer();
     const outWebp = await sanitizeAndStripImage(webp);
     expect(outWebp.contentType).toBe('image/webp');
+    expect(outWebp.extension).toBe('webp');
   });
 });
