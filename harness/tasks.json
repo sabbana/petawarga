@@ -450,6 +450,90 @@
         "date": "2026-12-28",
         "notes": "Blocked on external gates before real resident/public rollout: Cloudflare R2, Resend, distributed rate limiter, Neon scheduled backups, RT 013 Overture check, formal UU PDP & ODbL legal sign-off, and operational moderation policy."
       }
+    },
+    {
+      "id": "PW-18",
+      "depends_on": [
+        "PW-17"
+      ],
+      "title": "Phase 4 Incidents schema, geometry validation & moderation lifecycle",
+      "acceptance": "0017-incidents migration, Point/Polygon/LineString validation, category TTL, OWNER/ADMIN auto-VERIFIED vs EDITOR/VIEWER REPORTED queue, verify/reject/resolve/extend, audit",
+      "status": "in_review",
+      "phase": 4,
+      "evidence": [
+        "Migration 0017-incidents.ts (incident_reports PostGIS GiST + POINT/POLYGON/LINESTRING check + water_depth_cm check, incident_photos, incident_share_links) applied and idempotent (x2)",
+        "Contracts & GeoJSON validation (validateLineStringGeoJson, validateIncidentGeometry, stripIncidentGeometryTo2D) + IncidentsModule CRUD & If-Match transitions",
+        "Verified via incidents.spec.ts (5/5) and incidents.e2e-spec.ts (I01, I02, I03, I04, I08)"
+      ],
+      "review": {
+        "status": "pending",
+        "reviewer": "Product Owner",
+        "date": "2026-12-29",
+        "notes": "Implemented per D36 / PRD_PHASE4_INCIDENTS.md with synthetic fixtures. Awaiting PO review & push confirmation."
+      }
+    },
+    {
+      "id": "PW-19",
+      "depends_on": [
+        "PW-18"
+      ],
+      "title": "Phase 4 Incident evidence photos & anonymous public share links",
+      "acceptance": "sharp EXIF-stripped photos default public_visible=false, OWNER/ADMIN opt-in gate, OWNER-only SHA-256 hashed 24h/7d/30d share links, zero-PII/ID public endpoints, token path redaction",
+      "status": "in_review",
+      "phase": 4,
+      "evidence": [
+        "Reused OBJECT_STORAGE_PROVIDER & sanitizeAndStripImage (max 5 photos/incident, <=4 MB, EXIF/GPS stripped); public_visible defaults to false and requires OWNER/ADMIN opt-in",
+        "PublicIncidentsController (/public/incidents/:token & /photos/:photoId) with no-store, noindex/nofollow, nosniff, no-referrer, rate-limit, and trace-id.middleware.ts token redaction",
+        "Verified via incidents.e2e-spec.ts (I05, I06, I07, I08: zero PII/IDs/residential leak, EXIF stripped, instant revoke 404)"
+      ],
+      "review": {
+        "status": "pending",
+        "reviewer": "Product Owner",
+        "date": "2026-12-29",
+        "notes": "Implemented per D36. Cloudflare R2 must be configured before real-world photo uploads in production."
+      }
+    },
+    {
+      "id": "PW-20",
+      "depends_on": [
+        "PW-19"
+      ],
+      "title": "Phase 4 Incident Map UI, LineString draw tool & /incidents/[token] public page",
+      "acceptance": "Bangunan | Kejadian layer toggle, TerraDrawLineStringMode, IncidentDetailSheet, OWNER IncidentSharePanel, anonymous /incidents/[token] map, responsive 360px/393px/1280px QA",
+      "status": "in_review",
+      "phase": 4,
+      "evidence": [
+        "NeighborhoodMap updated with TerraDrawLineStringMode and incident Point/Polygon/LineString MapLibre layers; /map updated with Bangunan | Kejadian layer switcher, Aktif/Riwayat toggle, and creation bar",
+        "Added IncidentDetailSheet (verify/reject/resolve/extend + photo upload & public opt-in toggle), IncidentSharePanel (OWNER), and /incidents/[token] generic-OG noindex public map",
+        "Verified via Playwright E2E (phase1-smoke.spec.ts + phase4-incidents.spec.ts: 2/2 passed in 3.4s, 0px horizontal overflow across 320-1440px, synthetic rows cleaned)"
+      ],
+      "review": {
+        "status": "pending",
+        "reviewer": "Product Owner",
+        "date": "2026-12-29",
+        "notes": "Verified locally with synthetic fixtures. Awaiting PO review & push confirmation."
+      }
+    },
+    {
+      "id": "PW-21",
+      "depends_on": [
+        "PW-20"
+      ],
+      "title": "Phase 4 release gate",
+      "acceptance": "I01-I08 negative security/privacy matrix, full CI/CD + ESM OK, external R2/rate-limit/legal gates documented",
+      "status": "blocked",
+      "phase": 4,
+      "evidence": [
+        "docs/RELEASE_GATE_PHASE4.md",
+        "Full suite passed: db:migrate x2 (0017-incidents), lint, typecheck, unit (contracts 1/1, api 14 files 43/43, web 11 files 26/26), integration (11/11), E2E (19/19 files, 37/37 tests in 5.55s)",
+        "Production build (14 static + /incidents/[token] dynamic) + Vercel serverless bundle (124 .mjs files, ESM OK) + Playwright UI E2E (2/2 in 3.4s)"
+      ],
+      "review": {
+        "status": "blocked",
+        "reviewer": "Product Owner",
+        "date": "2026-12-29",
+        "notes": "Engineering & security verification complete with synthetic fixtures. Blocked for real-world public rollout until Cloudflare R2 (for persistent emergency photos), distributed rate limiter, Resend, Neon scheduled backups, RT 013 Overture/Protomaps, and formal UU PDP/ODbL legal review are completed."
+      }
     }
   ]
 }

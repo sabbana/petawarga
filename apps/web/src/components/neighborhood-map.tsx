@@ -1,14 +1,26 @@
 'use client';
 
-import type { BuildingGeometry, BuildingViewportItemDto } from '@petawarga/contracts';
+import type {
+  BuildingGeometry,
+  BuildingViewportItemDto,
+  IncidentGeometry,
+  IncidentReportDto,
+} from '@petawarga/contracts';
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
-import { TerraDraw, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
+import {
+  TerraDraw,
+  TerraDrawLineStringMode,
+  TerraDrawPointMode,
+  TerraDrawPolygonMode,
+  TerraDrawSelectMode,
+} from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { DeviceLocation } from '@/lib/device-location';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 import { useI18n } from '@/lib/i18n';
+import { INCIDENT_SEVERITY_COLORS } from '@/lib/incident-labels';
 import {
   DEFAULT_MAP_ZOOM,
   getAllMarkerSpriteDefinitions,
@@ -17,7 +29,8 @@ import {
 } from '@/lib/map-markers';
 import type { BasemapProviderConfig } from '@/lib/map-providers';
 
-export type DrawToolMode = 'select' | 'polygon' | 'point';
+export type DrawToolMode = 'select' | 'polygon' | 'point' | 'linestring';
+export type MapLayerMode = 'buildings' | 'incidents';
 
 export interface MapCenterTarget {
   lon: number;
@@ -30,20 +43,26 @@ export interface MapCenterTarget {
 interface NeighborhoodMapProps {
   basemap: BasemapProviderConfig;
   buildings: BuildingViewportItemDto[];
+  incidents?: IncidentReportDto[];
+  layerMode?: MapLayerMode;
   drawMode: DrawToolMode;
   selectedBuildingId: string | null;
+  selectedIncidentId?: string | null;
   centerTarget?: MapCenterTarget | null;
   userLocation?: DeviceLocation | null;
   fullscreen?: boolean;
   fitAllRequestId?: number;
   onViewportChange: (bbox: string, isZoomedOut?: boolean) => void;
   onSelectBuilding: (buildingId: string) => void;
+  onSelectIncident?: (incidentId: string) => void;
   onGeometryCreated: (geometry: BuildingGeometry, method: 'MANUAL_POLYGON' | 'MANUAL_MARKER') => void;
+  onIncidentGeometryCreated?: (geometry: IncidentGeometry) => void;
   onWebGlUnavailable: () => void;
 }
 
 const BUILDINGS_SOURCE_ID = 'pw-buildings-source';
 const POLYGON_BADGES_SOURCE_ID = 'pw-polygon-badges-source';
+const INCIDENTS_SOURCE_ID = 'pw-incidents-source';
 // Neutral synthetic default center (non-residential public/synthetic reference point).
 const DEFAULT_CENTER: [number, number] = [110.0, -7.0];
 const DEFAULT_ZOOM = DEFAULT_MAP_ZOOM;
@@ -135,6 +154,27 @@ function toPolygonBadgeCollection(
   return { type: 'FeatureCollection', features };
 }
 
+function toIncidentFeatureCollection(
+  incidents: IncidentReportDto[],
+  selectedIncidentId: string | null,
+): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: incidents.map((item) => ({
+      type: 'Feature',
+      id: item.id,
+      properties: {
+        incidentId: item.id,
+        severityColor: INCIDENT_SEVERITY_COLORS[item.severity],
+        selected: item.id === selectedIncidentId,
+        pending: item.status === 'REPORTED',
+        closed: item.status === 'RESOLVED' || item.status === 'REJECTED' || item.isExpired,
+      },
+      geometry: item.geometry as unknown as GeoJSON.Geometry,
+    })),
+  };
+}
+
 function loadSvgImage(svg: string, width: number, height: number): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image(width, height);
@@ -210,15 +250,20 @@ function clampBboxToMaxSpan(
 export default function NeighborhoodMap({
   basemap,
   buildings,
+  incidents = [],
+  layerMode = 'buildings',
   drawMode,
   selectedBuildingId,
+  selectedIncidentId = null,
   centerTarget,
   userLocation,
   fullscreen = false,
   fitAllRequestId = 0,
   onViewportChange,
   onSelectBuilding,
+  onSelectIncident,
   onGeometryCreated,
+  onIncidentGeometryCreated,
   onWebGlUnavailable,
 }: NeighborhoodMapProps) {
   const { locale } = useI18n();
@@ -235,18 +280,28 @@ export default function NeighborhoodMap({
 
   const onViewportRef = useRef(onViewportChange);
   const onSelectRef = useRef(onSelectBuilding);
+  const onSelectIncidentRef = useRef(onSelectIncident);
   const onCreatedRef = useRef(onGeometryCreated);
+  const onIncidentCreatedRef = useRef(onIncidentGeometryCreated);
   const onWebGlUnavailableRef = useRef(onWebGlUnavailable);
   onViewportRef.current = onViewportChange;
   onSelectRef.current = onSelectBuilding;
+  onSelectIncidentRef.current = onSelectIncident;
   onCreatedRef.current = onGeometryCreated;
+  onIncidentCreatedRef.current = onIncidentGeometryCreated;
   onWebGlUnavailableRef.current = onWebGlUnavailable;
 
   const buildingsRef = useRef(buildings);
+  const incidentsRef = useRef(incidents);
+  const layerModeRef = useRef(layerMode);
   const selectedIdRef = useRef(selectedBuildingId);
+  const selectedIncidentIdRef = useRef(selectedIncidentId);
   const centerTargetRef = useRef(centerTarget);
   buildingsRef.current = buildings;
+  incidentsRef.current = incidents;
+  layerModeRef.current = layerMode;
   selectedIdRef.current = selectedBuildingId;
+  selectedIncidentIdRef.current = selectedIncidentId;
   centerTargetRef.current = centerTarget;
 
   useEffect(() => {
@@ -407,6 +462,97 @@ export default function NeighborhoodMap({
             },
           });
         }
+        if (!map.getSource(INCIDENTS_SOURCE_ID)) {
+          map.addSource(INCIDENTS_SOURCE_ID, {
+            type: 'geojson',
+            data: toIncidentFeatureCollection(
+              layerModeRef.current === 'incidents' ? incidentsRef.current : [],
+              selectedIncidentIdRef.current,
+            ),
+          });
+        }
+        if (!map.getLayer('pw-incidents-fill')) {
+          map.addLayer({
+            id: 'pw-incidents-fill',
+            type: 'fill',
+            source: INCIDENTS_SOURCE_ID,
+            filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+            paint: {
+              'fill-color': ['get', 'severityColor'],
+              'fill-opacity': [
+                'case',
+                ['get', 'selected'],
+                0.55,
+                ['get', 'closed'],
+                0.18,
+                ['get', 'pending'],
+                0.22,
+                0.38,
+              ],
+            },
+          });
+        }
+        if (!map.getLayer('pw-incidents-outline')) {
+          map.addLayer({
+            id: 'pw-incidents-outline',
+            type: 'line',
+            source: INCIDENTS_SOURCE_ID,
+            filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+            paint: {
+              'line-color': ['get', 'severityColor'],
+              'line-width': ['case', ['get', 'selected'], 4, 2.5],
+            },
+          });
+        }
+        if (!map.getLayer('pw-incidents-line-casing')) {
+          map.addLayer({
+            id: 'pw-incidents-line-casing',
+            type: 'line',
+            source: INCIDENTS_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'LineString'],
+            paint: {
+              'line-color': '#FFFFFF',
+              'line-width': ['case', ['get', 'selected'], 10, 8],
+              'line-opacity': ['case', ['get', 'closed'], 0.5, 0.95],
+            },
+          });
+        }
+        if (!map.getLayer('pw-incidents-line')) {
+          map.addLayer({
+            id: 'pw-incidents-line',
+            type: 'line',
+            source: INCIDENTS_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'LineString'],
+            paint: {
+              'line-color': ['get', 'severityColor'],
+              'line-width': ['case', ['get', 'selected'], 6.5, 4.5],
+              'line-dasharray': [2, 1.2],
+              'line-opacity': ['case', ['get', 'closed'], 0.45, 1],
+            },
+          });
+        }
+        if (!map.getLayer('pw-incidents-point')) {
+          map.addLayer({
+            id: 'pw-incidents-point',
+            type: 'circle',
+            source: INCIDENTS_SOURCE_ID,
+            filter: ['==', ['geometry-type'], 'Point'],
+            paint: {
+              'circle-color': ['get', 'severityColor'],
+              'circle-radius': ['case', ['get', 'selected'], 12, 9],
+              'circle-stroke-width': 2.5,
+              'circle-stroke-color': '#FFFFFF',
+              'circle-opacity': [
+                'case',
+                ['get', 'closed'],
+                0.45,
+                ['get', 'pending'],
+                0.65,
+                1,
+              ],
+            },
+          });
+        }
       };
 
       map.on('load', () => {
@@ -420,6 +566,7 @@ export default function NeighborhoodMap({
               new TerraDrawSelectMode({ flags: {} }),
               new TerraDrawPolygonMode(),
               new TerraDrawPointMode(),
+              new TerraDrawLineStringMode(),
             ],
           });
           draw.start();
@@ -427,7 +574,17 @@ export default function NeighborhoodMap({
             const snapshot = draw.getSnapshot();
             const feature = snapshot.find((item) => item.id === id);
             if (!feature) return;
-            if (feature.geometry.type === 'Polygon') {
+            if (layerModeRef.current === 'incidents' && onIncidentCreatedRef.current) {
+              if (
+                feature.geometry.type === 'Point' ||
+                feature.geometry.type === 'Polygon' ||
+                feature.geometry.type === 'LineString'
+              ) {
+                onIncidentCreatedRef.current(
+                  feature.geometry as unknown as IncidentGeometry,
+                );
+              }
+            } else if (feature.geometry.type === 'Polygon') {
               onCreatedRef.current(
                 feature.geometry as unknown as BuildingGeometry,
                 'MANUAL_POLYGON',
@@ -454,10 +611,29 @@ export default function NeighborhoodMap({
 
       for (const layerId of ['pw-buildings-fill', 'pw-buildings-polygon-badge', 'pw-buildings-point']) {
         map.on('click', layerId, (e) => {
+          if (layerModeRef.current === 'incidents') return;
           const feat = e.features?.[0];
           const bid = feat?.properties?.buildingId;
           if (typeof bid === 'string') {
             onSelectRef.current(bid);
+          }
+        });
+        map.on('mouseenter', layerId, () => {
+          if (layerModeRef.current !== 'incidents') {
+            map.getCanvas().style.cursor = 'pointer';
+          }
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
+        });
+      }
+
+      for (const layerId of ['pw-incidents-fill', 'pw-incidents-line', 'pw-incidents-point']) {
+        map.on('click', layerId, (e) => {
+          const feat = e.features?.[0];
+          const iid = feat?.properties?.incidentId;
+          if (typeof iid === 'string' && onSelectIncidentRef.current) {
+            onSelectIncidentRef.current(iid);
           }
         });
         map.on('mouseenter', layerId, () => {
@@ -511,28 +687,48 @@ export default function NeighborhoodMap({
   useEffect(() => {
     if (!mapReady || !mapRef.current || !maplibreRef.current) return;
     if (!fitAllRequestId || fitAllRequestId === lastFitAllIdRef.current) return;
-    if (buildings.length === 0) return;
 
-    lastFitAllIdRef.current = fitAllRequestId;
     const bounds = new maplibreRef.current.LngLatBounds();
     let added = false;
-    for (const item of buildings) {
-      if (item.geometry.type === 'Point') {
-        bounds.extend([item.geometry.coordinates[0], item.geometry.coordinates[1]]);
-        added = true;
-      } else {
-        const center = getPolygonCenter(item.geometry);
-        if (center) {
-          bounds.extend(center);
+    if (layerMode === 'incidents') {
+      if (incidents.length === 0) return;
+      for (const inc of incidents) {
+        if (inc.geometry.type === 'Point') {
+          bounds.extend([inc.geometry.coordinates[0], inc.geometry.coordinates[1]]);
           added = true;
+        } else if (inc.geometry.type === 'LineString') {
+          for (const pos of inc.geometry.coordinates) {
+            bounds.extend([pos[0], pos[1]]);
+            added = true;
+          }
+        } else {
+          for (const pos of inc.geometry.coordinates[0] ?? []) {
+            bounds.extend([pos[0], pos[1]]);
+            added = true;
+          }
+        }
+      }
+    } else {
+      if (buildings.length === 0) return;
+      for (const item of buildings) {
+        if (item.geometry.type === 'Point') {
+          bounds.extend([item.geometry.coordinates[0], item.geometry.coordinates[1]]);
+          added = true;
+        } else {
+          const center = getPolygonCenter(item.geometry);
+          if (center) {
+            bounds.extend(center);
+            added = true;
+          }
         }
       }
     }
     if (added && !bounds.isEmpty()) {
+      lastFitAllIdRef.current = fitAllRequestId;
       userInteractedRef.current = true;
       mapRef.current.fitBounds(bounds, { padding: 56, maxZoom: 18, duration: 500 });
     }
-  }, [buildings, fitAllRequestId, mapReady]);
+  }, [buildings, fitAllRequestId, incidents, layerMode, mapReady]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current || !maplibreRef.current) return;
@@ -575,17 +771,26 @@ export default function NeighborhoodMap({
     if (!mapReady || !mapRef.current) return;
     const map = mapRef.current;
     let cancelled = false;
-    void ensureMarkerSpritesForBuildings(map, buildings, selectedBuildingId).then(() => {
+    const visibleBuildings = layerMode === 'buildings' ? buildings : [];
+    void ensureMarkerSpritesForBuildings(map, visibleBuildings, selectedBuildingId).then(() => {
       if (cancelled || mapRef.current !== map) return;
       const source = map.getSource(BUILDINGS_SOURCE_ID) as GeoJSONSource | undefined;
-      source?.setData(toFeatureCollection(buildings, selectedBuildingId));
+      source?.setData(toFeatureCollection(visibleBuildings, selectedBuildingId));
       const badgeSource = map.getSource(POLYGON_BADGES_SOURCE_ID) as GeoJSONSource | undefined;
-      badgeSource?.setData(toPolygonBadgeCollection(buildings, selectedBuildingId));
+      badgeSource?.setData(toPolygonBadgeCollection(visibleBuildings, selectedBuildingId));
     });
     return () => {
       cancelled = true;
     };
-  }, [buildings, mapReady, selectedBuildingId]);
+  }, [buildings, layerMode, mapReady, selectedBuildingId]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    const source = mapRef.current.getSource(INCIDENTS_SOURCE_ID) as GeoJSONSource | undefined;
+    source?.setData(
+      toIncidentFeatureCollection(layerMode === 'incidents' ? incidents : [], selectedIncidentId),
+    );
+  }, [incidents, layerMode, mapReady, selectedIncidentId]);
 
   useEffect(() => {
     if (!mapReady || !drawRef.current) return;

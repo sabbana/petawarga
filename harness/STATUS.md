@@ -1,8 +1,8 @@
 # Project state / session handoff
-Baseline 2026-12-28. `PW-00`–`PW-10`, `PW-12`, `PW-13` (`done`). `PW-11` (`blocked` on external infra/legal gates). Production live at `https://petawarga-web.vercel.app` & `https://petawarga-api.vercel.app` (synthetic data only).
-- Current phase: Phase 2 Gate (`PW-14`) → Phase 3 (`PW-15`–`PW-17`, authorized for local dev with synthetic fixtures per `D33`).
-- Current task: Executing remaining backlog (`PW-14` audit, `PW-15` closed community & metadata-only discovery, `PW-16` versioned contributions & moderation, `PW-17` Phase 3 release gate).
-- Next gate: Product Owner review & external sign-offs (Cloudflare R2, Resend, Neon scheduled backup, RT 013 Overture check, formal UU PDP & OSM ODbL legal review) before any real resident/public rollout.
+Baseline 2026-12-29. `PW-00`–`PW-10`, `PW-12`, `PW-13` (`done`). `PW-14`–`PW-16`, `PW-18`–`PW-20` (`in_review`). `PW-11`, `PW-17`, `PW-21` (`blocked` on external infra/legal gates). Production live at `https://petawarga-web.vercel.app` & `https://petawarga-api.vercel.app` (Vercel `sin1` Singapore + Neon Singapore `ap-southeast-1`, synthetic data only).
+- Current phase: Phase 4 — Layer Kejadian & Bencana Publik (`PW-18`–`PW-21`, locked via `D36`).
+- Current task: Completed `PW-18`–`PW-21` implementation, tests (`I01`–`I08`), Playwright mobile QA, and `docs/RELEASE_GATE_PHASE4.md` locally on `main` (unpushed, awaiting PO review & `push` confirmation).
+- Next gate: Product Owner review & push confirmation (Neon will auto-apply `0017-incidents.ts`), plus external production gates (**Cloudflare R2** critical for persistent incident photos, distributed rate limiter, Resend, Neon scheduled backups, RT 013 Overture check + Protomaps PMTiles, formal UU PDP & ODbL legal review) before real resident/public rollout.
 - Branch/commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
 - Tests: Full suite passed (`frozen install`, `peers` 0, `audit` 0, `lint`, `typecheck`, `db:migrate`, unit `1/1` + `18/18` + `11/11`, integration `11/11`, API E2E `27/27`, Playwright `360px` mobile E2E `1/1` in `2.1s`, `build` 8 static/dynamic routes incl. `/privacy`), plus `pg_dump`/`pg_restore` drill and Esri v2 `HTTP 200`.
 - Tests: `PW-10` unit (contracts 1/1, api 16/16, web 11/11), integration (9 files, 11/11), API E2E (10 files, 27/27), lint, typecheck, build, frozen install, peers, audit, and migration check all passed.
@@ -796,3 +796,27 @@ Review outcome / next task:
   3. Cold-start trim: skip registering 16 migration classes in `AppModule` when `VERCEL=1`, set serverless Postgres pool `max: 3` + `idleTimeoutMillis: 10_000`, and lazy-load `sharp` on first photo upload in `image-sanitizer.ts`.
   4. Frontend render/waterfall trim: expose `allWorkspaces` from `WorkspaceProvider` (removes duplicate `GET /workspaces` on `/settings`), wait for MapLibre's first real bounds before firing `fetchViewport` (eliminates wasted `DEFAULT_BBOX` call), and lazy-register only needed MapLibre marker sprites instead of decoding all 48 SVGs upfront.
 - Verification: `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 38/38`, `web 26/26`), `pnpm test:integration`, `pnpm test:e2e` (**`18/18` files, `36/36` tests, `4.85s`**), `env -u NODE_ENV pnpm build` (`14/14` static routes), `build:serverless` (`119` `.mjs`, **`ESM OK`**) — **PASS**.
+
+### 2026-12-29 / Lead Software Engineer (AI) / Phase 4 — Layer Kejadian & Bencana Publik (`PW-18`, `PW-19`, `PW-20`, `PW-21`)
+- Branch / commit: `main` (base `cc8acca`; committed locally, awaiting PO review & `push` confirmation).
+- Status: `PW-18`–`PW-20` -> `in_review`, `PW-21` -> `blocked` (automated/security/UI checks **PASS**; external R2/rate-limiter/Resend/legal gates remain open).
+- Scope / BR + I IDs: `D36`, `BR-18`–`BR-23`, `I01`–`I08` (`docs/product/PRD_PHASE4_INCIDENTS.md`, `docs/RELEASE_GATE_PHASE4.md`).
+- Files and migrations:
+  - Migration: `apps/api/src/db/migrations/0017-incidents.ts` (`incident_reports` PostGIS GiST + `POINT`/`POLYGON`/`LINESTRING` check + `water_depth_cm` check, `incident_photos` with `public_visible DEFAULT false`, `incident_share_links` SHA-256 `token_hash` & `24/168/720h` TTL), registered in `data-source.ts` and `app.module.ts`.
+  - Contracts & validation: `packages/contracts/src/index.ts`, `apps/api/src/common/validation/geojson.ts` (`validateLineStringGeoJson`, `validateIncidentGeometry`, `stripIncidentGeometryTo2D`), `apps/api/src/common/logging/trace-id.middleware.ts` (`/public/incidents/:token` redaction).
+  - API: `apps/api/src/modules/photos/photos.module.ts` (exported `OBJECT_STORAGE_PROVIDER`), `apps/api/src/modules/incidents/{incidents.dto.ts,incidents.service.ts,incidents.controller.ts,incidents.module.ts}` (`IncidentsController` + rate-limited anonymous `PublicIncidentsController`), `apps/api/vitest.e2e.config.mts` (`maxWorkers: 4`, `hookTimeout: 30000`).
+  - Web: `apps/web/src/lib/{api-client.ts,incident-labels.ts}`, `apps/web/src/components/{neighborhood-map.tsx,incident-detail-sheet.tsx,incident-share-panel.tsx,public-incident-map-view.tsx}`, `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx` (`Bangunan | Kejadian` layer toggle, `TerraDrawLineStringMode`, `Aktif | Riwayat`), `apps/web/src/app/incidents/[token]/page.tsx`.
+  - Tests & Docs: `apps/api/test/{incidents.spec.ts,incidents.e2e-spec.ts}`, `apps/web/e2e/phase4-incidents.spec.ts`, `docs/RELEASE_GATE_PHASE4.md`.
+- Commands + actual results:
+  - `pnpm db:migrate` (×2): applied `Incidents1735261200017`, repeat `No migrations are pending` — **PASS**.
+  - `pnpm lint`, `pnpm typecheck` (all 3 packages) — **PASS**.
+  - `pnpm test` (`contracts 1/1`, `api 14 files / 43/43` incl. `incidents.spec.ts`, `web 11 files / 26/26`) — **PASS**.
+  - `pnpm test:integration` (`9 files / 11/11`) — **PASS**.
+  - `pnpm test:e2e` (**`19/19` files, `37/37` tests in `5.55s`** incl. `incidents.e2e-spec.ts` covering `I01`–`I08`) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`14/14` static routes + dynamic `/incidents/[token]`) — **PASS**.
+  - `pnpm --filter @petawarga/api run build:serverless` + ESM import check (`124` `.mjs` files, **`ESM OK`**) — **PASS**.
+  - `pnpm --filter @petawarga/web test:e2e:ui` (Playwright `2/2` in `3.4s`: `phase1-smoke.spec.ts` + `phase4-incidents.spec.ts`, `0px` overflow across `320`–`1440px`, anonymous `/incidents/[token]` verified, synthetic DB rows cleaned) — **PASS**.
+- Known limitations / external gates:
+  - **Cloudflare R2 (`S3_*`)** MUST be enabled before emergency photos are uploaded in real production (`PHOTO_STORAGE_BACKEND=local` `/tmp` on Vercel is ephemeral!).
+  - Distributed rate limiter, Resend, Neon scheduled backups, RT 013 Overture/Protomaps, and formal UU PDP/ODbL legal review remain **OPEN** (`docs/RELEASE_GATE_PHASE4.md`).
+- Review outcome / next task: `PW-18`–`PW-20` `in_review`, `PW-21` `blocked` on external gates — STOP before `git push` for Product Owner review & deploy confirmation.

@@ -21,6 +21,7 @@ import {
   type CommunitySettingsDto,
   type ContributionProposalDto,
   type ContributionProposalStatus,
+  type CreateIncidentShareResponseDto,
   type CreateInvitationResponseDto,
   type CreatePublicShareResponseDto,
   type CsrfTokenDto,
@@ -32,6 +33,14 @@ import {
   type HouseNoteDto,
   type HousePhotoDto,
   type HouseRecognitionDto,
+  type IncidentCategory,
+  type IncidentGeometry,
+  type IncidentPhotoDto,
+  type IncidentReportDto,
+  type IncidentSeverity,
+  type IncidentShareLinkDto,
+  type IncidentShareTtlHours,
+  type IncidentStatus,
   type InsightsSummaryDto,
   type InvitableWorkspaceRole,
   type MappingMethod,
@@ -39,6 +48,7 @@ import {
   type MarkerImportResultDto,
   type OccupancyStatus,
   type PersonDirectoryItemDto,
+  type PublicIncidentMapDto,
   type PublicShareLinkDto,
   type PublicShareTtlDays,
   type PublicSharedPointDto,
@@ -1047,4 +1057,178 @@ export function archiveWorkspace(
     wsPath(workspaceId, '/archive'),
     { method: 'POST', ifMatch: version },
   );
+}
+
+// Phase 4 (D36 / PW-18..PW-20): Public Incidents & Hazard Layer
+export function listIncidents(
+  workspaceId: string,
+  params?: {
+    scope?: 'active' | 'history' | 'all';
+    areaId?: string;
+    category?: IncidentCategory;
+    status?: IncidentStatus;
+  },
+): Promise<IncidentReportDto[]> {
+  const qs = new URLSearchParams();
+  if (params?.scope) qs.set('scope', params.scope);
+  if (params?.areaId) qs.set('areaId', params.areaId);
+  if (params?.category) qs.set('category', params.category);
+  if (params?.status) qs.set('status', params.status);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return getList<IncidentReportDto>(wsPath(workspaceId, `/incidents${suffix}`));
+}
+
+export function getIncident(
+  workspaceId: string,
+  incidentId: string,
+): Promise<IncidentReportDto> {
+  return getDetail<IncidentReportDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}`),
+  );
+}
+
+export function createIncident(
+  workspaceId: string,
+  payload: {
+    areaId?: string | null;
+    category: IncidentCategory;
+    severity?: IncidentSeverity;
+    title: string;
+    description?: string | null;
+    waterDepthCm?: number | null;
+    ttlHours?: number;
+    geometry: IncidentGeometry;
+  },
+): Promise<IncidentReportDto> {
+  return getDetail<IncidentReportDto>(wsPath(workspaceId, '/incidents'), {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function updateIncident(
+  workspaceId: string,
+  incidentId: string,
+  version: number,
+  payload: {
+    areaId?: string | null;
+    category?: IncidentCategory;
+    severity?: IncidentSeverity;
+    status?: 'VERIFIED' | 'IN_PROGRESS';
+    title?: string;
+    description?: string | null;
+    waterDepthCm?: number | null;
+    extendHours?: number;
+    geometry?: IncidentGeometry;
+  },
+): Promise<IncidentReportDto> {
+  return getDetail<IncidentReportDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}`),
+    { method: 'PATCH', ifMatch: version, body: payload },
+  );
+}
+
+export function verifyIncident(
+  workspaceId: string,
+  incidentId: string,
+  version: number,
+): Promise<IncidentReportDto> {
+  return getDetail<IncidentReportDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}/verify`),
+    { method: 'POST', ifMatch: version },
+  );
+}
+
+export function rejectIncident(
+  workspaceId: string,
+  incidentId: string,
+  version: number,
+): Promise<IncidentReportDto> {
+  return getDetail<IncidentReportDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}/reject`),
+    { method: 'POST', ifMatch: version },
+  );
+}
+
+export function resolveIncident(
+  workspaceId: string,
+  incidentId: string,
+  version: number,
+): Promise<IncidentReportDto> {
+  return getDetail<IncidentReportDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}/resolve`),
+    { method: 'POST', ifMatch: version },
+  );
+}
+
+export function listIncidentPhotos(
+  workspaceId: string,
+  incidentId: string,
+): Promise<IncidentPhotoDto[]> {
+  return getList<IncidentPhotoDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}/photos`),
+  );
+}
+
+export function uploadIncidentPhoto(
+  workspaceId: string,
+  incidentId: string,
+  file: File,
+): Promise<IncidentPhotoDto> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return getDetail<IncidentPhotoDto>(
+    wsPath(workspaceId, `/incidents/${encodeURIComponent(incidentId)}/photos`),
+    { method: 'POST', formData },
+  );
+}
+
+export function getIncidentPhotoContentUrl(workspaceId: string, photoId: string): string {
+  return `${API_PREFIX}${wsPath(workspaceId, `/incident-photos/${encodeURIComponent(photoId)}/content`)}`;
+}
+
+export function setIncidentPhotoVisibility(
+  workspaceId: string,
+  photoId: string,
+  publicVisible: boolean,
+): Promise<IncidentPhotoDto> {
+  return getDetail<IncidentPhotoDto>(
+    wsPath(workspaceId, `/incident-photos/${encodeURIComponent(photoId)}/visibility`),
+    { method: 'PATCH', body: { publicVisible } },
+  );
+}
+
+export async function deleteIncidentPhoto(workspaceId: string, photoId: string): Promise<void> {
+  await apiRequest<unknown>(
+    wsPath(workspaceId, `/incident-photos/${encodeURIComponent(photoId)}`),
+    { method: 'DELETE' },
+  );
+}
+
+export function createIncidentShare(
+  workspaceId: string,
+  payload: { areaId?: string | null; ttlHours: IncidentShareTtlHours },
+): Promise<CreateIncidentShareResponseDto> {
+  return getDetail<CreateIncidentShareResponseDto>(wsPath(workspaceId, '/incident-shares'), {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function listIncidentShares(workspaceId: string): Promise<IncidentShareLinkDto[]> {
+  return getList<IncidentShareLinkDto>(wsPath(workspaceId, '/incident-shares'));
+}
+
+export function revokeIncidentShare(
+  workspaceId: string,
+  shareId: string,
+): Promise<IncidentShareLinkDto> {
+  return getDetail<IncidentShareLinkDto>(
+    wsPath(workspaceId, `/incident-shares/${encodeURIComponent(shareId)}`),
+    { method: 'DELETE' },
+  );
+}
+
+export function getPublicIncidentMap(token: string): Promise<PublicIncidentMapDto> {
+  return getDetail<PublicIncidentMapDto>(`/public/incidents/${encodeURIComponent(token)}`);
 }

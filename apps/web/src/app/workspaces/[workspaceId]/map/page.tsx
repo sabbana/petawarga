@@ -1,18 +1,25 @@
 'use client';
 
-import type {
-  AreaDto,
-  BuildingClassification,
-  BuildingDetailDto,
-  BuildingGeometry,
-  BuildingViewportItemDto,
-  DiscoveryJobDto,
-  OccupancyStatus,
-  RecognitionInsightsDto,
-  RecognitionStatus,
-  SearchResultItemDto,
+import {
+  INCIDENT_CATEGORIES,
+  INCIDENT_SEVERITIES,
+  type AreaDto,
+  type BuildingClassification,
+  type BuildingDetailDto,
+  type BuildingGeometry,
+  type BuildingViewportItemDto,
+  type DiscoveryJobDto,
+  type IncidentCategory,
+  type IncidentGeometry,
+  type IncidentReportDto,
+  type IncidentSeverity,
+  type OccupancyStatus,
+  type RecognitionInsightsDto,
+  type RecognitionStatus,
+  type SearchResultItemDto,
 } from '@petawarga/contracts';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Building2,
   GraduationCap,
@@ -28,8 +35,10 @@ import {
   Minimize2,
   MousePointer2,
   Pentagon,
+  Route,
   Scan,
   Search,
+  Share2,
   SlidersHorizontal,
   Store,
   Tag,
@@ -41,11 +50,12 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
 import { useI18n } from '@/lib/i18n';
-import type { DrawToolMode, MapCenterTarget } from '@/components/neighborhood-map';
+import type { DrawToolMode, MapCenterTarget, MapLayerMode } from '@/components/neighborhood-map';
 import { StatusBadge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import {
   ApiClientError,
+  createIncident,
   createManualBuilding,
   getBuildingDetail,
   getRecognitionInsights,
@@ -53,12 +63,21 @@ import {
   listBuildingsOverview,
   listBuildingsViewport,
   listDiscoveryJobs,
+  listIncidents,
   retryDiscoveryJob,
   searchWorkspace,
   startDiscoveryJob,
   updateBuildingGeometry,
 } from '@/lib/api-client';
 import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
+import {
+  formatIncidentCategory,
+  formatIncidentGeometryKind,
+  formatIncidentSeverity,
+  formatIncidentStatus,
+  formatIncidentTtlRemaining,
+  INCIDENT_SEVERITY_COLORS,
+} from '@/lib/incident-labels';
 import {
   BUILDING_FOCUS_ZOOM,
   BUILDING_TYPE_COLORS,
@@ -95,6 +114,19 @@ const BuildingDetailSheet = dynamic(() => import('@/components/building-detail-s
       Memuat detail...
     </div>
   ),
+});
+
+const IncidentDetailSheet = dynamic(() => import('@/components/incident-detail-sheet'), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-[10px] border border-border bg-surface p-4 text-[13px] text-muted-foreground">
+      Memuat detail kejadian...
+    </div>
+  ),
+});
+
+const IncidentSharePanel = dynamic(() => import('@/components/incident-share-panel'), {
+  ssr: false,
 });
 
 const CLASSIFICATIONS: Array<{ value: BuildingClassification; label: string }> = [
@@ -145,6 +177,9 @@ export default function MapPage() {
   const workspaceCtx = useWorkspaceContext();
   const currentWorkspace = workspaceCtx?.workspace ?? null;
   const isOwner = Boolean(currentWorkspace && currentWorkspace.role === 'OWNER');
+  const isModerator = Boolean(
+    currentWorkspace && (currentWorkspace.role === 'OWNER' || currentWorkspace.role === 'ADMIN'),
+  );
   const canDirectEdit = Boolean(
     !currentWorkspace ||
       currentWorkspace.role === 'OWNER' ||
@@ -152,6 +187,19 @@ export default function MapPage() {
       currentWorkspace.role === 'EDITOR',
   );
   const canManageSharing = Boolean(isOwner && currentWorkspace?.visibility === 'SHARED');
+
+  // Phase 4: Layer Kejadian & Bencana Publik state (strictly separated from private buildings)
+  const [layerMode, setLayerMode] = useState<MapLayerMode>('buildings');
+  const [incidentScope, setIncidentScope] = useState<'active' | 'history'>('active');
+  const [incidentCategoryFilter, setIncidentCategoryFilter] = useState<IncidentCategory | ''>('');
+  const [incidents, setIncidents] = useState<IncidentReportDto[]>([]);
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [incidentShareOpen, setIncidentShareOpen] = useState(false);
+  const [newIncidentTitle, setNewIncidentTitle] = useState('');
+  const [newIncidentCategory, setNewIncidentCategory] = useState<IncidentCategory>('FLOOD');
+  const [newIncidentSeverity, setNewIncidentSeverity] = useState<IncidentSeverity>('HIGH');
+  const [newIncidentDepthCm, setNewIncidentDepthCm] = useState('');
+
   const [buildings, setBuildings] = useState<BuildingViewportItemDto[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(initialBuildingId);
   const [selectedDetail, setSelectedDetail] = useState<BuildingDetailDto | null>(null);
@@ -324,6 +372,39 @@ export default function MapPage() {
       // Non-blocking for map interaction.
     }
   }, [selectedAreaId, workspaceId]);
+
+  const fetchIncidents = useCallback(async (): Promise<void> => {
+    try {
+      const items = await listIncidents(workspaceId, {
+        scope: incidentScope,
+        areaId: selectedAreaId || undefined,
+        category: incidentCategoryFilter || undefined,
+      });
+      setIncidents(items);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        router.replace('/login');
+        return;
+      }
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to load incidents.'
+            : 'Gagal memuat laporan kejadian.',
+      );
+    }
+  }, [incidentCategoryFilter, incidentScope, isEn, router, selectedAreaId, toast, workspaceId]);
+
+  useEffect(() => {
+    if (layerMode !== 'incidents') return;
+    void fetchIncidents();
+  }, [fetchIncidents, layerMode]);
+
+  const selectedIncident = useMemo(
+    () => incidents.find((item) => item.id === selectedIncidentId) ?? null,
+    [incidents, selectedIncidentId],
+  );
 
   const selectedArea = areas.find((a) => a.id === selectedAreaId);
   const latestJob = jobs[0];
@@ -620,6 +701,50 @@ export default function MapPage() {
     }
   }
 
+  async function handleIncidentGeometryCreated(geometry: IncidentGeometry): Promise<void> {
+    const title =
+      newIncidentTitle.trim() ||
+      formatIncidentCategory(newIncidentCategory, locale);
+    const depth =
+      newIncidentCategory === 'FLOOD' && newIncidentDepthCm.trim() !== ''
+        ? Number(newIncidentDepthCm.trim())
+        : null;
+    try {
+      const created = await createIncident(workspaceId, {
+        areaId: selectedAreaId || null,
+        category: newIncidentCategory,
+        severity: newIncidentSeverity,
+        title,
+        waterDepthCm: depth && Number.isFinite(depth) ? Math.round(depth) : null,
+        geometry,
+      });
+      setNewIncidentTitle('');
+      setNewIncidentDepthCm('');
+      setDrawMode('select');
+      setIncidentScope('active');
+      setSelectedIncidentId(created.id);
+      setIncidentShareOpen(false);
+      toast.success(
+        created.status === 'VERIFIED'
+          ? isEn
+            ? 'Incident reported and verified.'
+            : 'Laporan kejadian dibuat dan terverifikasi.'
+          : isEn
+            ? 'Incident submitted for admin verification.'
+            : 'Laporan kejadian dikirim, menunggu verifikasi pengurus.',
+      );
+      await fetchIncidents();
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : isEn
+            ? 'Failed to save incident report.'
+            : 'Gagal menyimpan laporan kejadian.',
+      );
+    }
+  }
+
   async function handleManualMarkerSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const lon = Number(manualLon);
@@ -628,6 +753,10 @@ export default function MapPage() {
       toast.warning(
         isEn ? 'Coordinates must be valid numbers.' : 'Koordinat harus berupa angka valid.',
       );
+      return;
+    }
+    if (layerMode === 'incidents') {
+      await handleIncidentGeometryCreated({ type: 'Point', coordinates: [lon, lat] });
       return;
     }
     await handleGeometryCreated({ type: 'Point', coordinates: [lon, lat] }, 'MANUAL_MARKER');
@@ -651,6 +780,51 @@ export default function MapPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Layer switch: Private Buildings vs Public Incidents (D36) */}
+          <div
+            className="inline-flex rounded-[8px] border border-border bg-background p-0.5"
+            role="group"
+            aria-label={isEn ? 'Map layer mode' : 'Mode layer peta'}
+          >
+            <button
+              type="button"
+              aria-pressed={layerMode === 'buildings'}
+              onClick={() => {
+                setLayerMode('buildings');
+                setDrawMode('select');
+                setIncidentShareOpen(false);
+              }}
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium sm:px-2.5 sm:text-[12px] min-[791px]:min-h-[32px] ${
+                layerMode === 'buildings'
+                  ? 'bg-surface text-foreground shadow-sm font-semibold'
+                  : 'text-muted-foreground'
+              }`}
+            >
+              <Home className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden min-[420px]:inline">
+                {isEn ? 'Buildings' : 'Bangunan'}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={layerMode === 'incidents'}
+              onClick={() => {
+                setLayerMode('incidents');
+                setDrawMode('select');
+                setSelectedBuildingId(null);
+                setUpgradingBuilding(null);
+              }}
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium sm:px-2.5 sm:text-[12px] min-[791px]:min-h-[32px] ${
+                layerMode === 'incidents'
+                  ? 'bg-destructive-surface text-destructive shadow-sm font-semibold'
+                  : 'text-muted-foreground'
+              }`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isEn ? 'Incidents' : 'Kejadian'}</span>
+            </button>
+          </div>
+
           <div
             className="inline-flex rounded-[8px] border border-border bg-background p-0.5"
             role="tablist"
@@ -722,9 +896,21 @@ export default function MapPage() {
             }}
             className="inline-flex min-h-[38px] items-center gap-1 rounded-[8px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground hover:opacity-90 sm:px-3.5 sm:text-[13px] min-[791px]:min-h-[36px]"
           >
-            <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('addHouseBtn')}</span>
-            <span className="sm:hidden">{isEn ? 'Add' : 'Tambah'}</span>
+            {layerMode === 'incidents' ? (
+              <>
+                <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {isEn ? 'Report incident' : 'Lapor kejadian'}
+                </span>
+                <span className="sm:hidden">{isEn ? 'Report' : 'Lapor'}</span>
+              </>
+            ) : (
+              <>
+                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{t('addHouseBtn')}</span>
+                <span className="sm:hidden">{isEn ? 'Add' : 'Tambah'}</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -889,7 +1075,99 @@ export default function MapPage() {
             ))}
           </div>
 
-          {viewMode === 'map' && !webGlMissing && (
+          {viewMode === 'map' && !webGlMissing && layerMode === 'incidents' && (
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              aria-label={isEn ? 'Incident map tools' : 'Alat peta kejadian'}
+            >
+              <div className="inline-flex rounded-[8px] border border-border bg-background p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setIncidentScope('active')}
+                  className={`min-h-[34px] rounded-[6px] px-2.5 text-[12px] font-medium ${
+                    incidentScope === 'active'
+                      ? 'bg-surface text-foreground shadow-sm font-semibold'
+                      : 'text-muted-foreground'
+                  }`}
+                >
+                  {isEn ? 'Active' : 'Aktif'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIncidentScope('history')}
+                  className={`min-h-[34px] rounded-[6px] px-2.5 text-[12px] font-medium ${
+                    incidentScope === 'history'
+                      ? 'bg-surface text-foreground shadow-sm font-semibold'
+                      : 'text-muted-foreground'
+                  }`}
+                >
+                  {isEn ? 'History' : 'Riwayat'}
+                </button>
+              </div>
+
+              {(
+                [
+                  { id: 'select', label: isEn ? 'Select' : 'Pilih', icon: MousePointer2 },
+                  { id: 'point', label: isEn ? 'Point' : 'Titik', icon: MapPin },
+                  { id: 'linestring', label: isEn ? 'Road / Line' : 'Ruas Jalan', icon: Route },
+                  { id: 'polygon', label: isEn ? 'Affected Area' : 'Area Genangan', icon: Pentagon },
+                ] as Array<{ id: DrawToolMode; label: string; icon: typeof MousePointer2 }>
+              ).map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => setDrawMode(tool.id)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px] ${
+                      drawMode === tool.id
+                        ? 'border-destructive bg-destructive-surface text-destructive font-semibold'
+                        : 'border-border bg-surface text-foreground hover:bg-background'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {tool.label}
+                  </button>
+                );
+              })}
+
+              <select
+                aria-label={isEn ? 'Filter incident category' : 'Filter kategori kejadian'}
+                value={incidentCategoryFilter}
+                onChange={(e) =>
+                  setIncidentCategoryFilter(e.target.value as IncidentCategory | '')
+                }
+                className="min-h-[40px] rounded-[8px] border border-border bg-background px-2.5 text-[12px] text-foreground min-[791px]:min-h-[36px] min-[791px]:text-[13px]"
+              >
+                <option value="">{isEn ? 'All categories' : 'Semua kategori'}</option>
+                {INCIDENT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {formatIncidentCategory(cat, locale)}
+                  </option>
+                ))}
+              </select>
+
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIncidentShareOpen((prev) => !prev);
+                    setSelectedIncidentId(null);
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-semibold min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px] ${
+                    incidentShareOpen
+                      ? 'border-accent bg-accent-surface text-accent'
+                      : 'border-accent/40 bg-accent-surface/60 text-accent hover:bg-accent-surface'
+                  }`}
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isEn ? 'Share Public Map' : 'Bagikan Peta Kejadian'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {viewMode === 'map' && !webGlMissing && layerMode === 'buildings' && (
             <div
               className="flex flex-wrap items-center gap-1.5"
               aria-label={isEn ? 'Map drawing tools' : 'Alat gambar peta'}
@@ -1069,23 +1347,92 @@ export default function MapPage() {
 
       {/* Inline status banners */}
       <div className="space-y-2 px-4 pt-2 empty:hidden">
+        {layerMode === 'incidents' && (drawMode !== 'select' || viewMode === 'list') && (
+          <div
+            role="region"
+            aria-label={isEn ? 'New incident details' : 'Detail kejadian baru'}
+            className="grid gap-2 rounded-[10px] border border-destructive/30 bg-surface p-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <input
+              type="text"
+              maxLength={120}
+              aria-label={isEn ? 'Incident title' : 'Judul kejadian'}
+              placeholder={
+                isEn
+                  ? 'Title (e.g. Main alley flooded 50cm)'
+                  : 'Judul (mis. Banjir gang utama 50cm)'
+              }
+              value={newIncidentTitle}
+              onChange={(e) => setNewIncidentTitle(e.target.value)}
+              className="min-h-[38px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground"
+            />
+            <select
+              aria-label={isEn ? 'Incident category' : 'Kategori kejadian'}
+              value={newIncidentCategory}
+              onChange={(e) => setNewIncidentCategory(e.target.value as IncidentCategory)}
+              className="min-h-[38px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground"
+            >
+              {INCIDENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {formatIncidentCategory(cat, locale)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={isEn ? 'Incident severity' : 'Tingkat keparahan'}
+              value={newIncidentSeverity}
+              onChange={(e) => setNewIncidentSeverity(e.target.value as IncidentSeverity)}
+              className="min-h-[38px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground"
+            >
+              {INCIDENT_SEVERITIES.map((sev) => (
+                <option key={sev} value={sev}>
+                  {formatIncidentSeverity(sev, locale)}
+                </option>
+              ))}
+            </select>
+            {newIncidentCategory === 'FLOOD' && (
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                aria-label={isEn ? 'Water depth (cm)' : 'Tinggi air (cm)'}
+                placeholder={isEn ? 'Water depth cm (opt.)' : 'Tinggi air cm (opsional)'}
+                value={newIncidentDepthCm}
+                onChange={(e) => setNewIncidentDepthCm(e.target.value)}
+                className="min-h-[38px] rounded-[8px] border border-border bg-background px-2.5 text-[13px] text-foreground"
+              />
+            )}
+          </div>
+        )}
         {viewMode === 'map' && !webGlMissing && drawMode !== 'select' && (
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-accent/25 bg-accent-surface px-3 py-2 text-[12px] text-accent"
           >
             <span>
-              {upgradingBuilding
-                ? isEn
-                  ? `Upgrade mode: draw a polygon to replace "${upgradingBuilding.label ?? 'marker'}" (same ID & data kept).`
-                  : `Mode upgrade poligon: gambar poligon untuk mengganti "${upgradingBuilding.label ?? 'penanda'}" (ID & data tetap tersimpan).`
-                : drawMode === 'polygon'
+              {layerMode === 'incidents'
+                ? drawMode === 'linestring'
                   ? isEn
-                    ? 'Polygon Mode: click building corners on the map, then click the first point or double-click to save.'
-                    : 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
-                  : isEn
-                    ? 'Marker Mode: click once at the house location on the map.'
-                    : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
+                    ? 'Road/Line Mode: click points along the blocked road or bridge, then double-click to save.'
+                    : 'Mode Ruas Jalan: ketuk titik sepanjang jalan/jembatan terputus, lalu klik ganda untuk menyimpan.'
+                  : drawMode === 'polygon'
+                    ? isEn
+                      ? 'Affected Area Mode: draw the flooded/affected polygon corners, then close to save.'
+                      : 'Mode Area Genangan: gambar sudut area terdampak pada peta, lalu tutup poligon untuk menyimpan.'
+                    : isEn
+                      ? 'Incident Point Mode: click once at the incident location on the map.'
+                      : 'Mode Titik Kejadian: ketuk satu titik di lokasi kejadian pada peta.'
+                : upgradingBuilding
+                  ? isEn
+                    ? `Upgrade mode: draw a polygon to replace "${upgradingBuilding.label ?? 'marker'}" (same ID & data kept).`
+                    : `Mode upgrade poligon: gambar poligon untuk mengganti "${upgradingBuilding.label ?? 'penanda'}" (ID & data tetap tersimpan).`
+                  : drawMode === 'polygon'
+                    ? isEn
+                      ? 'Polygon Mode: click building corners on the map, then click the first point or double-click to save.'
+                      : 'Mode Poligon: ketuk titik sudut bangunan di peta, lalu ketuk titik pertama atau klik ganda untuk menyimpan.'
+                    : isEn
+                      ? 'Marker Mode: click once at the house location on the map.'
+                      : 'Mode Penanda: ketuk satu titik di posisi rumah pada peta.'}
             </span>
             {upgradingBuilding && (
               <button
@@ -1177,8 +1524,11 @@ export default function MapPage() {
                 <NeighborhoodMap
                   basemap={activeBasemap}
                   buildings={buildings}
+                  incidents={incidents}
+                  layerMode={layerMode}
                   drawMode={drawMode}
                   selectedBuildingId={selectedBuildingId}
+                  selectedIncidentId={selectedIncidentId}
                   centerTarget={centerTarget}
                   userLocation={userLocation}
                   fullscreen={isFullscreen}
@@ -1189,8 +1539,15 @@ export default function MapPage() {
                     setIsZoomedOut(Boolean(zoomedOut));
                   }}
                   onSelectBuilding={setSelectedBuildingId}
+                  onSelectIncident={(id) => {
+                    setSelectedIncidentId(id);
+                    setIncidentShareOpen(false);
+                  }}
                   onGeometryCreated={(geom, method) => {
                     void handleGeometryCreated(geom, method);
+                  }}
+                  onIncidentGeometryCreated={(geom) => {
+                    void handleIncidentGeometryCreated(geom);
                   }}
                   onWebGlUnavailable={() => {
                     setWebGlMissing(true);
@@ -1316,8 +1673,28 @@ export default function MapPage() {
                       </div>
                     </div>
 
-                    {/* Floating building detail sheet inside fullscreen */}
-                    {selectedDetail && (
+                    {/* Floating building or incident detail sheet inside fullscreen */}
+                    {layerMode === 'incidents' && selectedIncident && (
+                      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[55dvh] overflow-y-auto rounded-t-[16px] border-t border-border bg-surface p-3 shadow-2xl min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border">
+                        <IncidentDetailSheet
+                          key={`fs-inc-${selectedIncident.id}:${selectedIncident.version}`}
+                          workspaceId={workspaceId}
+                          incident={selectedIncident}
+                          isModerator={isModerator}
+                          canEditDetails={canDirectEdit}
+                          canDeletePhoto={canDirectEdit}
+                          onUpdated={(updated, message) => {
+                            toast.success(message);
+                            setIncidents((prev) =>
+                              prev.map((item) => (item.id === updated.id ? updated : item)),
+                            );
+                            void fetchIncidents();
+                          }}
+                          onClose={() => setSelectedIncidentId(null)}
+                        />
+                      </div>
+                    )}
+                    {layerMode === 'buildings' && selectedDetail && (
                       <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[55dvh] overflow-y-auto rounded-t-[16px] border-t border-border bg-surface p-3 shadow-2xl min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border">
                         <BuildingDetailSheet
                           key={`fs-${selectedDetail.id}:${selectedDetail.version}`}
@@ -1504,7 +1881,69 @@ export default function MapPage() {
                 </div>
               </form>
 
-              {buildings.length === 0 ? (
+              {layerMode === 'incidents' ? (
+                incidents.length === 0 ? (
+                  <div className="rounded-[10px] border border-dashed border-border bg-surface p-6 text-center text-[13px] text-muted-foreground">
+                    {incidentScope === 'active'
+                      ? isEn
+                        ? 'No active incidents reported in this workspace.'
+                        : 'Belum ada laporan kejadian aktif di workspace ini.'
+                      : isEn
+                        ? 'No historical incidents yet.'
+                        : 'Belum ada riwayat kejadian.'}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {incidents.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedIncidentId(item.id);
+                          setIncidentShareOpen(false);
+                          locationRequestIdRef.current += 1;
+                          setCenterTarget({
+                            lon: item.center[0],
+                            lat: item.center[1],
+                            zoom: 16.5,
+                            requestId: locationRequestIdRef.current,
+                            animate: true,
+                          });
+                        }}
+                        className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-[10px] border p-3.5 text-left ${
+                          selectedIncidentId === item.id
+                            ? 'border-destructive bg-destructive-surface/40'
+                            : 'border-border bg-surface hover:bg-background'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[14px] font-semibold text-foreground">
+                            {item.title}
+                          </p>
+                          <p className="text-[12px] text-muted-foreground">
+                            {formatIncidentCategory(item.category, locale)} ·{' '}
+                            {formatIncidentGeometryKind(item.geometry.type, locale)} ·{' '}
+                            {formatIncidentTtlRemaining(item.expiresAt, locale)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-white"
+                            style={{ backgroundColor: INCIDENT_SEVERITY_COLORS[item.severity] }}
+                          >
+                            {formatIncidentSeverity(item.severity, locale)}
+                          </span>
+                          <StatusBadge
+                            tone={item.status === 'VERIFIED' || item.status === 'IN_PROGRESS' ? 'known' : 'candidate'}
+                          >
+                            {formatIncidentStatus(item.status, locale)}
+                          </StatusBadge>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )
+              ) : buildings.length === 0 ? (
                 <div className="rounded-[10px] border border-dashed border-border bg-surface p-6 text-center text-[13px] text-muted-foreground">
                   {isEn
                     ? 'No buildings in this viewport yet.'
@@ -1561,10 +2000,56 @@ export default function MapPage() {
 
         {/* Right contextual panel (stacked on mobile) */}
         <aside
-          aria-label={isEn ? 'Building detail panel' : 'Panel detail bangunan'}
+          aria-label={
+            layerMode === 'incidents'
+              ? isEn
+                ? 'Incident detail panel'
+                : 'Panel detail kejadian'
+              : isEn
+                ? 'Building detail panel'
+                : 'Panel detail bangunan'
+          }
           className="min-w-0 min-[791px]:max-h-[calc(100vh-190px)] min-[791px]:overflow-y-auto"
         >
-          {selectedDetail ? (
+          {layerMode === 'incidents' ? (
+            incidentShareOpen && isOwner ? (
+              <IncidentSharePanel
+                workspaceId={workspaceId}
+                workspaceName={currentWorkspace?.name ?? 'PetaWarga'}
+                areas={areas}
+                onClose={() => setIncidentShareOpen(false)}
+              />
+            ) : selectedIncident ? (
+              <IncidentDetailSheet
+                key={`${selectedIncident.id}:${selectedIncident.version}`}
+                workspaceId={workspaceId}
+                incident={selectedIncident}
+                isModerator={isModerator}
+                canEditDetails={canDirectEdit}
+                canDeletePhoto={canDirectEdit}
+                onUpdated={(updated, message) => {
+                  toast.success(message);
+                  setIncidents((prev) =>
+                    prev.map((item) => (item.id === updated.id ? updated : item)),
+                  );
+                  void fetchIncidents();
+                }}
+                onClose={() => setSelectedIncidentId(null)}
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-border bg-surface px-4 py-8 text-center">
+                <AlertTriangle className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                <p className="mt-2 text-[14px] font-semibold text-foreground">
+                  {isEn ? 'Public Incident & Hazard Layer' : 'Layer Kejadian & Darurat'}
+                </p>
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  {isEn
+                    ? 'Select an incident on the map or choose Point, Road/Line, or Affected Area to report a flood, landslide, or blocked road.'
+                    : 'Ketuk kejadian pada peta atau pilih Titik, Ruas Jalan, atau Area Genangan untuk melaporkan banjir, longsor, atau jalan terputus.'}
+                </p>
+              </div>
+            )
+          ) : selectedDetail ? (
             <BuildingDetailSheet
               key={`${selectedDetail.id}:${selectedDetail.version}`}
               workspaceId={workspaceId}
