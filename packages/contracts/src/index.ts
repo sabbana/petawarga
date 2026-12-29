@@ -641,3 +641,145 @@ export interface ContributionProposalDto {
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * Phase 4 (D36 / PW-18..PW-21): Layer Kejadian & Bencana Publik.
+ * Strictly isolated from residential/household/notes/recognition tables (BR-18..BR-23).
+ */
+export interface GeoJsonLineString {
+  type: 'LineString';
+  coordinates: GeoJsonPosition[];
+}
+
+export type IncidentGeometry = GeoJsonPoint | GeoJsonPolygon | GeoJsonLineString;
+
+export type IncidentCategory =
+  | 'FLOOD'
+  | 'BRIDGE_COLLAPSE'
+  | 'LANDSLIDE'
+  | 'FALLEN_TREE'
+  | 'FIRE'
+  | 'ROAD_BLOCKED'
+  | 'OTHER';
+
+export const INCIDENT_CATEGORIES: readonly IncidentCategory[] = [
+  'FLOOD',
+  'BRIDGE_COLLAPSE',
+  'LANDSLIDE',
+  'FALLEN_TREE',
+  'FIRE',
+  'ROAD_BLOCKED',
+  'OTHER',
+];
+
+export type IncidentSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export const INCIDENT_SEVERITIES: readonly IncidentSeverity[] = [
+  'LOW',
+  'MEDIUM',
+  'HIGH',
+  'CRITICAL',
+];
+
+export type IncidentStatus = 'REPORTED' | 'VERIFIED' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED';
+
+export const INCIDENT_STATUSES: readonly IncidentStatus[] = [
+  'REPORTED',
+  'VERIFIED',
+  'IN_PROGRESS',
+  'RESOLVED',
+  'REJECTED',
+];
+
+/** Category-based default active TTL in hours (D36). */
+export const INCIDENT_DEFAULT_TTL_HOURS: Record<IncidentCategory, number> = {
+  FIRE: 24,
+  FLOOD: 48,
+  FALLEN_TREE: 72,
+  ROAD_BLOCKED: 72,
+  LANDSLIDE: 168,
+  BRIDGE_COLLAPSE: 720,
+  OTHER: 72,
+};
+
+export const INCIDENT_SHARE_TTL_HOURS_OPTIONS = [24, 168, 720] as const;
+export type IncidentShareTtlHours = (typeof INCIDENT_SHARE_TTL_HOURS_OPTIONS)[number];
+export const INCIDENT_MAX_PHOTOS = 5;
+
+export interface IncidentReportDto {
+  id: string;
+  workspaceId: string;
+  areaId: string | null;
+  areaName: string | null;
+  category: IncidentCategory;
+  severity: IncidentSeverity;
+  status: IncidentStatus;
+  title: string;
+  description: string | null;
+  waterDepthCm: number | null;
+  geometry: IncidentGeometry;
+  center: GeoJsonPosition;
+  reportedByUserId: string;
+  verifiedByUserId: string | null;
+  verifiedAt: string | null;
+  expiresAt: string;
+  resolvedAt: string | null;
+  isExpired: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IncidentPhotoDto {
+  id: string;
+  incidentId: string;
+  contentType: PhotoContentType;
+  byteSize: number;
+  width: number;
+  height: number;
+  publicVisible: boolean;
+  createdAt: string;
+}
+
+export interface IncidentShareLinkDto {
+  id: string;
+  areaId: string | null;
+  areaName: string | null;
+  ttlHours: number;
+  expiresAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateIncidentShareResponseDto {
+  share: IncidentShareLinkDto;
+  /** Plaintext opaque token returned strictly once; server stores SHA-256 hash only. */
+  shareToken: string;
+}
+
+/**
+ * Strictly anonymous public incident representation (BR-18..BR-21).
+ * Never exposes reporter/approver identity, workspaceId, incidentId, or residential/PII data.
+ */
+export interface PublicIncidentItemDto {
+  category: IncidentCategory;
+  severity: IncidentSeverity;
+  status: 'VERIFIED' | 'IN_PROGRESS';
+  title: string;
+  description: string | null;
+  waterDepthCm: number | null;
+  geometry: IncidentGeometry;
+  center: GeoJsonPosition;
+  verifiedAt: string | null;
+  expiresAt: string;
+  /** Relative proxy URLs for explicitly opted-in EXIF-stripped photos only. */
+  photoUrls: string[];
+}
+
+export interface PublicIncidentMapDto {
+  workspaceName: string;
+  areaName: string | null;
+  expiresAt: string;
+  generatedAt: string;
+  items: PublicIncidentItemDto[];
+}

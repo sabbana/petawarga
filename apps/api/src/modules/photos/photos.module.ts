@@ -26,6 +26,6 @@ import { readS3ConfigFromEnv, S3CompatibleStorageProvider } from './s3-storage.p
       },
     },
   ],
-  exports: [PhotosService],
+  exports: [PhotosService, OBJECT_STORAGE_PROVIDER],
 })
 export class PhotosModule {}

@@ -19,6 +19,7 @@ import { PublicShareLinks1735261200013 } from './db/migrations/0013-public-share
 import { AuthEmailTokens1735261200014 } from './db/migrations/0014-auth-email-tokens';
 import { CommunityDiscovery1735261200015 } from './db/migrations/0015-community-discovery';
 import { Contributions1735261200016 } from './db/migrations/0016-contributions';
+import { Incidents1735261200017 } from './db/migrations/0017-incidents';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
@@ -32,6 +33,7 @@ import { RecognitionNotesModule } from './modules/recognition-notes/recognition-
 import { SearchModule } from './modules/search/search.module';
 import { SharingPolicyModule } from './modules/sharing-policy/sharing-policy.module';
 import { PublicShareModule } from './modules/public-share/public-share.module';
+import { IncidentsModule } from './modules/incidents/incidents.module';
 import { MailModule } from './modules/mail/mail.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SessionEntity } from './modules/auth/entities/session.entity';
@@ -73,6 +75,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 AuthEmailTokens1735261200014,
                 CommunityDiscovery1735261200015,
                 Contributions1735261200016,
+                Incidents1735261200017,
               ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,
@@ -98,6 +101,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     MarkerTransferModule,
     CommunityModule,
     ContributionsModule,
+    IncidentsModule,
   ],
 })
 export class AppModule implements NestModule {

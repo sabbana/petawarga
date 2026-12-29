@@ -29,7 +29,9 @@ export class TraceIdMiddleware implements NestMiddleware {
         typeof req.route === 'object' && req.route !== null && 'path' in req.route
           ? String((req.route as { path: unknown }).path)
           : req.path;
-      const routePath = rawPath.replace(/(\/public\/shares\/)[^/]+/, '$1:token');
+      const routePath = rawPath
+        .replace(/(\/public\/shares\/)[^/]+/, '$1:token')
+        .replace(/(\/public\/incidents\/)[^/]+/, '$1:token');
       const entry = {
         trace_id: traceId,
         service: 'petawarga-api',

@@ -3,10 +3,12 @@ import {
   BUILDING_MAX_VERTICES,
   type AreaBoundary,
   type BuildingGeometry,
+  type GeoJsonLineString,
   type GeoJsonMultiPolygon,
   type GeoJsonPoint,
   type GeoJsonPolygon,
   type GeoJsonPosition,
+  type IncidentGeometry,
   type MappingMethod,
   VIEWPORT_MAX_SPAN_DEG,
 } from '@petawarga/contracts';
@@ -170,6 +172,64 @@ export function validateBuildingGeometryForMethod(
     return validatePointGeoJson(geometry);
   }
   return validateAreaBoundaryGeoJson(geometry, BUILDING_MAX_VERTICES);
+}
+
+export function validateLineStringGeoJson(
+  input: unknown,
+  maxVertices = BUILDING_MAX_VERTICES,
+): GeometryValidationResult {
+  if (typeof input !== 'object' || input === null) {
+    return { valid: false, error: 'Geometry must be a GeoJSON LineString object' };
+  }
+  const candidate = input as Partial<GeoJsonLineString>;
+  if (candidate.type !== 'LineString' || !Array.isArray(candidate.coordinates)) {
+    return { valid: false, error: 'LineString geometry must include a coordinates array' };
+  }
+  if (candidate.coordinates.length < 2) {
+    return { valid: false, error: 'LineString must contain at least 2 coordinates' };
+  }
+  if (candidate.coordinates.length > maxVertices) {
+    return {
+      valid: false,
+      error: `LineString exceeds maximum allowed vertex count (${maxVertices})`,
+    };
+  }
+  for (const pos of candidate.coordinates) {
+    if (!isValidPosition(pos)) {
+      return {
+        valid: false,
+        error: 'Coordinates must be finite WGS84 [longitude, latitude] within [-180..180, -90..90]',
+      };
+    }
+  }
+  return { valid: true, vertexCount: candidate.coordinates.length };
+}
+
+/**
+ * Validates GeoJSON Point, Polygon, or LineString for Phase 4 incident reports (D36).
+ */
+export function validateIncidentGeometry(input: unknown): GeometryValidationResult {
+  if (typeof input !== 'object' || input === null) {
+    return { valid: false, error: 'Geometry must be a GeoJSON Point, Polygon, or LineString' };
+  }
+  const type = (input as { type?: unknown }).type;
+  if (type === 'Point') return validatePointGeoJson(input);
+  if (type === 'LineString') return validateLineStringGeoJson(input, BUILDING_MAX_VERTICES);
+  if (type === 'Polygon') return validateAreaBoundaryGeoJson(input, BUILDING_MAX_VERTICES);
+  return { valid: false, error: 'Incident geometry type must be Point, Polygon, or LineString' };
+}
+
+export function stripIncidentGeometryTo2D(geometry: IncidentGeometry): IncidentGeometry {
+  if (geometry.type === 'Point') {
+    return { type: 'Point', coordinates: [geometry.coordinates[0], geometry.coordinates[1]] };
+  }
+  if (geometry.type === 'LineString') {
+    return {
+      type: 'LineString',
+      coordinates: geometry.coordinates.map((pos) => [pos[0], pos[1]]),
+    };
+  }
+  return stripAltitudeTo2D(geometry) as GeoJsonPolygon;
 }
 
 export interface ParsedBbox {
