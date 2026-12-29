@@ -189,7 +189,10 @@ export default function MapPage() {
   const canManageSharing = Boolean(isOwner && currentWorkspace?.visibility === 'SHARED');
 
   // Phase 4: Layer Kejadian & Bencana Publik state (strictly separated from private buildings)
-  const [layerMode, setLayerMode] = useState<MapLayerMode>('buildings');
+  const initialLayerParam = searchParams.get('layer');
+  const [layerMode, setLayerMode] = useState<MapLayerMode>(
+    initialLayerParam === 'incidents' ? 'incidents' : 'buildings',
+  );
   const [incidentScope, setIncidentScope] = useState<'active' | 'history'>('active');
   const [incidentCategoryFilter, setIncidentCategoryFilter] = useState<IncidentCategory | ''>('');
   const [incidents, setIncidents] = useState<IncidentReportDto[]>([]);

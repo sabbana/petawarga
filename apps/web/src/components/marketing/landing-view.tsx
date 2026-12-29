@@ -17,10 +17,16 @@ import VillageSceneCard, { type SceneMode } from './village-scene-card';
 
 export default function LandingView() {
   const { t } = useI18n();
-  const [sceneMode, setSceneMode] = useState<SceneMode>('village');
+  const [sceneMode, setSceneMode] = useState<SceneMode>('incidents');
   const sceneRef = useRef<HTMLDivElement | null>(null);
 
   const features = [
+    {
+      icon: AlertTriangle,
+      title: t('featIncidentTitle'),
+      body: t('featIncidentBody'),
+      tone: 'danger' as const,
+    },
     {
       icon: MapPinned,
       title: t('featMapTitle'),
@@ -32,12 +38,6 @@ export default function LandingView() {
       title: t('featFamilyTitle'),
       body: t('featFamilyBody'),
       tone: 'accent' as const,
-    },
-    {
-      icon: AlertTriangle,
-      title: t('featIncidentTitle'),
-      body: t('featIncidentBody'),
-      tone: 'danger' as const,
     },
     {
       icon: ShieldCheck,
@@ -161,19 +161,6 @@ export default function LandingView() {
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="rounded-[14px] border border-border bg-surface p-4 sm:p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-surface px-2.5 py-1 text-[11px] font-semibold text-accent">
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  {t('landingLayerPrivateBadge')}
-                </span>
-                <h3 className="mt-3 text-[15px] font-semibold text-foreground">
-                  {t('landingLayerPrivateTitle')}
-                </h3>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-                  {t('landingLayerPrivateDesc')}
-                </p>
-              </div>
-
-              <div className="rounded-[14px] border border-border bg-surface p-4 sm:p-5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive-surface px-2.5 py-1 text-[11px] font-semibold text-destructive">
                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                   {t('landingLayerPublicBadge')}
@@ -183,6 +170,19 @@ export default function LandingView() {
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
                   {t('landingLayerPublicDesc')}
+                </p>
+              </div>
+
+              <div className="rounded-[14px] border border-border bg-surface p-4 sm:p-5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-surface px-2.5 py-1 text-[11px] font-semibold text-accent">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  {t('landingLayerPrivateBadge')}
+                </span>
+                <h3 className="mt-3 text-[15px] font-semibold text-foreground">
+                  {t('landingLayerPrivateTitle')}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                  {t('landingLayerPrivateDesc')}
                 </p>
               </div>
             </div>

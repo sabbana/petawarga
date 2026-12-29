@@ -2,6 +2,7 @@
 
 import type { AuthUserDto, WorkspaceDto } from '@petawarga/contracts';
 import {
+  AlertTriangle,
   ArrowRight,
   ChartNoAxesColumn,
   Compass,
@@ -360,6 +361,13 @@ export default function WorkspacesPage() {
                         <MapIcon className="h-4 w-4" aria-hidden="true" />
                         <span>{t('openMapBtn')}</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href={`/workspaces/${ws.id}/map?layer=incidents`}
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-destructive/30 bg-destructive-surface px-3 text-[13px] font-semibold text-destructive transition-opacity hover:opacity-90 sm:min-h-[36px]"
+                      >
+                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                        <span>{t('openIncidentMapBtn')}</span>
                       </Link>
                       <Link
                         href={`/workspaces/${ws.id}/areas`}

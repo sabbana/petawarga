@@ -73,9 +73,11 @@ test.describe('PetaWarga Phase 4 Incident Layer & Public Map (360px/393px/1280px
     const targetUrl = shareUrl.startsWith('http') ? shareUrl : `${baseURL}${shareUrl}`;
     await anonPage.goto(targetUrl);
 
+    await expect(anonPage).toHaveTitle(new RegExp(incidentTitle));
     await expect(anonPage.getByRole('heading', { name: wsName })).toBeVisible();
-    await expect(anonPage.getByText(incidentTitle)).toBeVisible();
-    await expect(anonPage.getByText('±55 cm')).toBeVisible();
+    await expect(anonPage.getByRole('heading', { name: incidentTitle })).toBeVisible();
+    await expect(anonPage.getByText('±55 cm').first()).toBeVisible();
+    await expect(anonPage.getByRole('link', { name: /Buat peta gratis di PetaWarga/i })).toBeVisible();
 
     for (const width of [360, 393, 1280]) {
       await anonPage.setViewportSize({ width, height: 800 });

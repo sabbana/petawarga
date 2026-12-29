@@ -193,15 +193,15 @@ export default function VillageSceneCard({
           <button
             type="button"
             role="tab"
-            aria-selected={mode === 'village'}
-            onClick={() => setMode('village')}
+            aria-selected={mode === 'incidents'}
+            onClick={() => setMode('incidents')}
             className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-[13px] ${
-              mode === 'village'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-foreground hover:bg-accent-surface'
+              mode === 'incidents'
+                ? 'bg-destructive text-white'
+                : 'text-foreground hover:bg-destructive-surface'
             }`}
           >
-            {isEn ? 'Village view' : 'Suasana kampung'}
+            {isEn ? 'Incidents' : 'Kejadian'}
           </button>
           <button
             type="button"
@@ -219,15 +219,15 @@ export default function VillageSceneCard({
           <button
             type="button"
             role="tab"
-            aria-selected={mode === 'incidents'}
-            onClick={() => setMode('incidents')}
+            aria-selected={mode === 'village'}
+            onClick={() => setMode('village')}
             className={`min-h-[34px] rounded-[8px] px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-[13px] ${
-              mode === 'incidents'
-                ? 'bg-destructive text-white'
-                : 'text-foreground hover:bg-destructive-surface'
+              mode === 'village'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-foreground hover:bg-accent-surface'
             }`}
           >
-            {isEn ? 'Incidents' : 'Kejadian'}
+            {isEn ? 'Village view' : 'Suasana kampung'}
           </button>
         </div>
 

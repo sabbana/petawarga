@@ -10,6 +10,7 @@ import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   AlertTriangle,
+  ArrowRight,
   Clock,
   Droplets,
   ExternalLink,
@@ -556,6 +557,31 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                   : `Tautan publik kejadian anonim · kedaluwarsa ${new Date(data.expiresAt).toLocaleString('id-ID')}. Data hunian privat dan identitas pelapor tidak pernah ditampilkan.`}
               </span>
             </p>
+
+            {/* Non-intrusive organic growth CTA for WhatsApp/social recipients */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-surface p-4">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-foreground">
+                  {isEn
+                    ? 'Need an active incident map for your neighborhood?'
+                    : 'Butuh peta info kejadian seperti ini untuk RT/RW Anda?'}
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  {isEn
+                    ? 'Map floods, blocked roads, or local facilities and share verified links via WhatsApp.'
+                    : 'Petakan banjir, akses terputus, atau fasilitas lingkungan dan bagikan tautan terverifikasi ke WhatsApp.'}
+                </p>
+              </div>
+              <Link
+                href="/register"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <span>
+                  {isEn ? 'Create free map on PetaWarga' : 'Buat peta gratis di PetaWarga'}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </>
         )}
       </main>
