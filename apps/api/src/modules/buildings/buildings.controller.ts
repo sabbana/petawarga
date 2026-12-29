@@ -57,6 +57,81 @@ import { BuildingsService } from './buildings.service';
 export class BuildingsController {
   constructor(private readonly buildingsService: BuildingsService) {}
 
+  private parseFilterParams(raw: {
+    areaId?: string;
+    state?: string;
+    classification?: string;
+    recognition?: string;
+    occupancyStatus?: string;
+  }): {
+    areaId?: string;
+    state?: BuildingState;
+    classification?: BuildingClassification;
+    recognition?: RecognitionStatus;
+    occupancyStatus?: OccupancyStatus;
+  } {
+    if (raw.areaId !== undefined && raw.areaId !== '' && !isUuid(raw.areaId)) {
+      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-AREA-ID', {
+        id: 'Format areaId tidak valid',
+        en: 'Invalid areaId format',
+      });
+    }
+
+    let validState: BuildingState | undefined;
+    if (raw.state !== undefined && raw.state !== '') {
+      if (!BUILDING_STATES.includes(raw.state as BuildingState)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-STATE', {
+          id: 'Filter status bangunan tidak valid',
+          en: 'Invalid building state filter',
+        });
+      }
+      validState = raw.state as BuildingState;
+    }
+
+    let validClassification: BuildingClassification | undefined;
+    if (raw.classification !== undefined && raw.classification !== '') {
+      if (!BUILDING_CLASSIFICATIONS.includes(raw.classification as BuildingClassification)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-CLASSIFICATION', {
+          id: 'Filter klasifikasi bangunan tidak valid',
+          en: 'Invalid building classification filter',
+        });
+      }
+      validClassification = raw.classification as BuildingClassification;
+    }
+
+    const RECOGNITION_VALUES: readonly RecognitionStatus[] = ['UNKNOWN', 'PARTIAL', 'KNOWN'];
+    let validRecognition: RecognitionStatus | undefined;
+    if (raw.recognition !== undefined && raw.recognition !== '') {
+      if (!RECOGNITION_VALUES.includes(raw.recognition as RecognitionStatus)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-RECOGNITION', {
+          id: 'Filter status perkenalan tidak valid',
+          en: 'Invalid recognition filter',
+        });
+      }
+      validRecognition = raw.recognition as RecognitionStatus;
+    }
+
+    const OCCUPANCY_VALUES: readonly OccupancyStatus[] = ['UNKNOWN', 'OCCUPIED', 'VACANT'];
+    let validOccupancy: OccupancyStatus | undefined;
+    if (raw.occupancyStatus !== undefined && raw.occupancyStatus !== '') {
+      if (!OCCUPANCY_VALUES.includes(raw.occupancyStatus as OccupancyStatus)) {
+        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-OCCUPANCY', {
+          id: 'Filter status hunian tidak valid',
+          en: 'Invalid occupancy status filter',
+        });
+      }
+      validOccupancy = raw.occupancyStatus as OccupancyStatus;
+    }
+
+    return {
+      areaId: raw.areaId || undefined,
+      state: validState,
+      classification: validClassification,
+      recognition: validRecognition,
+      occupancyStatus: validOccupancy,
+    };
+  }
+
   @Get()
   async listViewport(
     @CurrentActor() actor: AuthActor,
@@ -77,65 +152,48 @@ export class BuildingsController {
       });
     }
 
-    if (areaId !== undefined && areaId !== '' && !isUuid(areaId)) {
-      throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-AREA-ID', {
-        id: 'Format areaId tidak valid',
-        en: 'Invalid areaId format',
-      });
-    }
-
-    let validState: BuildingState | undefined;
-    if (state !== undefined && state !== '') {
-      if (!BUILDING_STATES.includes(state as BuildingState)) {
-        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-STATE', {
-          id: 'Filter status bangunan tidak valid',
-          en: 'Invalid building state filter',
-        });
-      }
-      validState = state as BuildingState;
-    }
-
-    let validClassification: BuildingClassification | undefined;
-    if (classification !== undefined && classification !== '') {
-      if (!BUILDING_CLASSIFICATIONS.includes(classification as BuildingClassification)) {
-        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-CLASSIFICATION', {
-          id: 'Filter klasifikasi bangunan tidak valid',
-          en: 'Invalid building classification filter',
-        });
-      }
-      validClassification = classification as BuildingClassification;
-    }
-
-    const RECOGNITION_VALUES: readonly RecognitionStatus[] = ['UNKNOWN', 'PARTIAL', 'KNOWN'];
-    let validRecognition: RecognitionStatus | undefined;
-    if (recognition !== undefined && recognition !== '') {
-      if (!RECOGNITION_VALUES.includes(recognition as RecognitionStatus)) {
-        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-RECOGNITION', {
-          id: 'Filter status perkenalan tidak valid',
-          en: 'Invalid recognition filter',
-        });
-      }
-      validRecognition = recognition as RecognitionStatus;
-    }
-
-    const OCCUPANCY_VALUES: readonly OccupancyStatus[] = ['UNKNOWN', 'OCCUPIED', 'VACANT'];
-    let validOccupancy: OccupancyStatus | undefined;
-    if (occupancyStatus !== undefined && occupancyStatus !== '') {
-      if (!OCCUPANCY_VALUES.includes(occupancyStatus as OccupancyStatus)) {
-        throw new ApiHttpException(HttpStatus.BAD_REQUEST, 'PW-INVALID-OCCUPANCY', {
-          id: 'Filter status hunian tidak valid',
-          en: 'Invalid occupancy status filter',
-        });
-      }
-      validOccupancy = occupancyStatus as OccupancyStatus;
-    }
+    const filters = this.parseFilterParams({
+      areaId,
+      state,
+      classification,
+      recognition,
+      occupancyStatus,
+    });
 
     const data = await this.buildingsService.listViewport(access.workspaceId, parsedBbox.bbox, {
-      areaId: areaId || undefined,
-      state: validState,
-      classification: validClassification,
-      recognition: validRecognition,
-      occupancyStatus: validOccupancy,
+      ...filters,
+      actorUserId: actor.userId,
+      role: access.role,
+    });
+
+    return buildDetailEnvelope(traceId, 'PW-BUILDING-200', { id: 'Berhasil', en: 'Success' }, data);
+  }
+
+  /**
+   * Bounded workspace-wide marker overview (LIMIT 500) used when the map is zoomed out beyond
+   * VIEWPORT_MAX_SPAN_DEG so markers never vanish while zooming out. Defined before `:id`.
+   */
+  @Get('overview')
+  async listOverview(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Query('areaId') areaId: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('classification') classification: string | undefined,
+    @Query('recognition') recognition: string | undefined,
+    @Query('occupancyStatus') occupancyStatus: string | undefined,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<BuildingViewportResponseDto>> {
+    const filters = this.parseFilterParams({
+      areaId,
+      state,
+      classification,
+      recognition,
+      occupancyStatus,
+    });
+
+    const data = await this.buildingsService.listOverview(access.workspaceId, {
+      ...filters,
       actorUserId: actor.userId,
       role: access.role,
     });

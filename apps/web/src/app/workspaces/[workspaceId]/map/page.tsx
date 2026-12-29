@@ -50,6 +50,7 @@ import {
   getBuildingDetail,
   getRecognitionInsights,
   listAreas,
+  listBuildingsOverview,
   listBuildingsViewport,
   listDiscoveryJobs,
   retryDiscoveryJob,
@@ -163,6 +164,8 @@ export default function MapPage() {
   const [upgradingBuilding, setUpgradingBuilding] = useState<BuildingDetailDto | null>(null);
   const [label, setLabel] = useState('');
   const [bbox, setBbox] = useState(DEFAULT_BBOX);
+  const [isZoomedOut, setIsZoomedOut] = useState(false);
+  const [fitAllRequestId, setFitAllRequestId] = useState(0);
 
   const [manualLon, setManualLon] = useState('110.000000');
   const [manualLat, setManualLat] = useState('-7.000000');
@@ -325,19 +328,22 @@ export default function MapPage() {
   const latestJob = jobs[0];
 
   const fetchViewport = useCallback(
-    async (targetBbox: string): Promise<void> => {
+    async (targetBbox: string, useOverview = isZoomedOut): Promise<void> => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
       try {
-        const res = await listBuildingsViewport(workspaceId, targetBbox, {
+        const commonOpts = {
           areaId: selectedAreaId || undefined,
           classification: filterClassification || undefined,
           recognition: filterRecognition || undefined,
           occupancyStatus: filterOccupancy || undefined,
           signal: controller.signal,
-        });
+        };
+        const res = useOverview
+          ? await listBuildingsOverview(workspaceId, commonOpts)
+          : await listBuildingsViewport(workspaceId, targetBbox, commonOpts);
         setBuildings(res.items);
         if (res.truncated && !truncatedNotifiedRef.current) {
           truncatedNotifiedRef.current = true;
@@ -373,6 +379,7 @@ export default function MapPage() {
       filterOccupancy,
       filterRecognition,
       isEn,
+      isZoomedOut,
       router,
       selectedAreaId,
       toast,
@@ -381,11 +388,17 @@ export default function MapPage() {
   );
 
   useEffect(() => {
-    void fetchViewport(bbox);
+    void fetchViewport(bbox, isZoomedOut);
     return () => {
       abortRef.current?.abort();
     };
-  }, [bbox, fetchViewport]);
+  }, [bbox, fetchViewport, isZoomedOut]);
+
+  async function handleFitAllMarkers(): Promise<void> {
+    setIsZoomedOut(true);
+    await fetchViewport(bbox, true);
+    setFitAllRequestId((prev) => prev + 1);
+  }
 
   useEffect(() => {
     if (!selectedBuildingId) {
@@ -946,6 +959,17 @@ export default function MapPage() {
                     : 'Temukan bangunan'}
               </button>
 
+              <button
+                type="button"
+                onClick={() => {
+                  void handleFitAllMarkers();
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px]"
+              >
+                <Maximize2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                {isEn ? 'Show all markers' : 'Lihat semua marker'}
+              </button>
+
               <Link
                 href={`/workspaces/${workspaceId}/settings#marker-transfer`}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-accent-surface min-[791px]:hidden"
@@ -1155,7 +1179,11 @@ export default function MapPage() {
                   centerTarget={centerTarget}
                   userLocation={userLocation}
                   fullscreen={isFullscreen}
-                  onViewportChange={setBbox}
+                  fitAllRequestId={fitAllRequestId}
+                  onViewportChange={(nextBbox, zoomedOut) => {
+                    setBbox(nextBbox);
+                    setIsZoomedOut(Boolean(zoomedOut));
+                  }}
                   onSelectBuilding={setSelectedBuildingId}
                   onGeometryCreated={(geom, method) => {
                     void handleGeometryCreated(geom, method);

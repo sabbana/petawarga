@@ -176,9 +176,40 @@ export class BuildingsService {
     return check.out_json;
   }
 
+  async listOverview(
+    workspaceId: string,
+    filters: {
+      areaId?: string;
+      state?: BuildingState;
+      classification?: BuildingClassification;
+      recognition?: RecognitionStatus;
+      occupancyStatus?: OccupancyStatus;
+      actorUserId?: string;
+      role?: WorkspaceRole;
+    },
+  ): Promise<BuildingViewportResponseDto> {
+    return this.queryBuildings(workspaceId, null, filters);
+  }
+
   async listViewport(
     workspaceId: string,
     bbox: ParsedBbox,
+    filters: {
+      areaId?: string;
+      state?: BuildingState;
+      classification?: BuildingClassification;
+      recognition?: RecognitionStatus;
+      occupancyStatus?: OccupancyStatus;
+      actorUserId?: string;
+      role?: WorkspaceRole;
+    },
+  ): Promise<BuildingViewportResponseDto> {
+    return this.queryBuildings(workspaceId, bbox, filters);
+  }
+
+  private async queryBuildings(
+    workspaceId: string,
+    bbox: ParsedBbox | null,
     filters: {
       areaId?: string;
       state?: BuildingState;
@@ -209,19 +240,15 @@ export class BuildingsService {
       return { items: [], truncated: false };
     }
 
-    const params: unknown[] = [
-      workspaceId,
-      bbox.minLon,
-      bbox.minLat,
-      bbox.maxLon,
-      bbox.maxLat,
-    ];
-    const conditions: string[] = [
-      'b.workspace_id = $1',
-      'b.archived_at IS NULL',
-      'b.geometry && ST_MakeEnvelope($2, $3, $4, $5, 4326)',
-      'ST_Intersects(b.geometry, ST_MakeEnvelope($2, $3, $4, $5, 4326))',
-    ];
+    const params: unknown[] = [workspaceId];
+    const conditions: string[] = ['b.workspace_id = $1', 'b.archived_at IS NULL'];
+    if (bbox) {
+      params.push(bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat);
+      conditions.push(
+        'b.geometry && ST_MakeEnvelope($2, $3, $4, $5, 4326)',
+        'ST_Intersects(b.geometry, ST_MakeEnvelope($2, $3, $4, $5, 4326))',
+      );
+    }
     if (!accessFilter.unrestricted) {
       conditions.push(grantedRecordExistsSql('$1', 'BUILDING_GEOMETRY', 'BUILDING', 'b.id'));
     }

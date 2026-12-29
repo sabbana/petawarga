@@ -140,6 +140,13 @@ describe('Map filters (recognition/occupancy), Full Backup & Workspace Archive E
       .expect(200);
     expect(knownRes.body.response_output.detail.items.map((i: { buildingId: string }) => i.buildingId)).toEqual([b1Id]);
 
+    // Overview endpoint returns all matching workspace markers even without bbox (bounded LIMIT 500)
+    const overviewRes = await owner.agent
+      .get(`${API_PREFIX}/workspaces/${wsId}/buildings/overview`)
+      .expect(200);
+    expect(overviewRes.body.response_output.detail.items).toHaveLength(2);
+    expect(overviewRes.body.response_output.detail.truncated).toBe(false);
+
     // Filter by occupancyStatus=VACANT -> only b2
     const vacantRes = await owner.agent
       .get(`${API_PREFIX}/workspaces/${wsId}/buildings?bbox=${bbox}&occupancyStatus=VACANT`)

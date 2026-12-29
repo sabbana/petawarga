@@ -35,7 +35,8 @@ interface NeighborhoodMapProps {
   centerTarget?: MapCenterTarget | null;
   userLocation?: DeviceLocation | null;
   fullscreen?: boolean;
-  onViewportChange: (bbox: string) => void;
+  fitAllRequestId?: number;
+  onViewportChange: (bbox: string, isZoomedOut?: boolean) => void;
   onSelectBuilding: (buildingId: string) => void;
   onGeometryCreated: (geometry: BuildingGeometry, method: 'MANUAL_POLYGON' | 'MANUAL_MARKER') => void;
   onWebGlUnavailable: () => void;
@@ -156,8 +157,14 @@ async function registerMarkerSprites(map: MapLibreMap): Promise<void> {
   );
 }
 
-function clampBboxToMaxSpan(west: number, south: number, east: number, north: number): string {
+function clampBboxToMaxSpan(
+  west: number,
+  south: number,
+  east: number,
+  north: number,
+): { bbox: string; isZoomedOut: boolean } {
   const maxSpan = 0.019;
+  const isZoomedOut = east - west > maxSpan || north - south > maxSpan;
   const centerLon = (west + east) / 2;
   const centerLat = (south + north) / 2;
   const spanLon = Math.min(east - west, maxSpan);
@@ -166,7 +173,7 @@ function clampBboxToMaxSpan(west: number, south: number, east: number, north: nu
   const e = Math.min(180, centerLon + spanLon / 2);
   const s = Math.max(-90, centerLat - spanLat / 2);
   const n = Math.min(90, centerLat + spanLat / 2);
-  return `${w.toFixed(6)},${s.toFixed(6)},${e.toFixed(6)},${n.toFixed(6)}`;
+  return { bbox: `${w.toFixed(6)},${s.toFixed(6)},${e.toFixed(6)},${n.toFixed(6)}`, isZoomedOut };
 }
 
 export default function NeighborhoodMap({
@@ -177,6 +184,7 @@ export default function NeighborhoodMap({
   centerTarget,
   userLocation,
   fullscreen = false,
+  fitAllRequestId = 0,
   onViewportChange,
   onSelectBuilding,
   onGeometryCreated,
@@ -190,6 +198,7 @@ export default function NeighborhoodMap({
   const userMarkerRef = useRef<Marker | null>(null);
   const userInteractedRef = useRef(false);
   const lastAppliedTargetIdRef = useRef<number | null>(null);
+  const lastFitAllIdRef = useRef(0);
   const drawRef = useRef<TerraDraw | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
@@ -254,9 +263,8 @@ export default function NeighborhoodMap({
 
       const emitBounds = (): void => {
         const b = map.getBounds();
-        onViewportRef.current(
-          clampBboxToMaxSpan(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()),
-        );
+        const clamped = clampBboxToMaxSpan(b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
+        onViewportRef.current(clamped.bbox, clamped.isZoomedOut);
       };
 
       const syncLayers = async (): Promise<void> => {
@@ -324,10 +332,19 @@ export default function NeighborhoodMap({
             id: 'pw-buildings-polygon-badge',
             type: 'symbol',
             source: POLYGON_BADGES_SOURCE_ID,
-            minzoom: 15.5,
             layout: {
               'icon-image': ['get', 'badgeIcon'],
-              'icon-size': ['case', ['get', 'selected'], 1.15, 0.95],
+              'icon-size': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                9,
+                ['case', ['get', 'selected'], 0.65, 0.48],
+                13,
+                ['case', ['get', 'selected'], 0.85, 0.68],
+                16,
+                ['case', ['get', 'selected'], 1.15, 0.95],
+              ],
               'icon-allow-overlap': true,
               'icon-ignore-placement': true,
             },
@@ -342,7 +359,17 @@ export default function NeighborhoodMap({
             layout: {
               'icon-image': ['get', 'pinIcon'],
               'icon-anchor': 'bottom',
-              'icon-size': ['case', ['get', 'selected'], 1.18, 1],
+              'icon-size': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                9,
+                ['case', ['get', 'selected'], 0.72, 0.52],
+                13,
+                ['case', ['get', 'selected'], 0.92, 0.75],
+                16,
+                ['case', ['get', 'selected'], 1.18, 1],
+              ],
               'icon-allow-overlap': true,
               'icon-ignore-placement': true,
               'symbol-sort-key': ['case', ['get', 'selected'], 2, ['get', 'isHome'], 1, 0],
@@ -446,10 +473,35 @@ export default function NeighborhoodMap({
       map.jumpTo({ center: [centerTarget.lon, centerTarget.lat], zoom: targetZoom });
     }
     const b = map.getBounds();
-    onViewportRef.current(
-      clampBboxToMaxSpan(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()),
-    );
+    const clamped = clampBboxToMaxSpan(b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
+    onViewportRef.current(clamped.bbox, clamped.isZoomedOut);
   }, [centerTarget, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !maplibreRef.current) return;
+    if (!fitAllRequestId || fitAllRequestId === lastFitAllIdRef.current) return;
+    if (buildings.length === 0) return;
+
+    lastFitAllIdRef.current = fitAllRequestId;
+    const bounds = new maplibreRef.current.LngLatBounds();
+    let added = false;
+    for (const item of buildings) {
+      if (item.geometry.type === 'Point') {
+        bounds.extend([item.geometry.coordinates[0], item.geometry.coordinates[1]]);
+        added = true;
+      } else {
+        const center = getPolygonCenter(item.geometry);
+        if (center) {
+          bounds.extend(center);
+          added = true;
+        }
+      }
+    }
+    if (added && !bounds.isEmpty()) {
+      userInteractedRef.current = true;
+      mapRef.current.fitBounds(bounds, { padding: 56, maxZoom: 18, duration: 500 });
+    }
+  }, [buildings, fitAllRequestId, mapReady]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current || !maplibreRef.current) return;

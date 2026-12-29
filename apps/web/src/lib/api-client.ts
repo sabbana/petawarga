@@ -355,6 +355,30 @@ export function listBuildingsViewport(
   );
 }
 
+export function listBuildingsOverview(
+  workspaceId: string,
+  options?: {
+    areaId?: string;
+    state?: BuildingState;
+    classification?: BuildingClassification;
+    recognition?: RecognitionStatus;
+    occupancyStatus?: OccupancyStatus;
+    signal?: AbortSignal;
+  },
+): Promise<BuildingViewportResponseDto> {
+  const params = new URLSearchParams();
+  if (options?.areaId) params.set('areaId', options.areaId);
+  if (options?.state) params.set('state', options.state);
+  if (options?.classification) params.set('classification', options.classification);
+  if (options?.recognition) params.set('recognition', options.recognition);
+  if (options?.occupancyStatus) params.set('occupancyStatus', options.occupancyStatus);
+  const qs = params.toString();
+  return getDetail<BuildingViewportResponseDto>(
+    wsPath(workspaceId, `/buildings/overview${qs ? `?${qs}` : ''}`),
+    { signal: options?.signal },
+  );
+}
+
 export function updateBuildingGeometry(
   workspaceId: string,
   buildingId: string,
