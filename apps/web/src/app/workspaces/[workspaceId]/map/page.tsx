@@ -764,9 +764,9 @@ export default function MapPage() {
 
   return (
     <>
-      {/* Compact Header — single tight row on mobile for map-first screen area */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:px-4 sm:py-2.5">
-        <div className="min-w-0">
+      {/* Compact Header — wraps cleanly on 320-360px so title never collapses, single row on >=640px */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:flex-nowrap sm:px-4 sm:py-2.5">
+        <div className="min-w-[140px] flex-1">
           <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-tight text-foreground min-[791px]:text-[21px] min-[791px]:leading-[26px]">
             {t('mapTitle')}
           </h1>
