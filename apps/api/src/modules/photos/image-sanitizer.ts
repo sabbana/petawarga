@@ -1,5 +1,20 @@
 import { MAX_PHOTO_BYTES, type PhotoContentType } from '@petawarga/contracts';
-import sharp, { type Metadata, type OutputInfo } from 'sharp';
+import type { Metadata, OutputInfo } from 'sharp';
+
+type SharpFn = (typeof import('sharp'))['default'];
+let cachedSharpPromise: Promise<SharpFn> | null = null;
+
+/**
+ * Lazy-loads sharp (native libvips binding) on first photo upload instead of API cold start.
+ */
+async function loadSharp(): Promise<SharpFn> {
+  if (!cachedSharpPromise) {
+    cachedSharpPromise = import('sharp').then((mod) =>
+      typeof mod === 'function' ? (mod as unknown as SharpFn) : mod.default,
+    );
+  }
+  return cachedSharpPromise;
+}
 
 export interface SanitizedImage {
   buffer: Buffer;
@@ -74,6 +89,8 @@ export async function sanitizeAndStripImage(input: Buffer): Promise<SanitizedIma
       'Only valid JPEG, PNG, or WebP images are accepted',
     );
   }
+
+  const sharp = await loadSharp();
 
   let metadata: Metadata;
   try {

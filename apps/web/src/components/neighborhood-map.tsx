@@ -144,14 +144,45 @@ function loadSvgImage(svg: string, width: number, height: number): Promise<HTMLI
   });
 }
 
-async function registerMarkerSprites(map: MapLibreMap): Promise<void> {
-  const defs = getAllMarkerSpriteDefinitions();
+const SPRITE_DEF_BY_ID = new Map(getAllMarkerSpriteDefinitions().map((def) => [def.id, def]));
+
+/**
+ * Lazy-registers only the marker sprites actually needed by the current buildings,
+ * avoiding upfront decoding of all 48 SVG sprites on initial map load.
+ */
+async function ensureMarkerSpritesForBuildings(
+  map: MapLibreMap,
+  buildings: BuildingViewportItemDto[],
+  selectedId: string | null,
+): Promise<void> {
+  const neededIds = new Set<string>();
+  for (const item of buildings) {
+    const style = resolveMarkerStyle({
+      classification: item.classification,
+      state: item.state,
+      recognition: item.recognition,
+      isHome: item.isHome,
+    });
+    const selected = item.buildingId === selectedId;
+    if (item.geometry.type === 'Point') {
+      neededIds.add(selected ? `pw-pin-${style.spriteKey}-selected` : `pw-pin-${style.spriteKey}`);
+    } else {
+      neededIds.add(
+        selected ? `pw-badge-${style.spriteKey}-selected` : `pw-badge-${style.spriteKey}`,
+      );
+    }
+  }
+
+  const missing = [...neededIds].filter((id) => !map.hasImage(id));
+  if (missing.length === 0) return;
+
   await Promise.all(
-    defs.map(async (def) => {
-      if (map.hasImage(def.id)) return;
+    missing.map(async (id) => {
+      const def = SPRITE_DEF_BY_ID.get(id);
+      if (!def || map.hasImage(id)) return;
       const img = await loadSvgImage(def.svg, def.width, def.height);
-      if (!map.hasImage(def.id)) {
-        map.addImage(def.id, img, { pixelRatio: 2 });
+      if (!map.hasImage(id)) {
+        map.addImage(id, img, { pixelRatio: 2 });
       }
     }),
   );
@@ -268,7 +299,7 @@ export default function NeighborhoodMap({
       };
 
       const syncLayers = async (): Promise<void> => {
-        await registerMarkerSprites(map);
+        await ensureMarkerSpritesForBuildings(map, buildingsRef.current, selectedIdRef.current);
         if (cancelled) return;
 
         if (!map.getSource(BUILDINGS_SOURCE_ID)) {
@@ -542,12 +573,18 @@ export default function NeighborhoodMap({
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
-    const source = mapRef.current.getSource(BUILDINGS_SOURCE_ID) as GeoJSONSource | undefined;
-    source?.setData(toFeatureCollection(buildings, selectedBuildingId));
-    const badgeSource = mapRef.current.getSource(POLYGON_BADGES_SOURCE_ID) as
-      | GeoJSONSource
-      | undefined;
-    badgeSource?.setData(toPolygonBadgeCollection(buildings, selectedBuildingId));
+    const map = mapRef.current;
+    let cancelled = false;
+    void ensureMarkerSpritesForBuildings(map, buildings, selectedBuildingId).then(() => {
+      if (cancelled || mapRef.current !== map) return;
+      const source = map.getSource(BUILDINGS_SOURCE_ID) as GeoJSONSource | undefined;
+      source?.setData(toFeatureCollection(buildings, selectedBuildingId));
+      const badgeSource = map.getSource(POLYGON_BADGES_SOURCE_ID) as GeoJSONSource | undefined;
+      badgeSource?.setData(toPolygonBadgeCollection(buildings, selectedBuildingId));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [buildings, mapReady, selectedBuildingId]);
 
   useEffect(() => {

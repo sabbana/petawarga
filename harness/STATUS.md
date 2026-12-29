@@ -786,3 +786,13 @@ Review outcome / next task:
   - `pnpm --filter @petawarga/web test:e2e:ui` (`phase1-smoke.spec.ts`, `360px` mobile Chromium incl. `/community`, Settings, and all 3 new map filters): **PASS (`5.1s`)**; synthetic rows cleaned (`DELETE 6`, `DELETE 6`).
 - Remaining items requiring Product Owner / External Infrastructure (NOT code):
   - Cloudflare R2 (`S3_*`), Resend (`RESEND_API_KEY`, `MAIL_FROM`), distributed rate limiter (e.g. Upstash Redis), Neon scheduled backups + prod restore drill, real RT 013 Overture check + self-hosted Protomaps PMTiles, formal **UU PDP & OSM ODbL** legal sign-off (`D30`/`D33`), and operational moderation policy approval.
+
+### 2026-12-29 / Lead Software Engineer (AI) / Production Latency & Render Optimization (Vercel `sin1` + Neon Singapore)
+- Branch / commit: `main` (base `5cf5348`; committed locally, awaiting PO push confirmation).
+- Baseline live measurements (before fix): `petawarga-api` & `petawarga-web` dynamic routes ran in `iad1` (US East) while Neon DB is in Singapore (`ap-southeast-1`) and users are in Indonesia — `health/live` cold `5.32s`, `health/ready` warm `585–688ms`, `/workspaces/[id]/map` HTML TTFB `1.27s`.
+- Optimizations applied:
+  1. Pinned `"regions": ["sin1"]` in `apps/api/vercel.json` & `apps/web/vercel.json` (co-located with Neon Singapore + Indonesian users).
+  2. Merged `AuthService.resolveSessionActor` (`sessions INNER JOIN users`) and `WorkspaceService.resolveAuthorizedAccess` (`workspaces INNER JOIN workspace_members`), cutting per-request guard DB round-trips **50% (`4 -> 2`)**.
+  3. Cold-start trim: skip registering 16 migration classes in `AppModule` when `VERCEL=1`, set serverless Postgres pool `max: 3` + `idleTimeoutMillis: 10_000`, and lazy-load `sharp` on first photo upload in `image-sanitizer.ts`.
+  4. Frontend render/waterfall trim: expose `allWorkspaces` from `WorkspaceProvider` (removes duplicate `GET /workspaces` on `/settings`), wait for MapLibre's first real bounds before firing `fetchViewport` (eliminates wasted `DEFAULT_BBOX` call), and lazy-register only needed MapLibre marker sprites instead of decoding all 48 SVGs upfront.
+- Verification: `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 38/38`, `web 26/26`), `pnpm test:integration`, `pnpm test:e2e` (**`18/18` files, `36/36` tests, `4.85s`**), `env -u NODE_ENV pnpm build` (`14/14` static routes), `build:serverless` (`119` `.mjs`, **`ESM OK`**) — **PASS**.

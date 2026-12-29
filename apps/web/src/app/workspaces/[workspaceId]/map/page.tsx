@@ -164,6 +164,7 @@ export default function MapPage() {
   const [upgradingBuilding, setUpgradingBuilding] = useState<BuildingDetailDto | null>(null);
   const [label, setLabel] = useState('');
   const [bbox, setBbox] = useState(DEFAULT_BBOX);
+  const [viewportReady, setViewportReady] = useState(false);
   const [isZoomedOut, setIsZoomedOut] = useState(false);
   const [fitAllRequestId, setFitAllRequestId] = useState(0);
 
@@ -388,11 +389,13 @@ export default function MapPage() {
   );
 
   useEffect(() => {
+    // Wait for MapLibre's first real bounds when in map view so we don't fire a wasted DEFAULT_BBOX fetch.
+    if (viewMode === 'map' && !webGlMissing && !viewportReady) return;
     void fetchViewport(bbox, isZoomedOut);
     return () => {
       abortRef.current?.abort();
     };
-  }, [bbox, fetchViewport, isZoomedOut]);
+  }, [bbox, fetchViewport, isZoomedOut, viewMode, viewportReady, webGlMissing]);
 
   async function handleFitAllMarkers(): Promise<void> {
     setIsZoomedOut(true);
@@ -1181,6 +1184,7 @@ export default function MapPage() {
                   fullscreen={isFullscreen}
                   fitAllRequestId={fitAllRequestId}
                   onViewportChange={(nextBbox, zoomedOut) => {
+                    setViewportReady(true);
                     setBbox(nextBbox);
                     setIsZoomedOut(Boolean(zoomedOut));
                   }}

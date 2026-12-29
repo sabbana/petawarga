@@ -236,38 +236,70 @@ export class AuthService {
     }
 
     const tokenHash = hashOpaqueToken(rawToken);
-    const session = await this.sessionsRepo.findOne({ where: { tokenHash } });
-    if (!session || session.revokedAt !== null) {
+    // Single-query JOIN cuts per-request auth DB round-trips in half (2 -> 1).
+    const rows = await this.sessionsRepo.manager.query<
+      Array<{
+        session_id: string;
+        user_id: string;
+        csrf_token_hash: string;
+        expires_at: Date;
+        absolute_expires_at: Date;
+        last_seen_at: Date;
+        email_normalized: string;
+        display_name: string;
+        email_verified_at: Date | null;
+      }>
+    >(
+      `
+        SELECT
+          s.id AS session_id,
+          s.user_id,
+          s.csrf_token_hash,
+          s.expires_at,
+          s.absolute_expires_at,
+          s.last_seen_at,
+          u.email_normalized,
+          u.display_name,
+          u.email_verified_at
+        FROM sessions s
+        INNER JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = $1
+          AND s.revoked_at IS NULL
+          AND u.status = 'ACTIVE'
+        LIMIT 1
+      `,
+      [tokenHash],
+    );
+    const row = rows[0];
+    if (!row) {
       return null;
     }
 
-    if (session.expiresAt.getTime() <= nowMs || session.absoluteExpiresAt.getTime() <= nowMs) {
-      return null;
-    }
-
-    const user = await this.usersRepo.findOne({ where: { id: session.userId } });
-    if (!user || user.status !== 'ACTIVE') {
+    const expiresAtMs = new Date(row.expires_at).getTime();
+    const absoluteExpiresAtMs = new Date(row.absolute_expires_at).getTime();
+    if (expiresAtMs <= nowMs || absoluteExpiresAtMs <= nowMs) {
       return null;
     }
 
     // Sliding renewal capped at absolute_expires_at, throttled to reduce write churn.
-    if (nowMs - session.lastSeenAt.getTime() >= SESSION_TOUCH_INTERVAL_MS) {
-      const nextExpires = new Date(
-        Math.min(nowMs + SESSION_SLIDING_TTL_MS, session.absoluteExpiresAt.getTime()),
-      );
+    const lastSeenAtMs = new Date(row.last_seen_at).getTime();
+    if (nowMs - lastSeenAtMs >= SESSION_TOUCH_INTERVAL_MS) {
+      const nextExpires = new Date(Math.min(nowMs + SESSION_SLIDING_TTL_MS, absoluteExpiresAtMs));
       await this.sessionsRepo.update(
-        { id: session.id },
+        { id: row.session_id },
         { lastSeenAt: new Date(nowMs), expiresAt: nextExpires },
       );
     }
 
     return {
-      userId: user.id,
-      email: user.emailNormalized,
-      displayName: user.displayName,
-      emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
-      sessionId: session.id,
-      csrfTokenHash: session.csrfTokenHash,
+      userId: row.user_id,
+      email: row.email_normalized,
+      displayName: row.display_name,
+      emailVerifiedAt: row.email_verified_at
+        ? new Date(row.email_verified_at).toISOString()
+        : null,
+      sessionId: row.session_id,
+      csrfTokenHash: row.csrf_token_hash,
       rawSessionToken: rawToken,
     };
   }

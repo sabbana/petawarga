@@ -168,6 +168,24 @@ export default function SettingsPage() {
   }, [workspaceId]);
 
   useEffect(() => {
+    // Reuse WorkspaceProvider's already-loaded workspace list (eliminates duplicate GET /workspaces).
+    if (workspaceCtx) {
+      if (workspaceCtx.loading) return;
+      setAllWorkspaces(workspaceCtx.allWorkspaces);
+      const found = workspaceCtx.workspace;
+      if (!found) {
+        setError(isEn ? 'Workspace not found.' : 'Ruang kerja tidak ditemukan.');
+      } else {
+        setError(null);
+        setWorkspace(found);
+        if (found.role === 'OWNER' || found.role === 'ADMIN') {
+          void loadSharingData();
+        }
+      }
+      setLoading(false);
+      return;
+    }
+
     let active = true;
     void listWorkspaces()
       .then((list) => {
@@ -203,7 +221,7 @@ export default function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [isEn, loadSharingData, router, workspaceId]);
+  }, [isEn, loadSharingData, router, workspaceCtx, workspaceId]);
 
   async function handleVisibilityChange(
     nextVisibility: 'PRIVATE' | 'SHARED' | 'COMMUNITY',

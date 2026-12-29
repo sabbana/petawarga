@@ -140,36 +140,41 @@ export class WorkspaceService {
     workspaceId: string,
     actorUserId: string,
   ): Promise<WorkspaceAccessContext | null> {
-    const member = await this.membersRepo.findOne({
-      where: {
-        workspaceId,
-        userId: actorUserId,
-        status: 'ACTIVE',
-      },
-    });
-    if (!member) {
-      return null;
-    }
-
-    const workspace = await this.workspacesRepo.findOne({
-      where: {
-        id: workspaceId,
-        archivedAt: IsNull(),
-      },
-    });
-    if (!workspace) {
+    // Single-query JOIN cuts per-request tenant guard DB round-trips in half (2 -> 1).
+    const rows = await this.dataSource.query<
+      Array<{
+        id: string;
+        visibility: WorkspaceEntity['visibility'];
+        role: WorkspaceRole;
+      }>
+    >(
+      `
+        SELECT w.id, w.visibility, m.role
+        FROM workspaces w
+        INNER JOIN workspace_members m
+          ON m.workspace_id = w.id
+         AND m.user_id = $2
+         AND m.status = 'ACTIVE'
+        WHERE w.id = $1
+          AND w.archived_at IS NULL
+        LIMIT 1
+      `,
+      [workspaceId, actorUserId],
+    );
+    const row = rows[0];
+    if (!row) {
       return null;
     }
 
     // BR-13 & BR-14: PRIVATE allows OWNER only; SHARED and COMMUNITY allow active members (default-deny sharing policy applies).
-    if (workspace.visibility === 'PRIVATE' && member.role !== 'OWNER') {
+    if (row.visibility === 'PRIVATE' && row.role !== 'OWNER') {
       return null;
     }
 
     return {
-      workspaceId: workspace.id,
-      role: member.role,
-      visibility: workspace.visibility,
+      workspaceId: row.id,
+      role: row.role,
+      visibility: row.visibility,
     };
   }
 
