@@ -820,3 +820,13 @@ Review outcome / next task:
   - **Cloudflare R2 (`S3_*`)** MUST be enabled before emergency photos are uploaded in real production (`PHOTO_STORAGE_BACKEND=local` `/tmp` on Vercel is ephemeral!).
   - Distributed rate limiter, Resend, Neon scheduled backups, RT 013 Overture/Protomaps, and formal UU PDP/ODbL legal review remain **OPEN** (`docs/RELEASE_GATE_PHASE4.md`).
 - Review outcome / next task: `PW-18`–`PW-20` `in_review`, `PW-21` `blocked` on external gates — STOP before `git push` for Product Owner review & deploy confirmation.
+
+### 2026-12-29 / Lead Software Engineer (AI) / WebP Photo Normalization & Dynamic Incident OpenGraph Map Thumbnail (`D37`)
+- Branch / commit: `main` (`2e80c99` WebP normalization pushed & live; `D37` dynamic OG committed locally, awaiting PO `push`).
+- Changes:
+  - `apps/api/src/modules/photos/image-sanitizer.ts`: normalize all JPEG/PNG/WebP uploads to compact WebP (`quality: 82`, `effort: 4`, `smartSubsample: true`, EXIF/GPS stripped).
+  - `apps/web/src/app/layout.tsx`: configured `metadataBase` so Next.js emits absolute OpenGraph image URLs for WhatsApp/Telegram/X scrapers.
+  - `apps/web/src/lib/public-incident-og.ts`, `apps/web/src/app/incidents/[token]/page.tsx`, `apps/web/src/app/incidents/[token]/opengraph-image.tsx`: dynamic `generateMetadata` (`og:title` / `og:description` / `twitter:card`) and `600×315` PNG map thumbnail (`next/og`, Esri World Street Map tiles + Point/Polygon/LineString severity overlays + vector fallback, `~312 KB`, `X-Robots-Tag: noindex, nofollow`, zero PII/residential/IDs).
+  - `apps/web/src/components/incident-share-panel.tsx` & `map/page.tsx`: pre-fill WhatsApp/Telegram/X share message with primary active incident title.
+  - `docs/DECISIONS.md` (`D37`), `docs/product/PRD_PHASE4_INCIDENTS.md`.
+- Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`12` files, `29/29` incl. `public-incident-og.spec.ts`), `env -u NODE_ENV pnpm --filter @petawarga/web build` (`14/14` static + `/incidents/[token]/opengraph-image`), live local render verified (`HTTP 200 image/png`, `312 KB`, `noindex, nofollow`, visually inspected `scratch/og-qa/incident-og-600.png` with zero watermark, synthetic Monas rows cleaned up).

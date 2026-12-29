@@ -19,7 +19,23 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
 });
 
+function resolveMetadataBase(): URL {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL ??
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined) ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ??
+    'http://localhost:4000';
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL('http://localhost:4000');
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: 'PetaWarga',
   description: 'Peta lingkungan pribadi berbasis mobile.',
   manifest: '/manifest.webmanifest',

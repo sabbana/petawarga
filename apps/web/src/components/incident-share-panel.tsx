@@ -37,6 +37,7 @@ interface IncidentSharePanelProps {
   workspaceId: string;
   workspaceName: string;
   areas: AreaDto[];
+  primaryIncidentTitle?: string | null;
   onClose: () => void;
 }
 
@@ -44,6 +45,7 @@ export default function IncidentSharePanel({
   workspaceId,
   workspaceName,
   areas,
+  primaryIncidentTitle,
   onClose,
 }: IncidentSharePanelProps) {
   const toast = useToast();
@@ -73,9 +75,13 @@ export default function IncidentSharePanel({
     (s) => s.revokedAt === null && new Date(s.expiresAt).getTime() > Date.now(),
   );
 
-  const shareMessage = isEn
-    ? `Active incident & hazard map for ${workspaceName} — PetaWarga`
-    : `Peta kejadian & kondisi darurat aktif ${workspaceName} — PetaWarga`;
+  const shareMessage = primaryIncidentTitle
+    ? isEn
+      ? `⚠️ ${primaryIncidentTitle} — Active incident map for ${workspaceName} (PetaWarga)`
+      : `⚠️ ${primaryIncidentTitle} — Peta kejadian aktif ${workspaceName} (PetaWarga)`
+    : isEn
+      ? `Active incident & hazard map for ${workspaceName} — PetaWarga`
+      : `Peta kejadian & kondisi darurat aktif ${workspaceName} — PetaWarga`;
 
   async function handleCreate(): Promise<void> {
     setBusy(true);

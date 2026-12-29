@@ -73,7 +73,7 @@ Target: Menambahkan layer **Kejadian & Darurat Warga** (banjir, jembatan ambruk,
 - Toggle layer **`Bangunan | Kejadian`** di `/workspaces/[workspaceId]/map` (+ mode gambar `LineString` di Terra Draw untuk jalan/jembatan terputus!).
 - Sheet **`IncidentDetailSheet`**: status, severity, TTL countdown, perpanjang/selesai/verifikasi/tolak, upload foto + toggle *"Tampilkan di link publik"* (`OWNER`/`ADMIN`).
 - Panel **`Share Peta Kejadian`** (`OWNER` only, TTL `24 jam` / `7 hari` / `30 hari`, Salin, WhatsApp/Telegram/X, Cabut).
-- Halaman publik **`/incidents/[token]`**: peta full-bleed interaktif (tanpa login, filter kategori, legenda warna severity, tombol Google Maps, daftar kejadian, foto opt-in, generic OG `noindex`).
+- Halaman publik **`/incidents/[token]`**: peta full-bleed interaktif (tanpa login, filter kategori, legenda warna severity, tombol Google Maps, daftar kejadian, foto opt-in, dynamic OG title/description + `1200×630` street-map thumbnail per `D37`, tetap `noindex, nofollow`).
 
 ## 5. Rencana Implementasi Bertahap (`PW-18`–`PW-21`)
 - **`PW-18`**: Migration `0017-incidents.ts` + contracts + `IncidentsModule` (CRUD, Point/Polygon/LineString validation, category TTL, verify/reject/resolve lifecycle, audit).

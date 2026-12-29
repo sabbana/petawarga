@@ -2017,6 +2017,10 @@ export default function MapPage() {
                 workspaceId={workspaceId}
                 workspaceName={currentWorkspace?.name ?? 'PetaWarga'}
                 areas={areas}
+                primaryIncidentTitle={
+                  incidents.find((i) => i.status === 'VERIFIED' || i.status === 'IN_PROGRESS')
+                    ?.title ?? null
+                }
                 onClose={() => setIncidentShareOpen(false)}
               />
             ) : selectedIncident ? (
