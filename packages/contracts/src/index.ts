@@ -68,6 +68,10 @@ export interface CsrfTokenDto {
   csrfToken: string;
 }
 
+export interface AuthProvidersConfigDto {
+  googleEnabled: boolean;
+}
+
 export interface WorkspaceDto {
   id: string;
   name: string;

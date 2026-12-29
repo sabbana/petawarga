@@ -10,8 +10,8 @@ export class UserEntity {
   @Column({ name: 'email_normalized', type: 'text', unique: true })
   emailNormalized!: string;
 
-  @Column({ name: 'password_hash', type: 'text' })
-  passwordHash!: string;
+  @Column({ name: 'password_hash', type: 'text', nullable: true })
+  passwordHash!: string | null;
 
   @Column({ name: 'display_name', type: 'text' })
   displayName!: string;

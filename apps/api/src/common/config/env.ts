@@ -15,6 +15,9 @@ export interface AppConfig {
   mailProvider: 'noop' | 'resend';
   resendApiKey: string | undefined;
   mailFrom: string;
+  googleClientId: string | undefined;
+  googleClientSecret: string | undefined;
+  googleRedirectUri: string;
   discoveryProvider: 'fake' | 'overture';
   overtureStacCatalogUrl: string;
   overtureRelease: string | undefined;
@@ -89,6 +92,26 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
   const corsOrigin = input.CORS_ORIGIN?.trim() || 'http://localhost:4000';
   const appPublicUrl = (input.APP_PUBLIC_URL?.trim() || corsOrigin).replace(/\/+$/, '');
 
+  const googleClientId = input.GOOGLE_CLIENT_ID?.trim() || undefined;
+  const googleClientSecret = input.GOOGLE_CLIENT_SECRET?.trim() || undefined;
+  if ((googleClientId && !googleClientSecret) || (!googleClientId && googleClientSecret)) {
+    throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set together');
+  }
+  const googleRedirectUri =
+    input.GOOGLE_REDIRECT_URI?.trim() || `${appPublicUrl}/api/v1/auth/google/callback`;
+  let parsedGoogleRedirectUrl: URL;
+  try {
+    parsedGoogleRedirectUrl = new URL(googleRedirectUri);
+  } catch {
+    throw new Error('Invalid URL format for GOOGLE_REDIRECT_URI');
+  }
+  if (
+    parsedGoogleRedirectUrl.protocol !== 'https:' &&
+    parsedGoogleRedirectUrl.protocol !== 'http:'
+  ) {
+    throw new Error('GOOGLE_REDIRECT_URI must use https:// or http:// scheme');
+  }
+
   const discoveryProviderRaw = (input.DISCOVERY_PROVIDER ?? 'fake').trim().toLowerCase();
   if (discoveryProviderRaw !== 'fake' && discoveryProviderRaw !== 'overture') {
     throw new Error('Invalid DISCOVERY_PROVIDER configuration (expected fake or overture)');
@@ -134,6 +157,9 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     mailProvider: mailProviderRaw,
     resendApiKey,
     mailFrom,
+    googleClientId,
+    googleClientSecret,
+    googleRedirectUri,
     discoveryProvider: discoveryProviderRaw,
     overtureStacCatalogUrl,
     overtureRelease: input.OVERTURE_RELEASE?.trim() || undefined,

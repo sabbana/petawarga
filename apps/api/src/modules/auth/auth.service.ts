@@ -26,6 +26,7 @@ import { MailService } from '../mail/mail.service';
 import type { LoginDto, RegisterDto } from './auth.dto';
 import { SessionEntity } from './entities/session.entity';
 import { UserEntity } from './entities/user.entity';
+import type { GoogleVerifiedProfile } from './google-oauth.provider';
 
 export interface AuthSessionResult {
   user: AuthUserDto;
@@ -185,7 +186,7 @@ export class AuthService {
     const emailNormalized = normalizeEmail(dto.email);
     const user = await this.usersRepo.findOne({ where: { emailNormalized } });
 
-    if (!user) {
+    if (!user || !user.passwordHash) {
       await verifyDummyPassword(dto.password);
       throw new ApiHttpException(HttpStatus.UNAUTHORIZED, 'PW-AUTH-INVALID-CREDENTIALS', {
         id: 'Email atau kata sandi salah',
@@ -221,6 +222,192 @@ export class AuthService {
     const issued = await this.issueSession(user.id);
     return {
       user: toUserDto(user),
+      ...issued,
+    };
+  }
+
+  /**
+   * Signs in or registers a user from a verified Google OIDC profile (D38).
+   * Matches by (provider, provider_subject) first, then links an existing verified email account,
+   * or creates a new SSO-only user with password_hash = NULL and email_verified_at = now().
+   */
+  async loginOrRegisterWithGoogle(
+    profile: GoogleVerifiedProfile,
+    previousRawToken?: string,
+  ): Promise<AuthSessionResult> {
+    if (!profile.emailVerified) {
+      throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-GOOGLE-EMAIL-UNVERIFIED', {
+        id: 'Email akun Google belum terverifikasi',
+        en: 'Google account email is not verified',
+      });
+    }
+
+    const emailNormalized = normalizeEmail(profile.email);
+    const fallbackName = emailNormalized.split('@')[0] || 'Warga';
+    const rawName = (profile.displayName || fallbackName).trim();
+    const displayName = (rawName.length > 0 ? rawName : fallbackName).slice(0, 80);
+
+    const resolvedUser = await this.usersRepo.manager.transaction(async (manager) => {
+      // 1. Existing linked Google identity (stable subject ID).
+      const linkedRows = await manager.query<
+        Array<{
+          id: string;
+          email_normalized: string;
+          display_name: string;
+          status: 'ACTIVE' | 'DISABLED';
+          email_verified_at: Date | null;
+        }>
+      >(
+        `
+          SELECT u.id, u.email_normalized, u.display_name, u.status, u.email_verified_at
+          FROM user_oauth_identities oi
+          INNER JOIN users u ON u.id = oi.user_id
+          WHERE oi.provider = 'google' AND oi.provider_subject = $1
+          LIMIT 1
+        `,
+        [profile.sub],
+      );
+
+      if (linkedRows[0]) {
+        const linked = linkedRows[0];
+        if (linked.status !== 'ACTIVE') {
+          throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-AUTH-ACCOUNT-DISABLED', {
+            id: 'Akun tidak aktif',
+            en: 'Account is disabled',
+          });
+        }
+        return {
+          id: linked.id,
+          email: linked.email_normalized,
+          displayName: linked.display_name,
+          emailVerifiedAt: linked.email_verified_at
+            ? new Date(linked.email_verified_at).toISOString()
+            : null,
+        } satisfies AuthUserDto;
+      }
+
+      // 2. Existing user with matching verified email -> link Google identity atomically.
+      const existingRows = await manager.query<
+        Array<{
+          id: string;
+          email_normalized: string;
+          display_name: string;
+          status: 'ACTIVE' | 'DISABLED';
+          email_verified_at: Date | null;
+        }>
+      >(
+        `
+          SELECT id, email_normalized, display_name, status, email_verified_at
+          FROM users
+          WHERE email_normalized = $1
+          LIMIT 1
+        `,
+        [emailNormalized],
+      );
+
+      if (existingRows[0]) {
+        const existing = existingRows[0];
+        if (existing.status !== 'ACTIVE') {
+          throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-AUTH-ACCOUNT-DISABLED', {
+            id: 'Akun tidak aktif',
+            en: 'Account is disabled',
+          });
+        }
+        // Prevent hijacking if this user is already linked to a different Google subject.
+        const existingGoogle = await manager.query<Array<{ provider_subject: string }>>(
+          `
+            SELECT provider_subject
+            FROM user_oauth_identities
+            WHERE user_id = $1 AND provider = 'google'
+            LIMIT 1
+          `,
+          [existing.id],
+        );
+        if (existingGoogle[0] && existingGoogle[0].provider_subject !== profile.sub) {
+          throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-GOOGLE-IDENTITY-CONFLICT', {
+            id: 'Akun sudah tertaut ke akun Google lain',
+            en: 'Account is already linked to a different Google account',
+          });
+        }
+
+        await manager.query(
+          `
+            INSERT INTO user_oauth_identities (id, user_id, provider, provider_subject, email_normalized)
+            VALUES ($1, $2, 'google', $3, $4)
+          `,
+          [randomUUID(), existing.id, profile.sub, emailNormalized],
+        );
+
+        const verifiedRows = await manager.query<Array<{ email_verified_at: Date | null }>>(
+          `
+            UPDATE users
+            SET email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()
+            WHERE id = $1
+            RETURNING email_verified_at
+          `,
+          [existing.id],
+        );
+        const verifiedAt = extractReturningRows<{ email_verified_at: Date | null }>(
+          verifiedRows,
+        )[0]?.email_verified_at;
+
+        return {
+          id: existing.id,
+          email: existing.email_normalized,
+          displayName: existing.display_name,
+          emailVerifiedAt: verifiedAt ? new Date(verifiedAt).toISOString() : null,
+        } satisfies AuthUserDto;
+      }
+
+      // 3. Brand-new Google user (SSO-only; password_hash = NULL, email already verified by Google).
+      const newUserId = randomUUID();
+      const createdRows = await manager.query<
+        Array<{
+          id: string;
+          email_normalized: string;
+          display_name: string;
+          email_verified_at: Date | null;
+        }>
+      >(
+        `
+          INSERT INTO users (id, email_normalized, password_hash, display_name, status, email_verified_at)
+          VALUES ($1, $2, NULL, $3, 'ACTIVE', now())
+          RETURNING id, email_normalized, display_name, email_verified_at
+        `,
+        [newUserId, emailNormalized, displayName],
+      );
+      const created = extractReturningRows<{
+        id: string;
+        email_normalized: string;
+        display_name: string;
+        email_verified_at: Date | null;
+      }>(createdRows)[0]!;
+
+      await manager.query(
+        `
+          INSERT INTO user_oauth_identities (id, user_id, provider, provider_subject, email_normalized)
+          VALUES ($1, $2, 'google', $3, $4)
+        `,
+        [randomUUID(), created.id, profile.sub, emailNormalized],
+      );
+
+      return {
+        id: created.id,
+        email: created.email_normalized,
+        displayName: created.display_name,
+        emailVerifiedAt: created.email_verified_at
+          ? new Date(created.email_verified_at).toISOString()
+          : null,
+      } satisfies AuthUserDto;
+    });
+
+    if (previousRawToken) {
+      await this.revokeByRawToken(previousRawToken);
+    }
+
+    const issued = await this.issueSession(resolvedUser.id);
+    return {
+      user: resolvedUser,
       ...issued,
     };
   }

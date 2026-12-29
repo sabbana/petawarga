@@ -28,13 +28,14 @@ function readRootEnvVars(keys: readonly string[]): Record<string, string> {
   return result;
 }
 
-const PUBLIC_MAP_KEYS = [
+const PUBLIC_ENV_KEYS = [
   'NEXT_PUBLIC_ESRI_API_KEY',
   'NEXT_PUBLIC_MAP_STREET_STYLE_URL',
   'NEXT_PUBLIC_MAP_STREET_ATTRIBUTION',
+  'NEXT_PUBLIC_GA_MEASUREMENT_ID',
 ] as const;
 
-const rootEnv = readRootEnvVars(['API_INTERNAL_URL', ...PUBLIC_MAP_KEYS]);
+const rootEnv = readRootEnvVars(['API_INTERNAL_URL', ...PUBLIC_ENV_KEYS]);
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? rootEnv.API_INTERNAL_URL ?? 'http://127.0.0.1:4001';
 
 const nextConfig: NextConfig = {
@@ -51,6 +52,10 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_MAP_STREET_ATTRIBUTION:
       process.env.NEXT_PUBLIC_MAP_STREET_ATTRIBUTION ??
       rootEnv.NEXT_PUBLIC_MAP_STREET_ATTRIBUTION ??
+      '',
+    NEXT_PUBLIC_GA_MEASUREMENT_ID:
+      process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ??
+      rootEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID ??
       '',
   },
   async rewrites() {

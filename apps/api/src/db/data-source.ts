@@ -20,6 +20,7 @@ import { AuthEmailTokens1735261200014 } from './migrations/0014-auth-email-token
 import { CommunityDiscovery1735261200015 } from './migrations/0015-community-discovery';
 import { Contributions1735261200016 } from './migrations/0016-contributions';
 import { Incidents1735261200017 } from './migrations/0017-incidents';
+import { GoogleSso1735261200018 } from './migrations/0018-google-sso';
 
 const config = validateEnv(process.env);
 
@@ -47,6 +48,7 @@ const AppDataSource = new DataSource({
     CommunityDiscovery1735261200015,
     Contributions1735261200016,
     Incidents1735261200017,
+    GoogleSso1735261200018,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,

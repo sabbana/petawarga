@@ -53,5 +53,43 @@ describe('validateEnv', () => {
     expect(cfg.apiPort).toBe(3005);
     expect(cfg.dbConnectTimeoutMs).toBe(4000);
     expect(cfg.dbStatementTimeoutMs).toBe(3000);
+    expect(cfg.googleClientId).toBeUndefined();
+    expect(cfg.googleRedirectUri).toBe('http://localhost:4000/api/v1/auth/google/callback');
+  });
+
+  it('requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to be configured as a pair', () => {
+    const fakeSecret = 'google_secret_never_echo_value';
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'test',
+        DATABASE_URL: 'postgresql://petawarga:local@127.0.0.1:5432/petawarga_dev',
+        GOOGLE_CLIENT_ID: 'synthetic-client-id.apps.googleusercontent.com',
+      }),
+    ).toThrow(/GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET/);
+
+    try {
+      validateEnv({
+        NODE_ENV: 'test',
+        DATABASE_URL: 'postgresql://petawarga:local@127.0.0.1:5432/petawarga_dev',
+        GOOGLE_CLIENT_SECRET: fakeSecret,
+      });
+      expect.fail('Expected validateEnv to throw');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      expect(message).toMatch(/GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET/);
+      expect(message).not.toContain(fakeSecret);
+    }
+
+    const cfg = validateEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://petawarga:local@127.0.0.1:5432/petawarga_dev',
+      CORS_ORIGIN: 'https://petawarga-web.vercel.app',
+      GOOGLE_CLIENT_ID: 'synthetic-client-id.apps.googleusercontent.com',
+      GOOGLE_CLIENT_SECRET: fakeSecret,
+    });
+    expect(cfg.googleClientId).toBe('synthetic-client-id.apps.googleusercontent.com');
+    expect(cfg.googleRedirectUri).toBe(
+      'https://petawarga-web.vercel.app/api/v1/auth/google/callback',
+    );
   });
 });

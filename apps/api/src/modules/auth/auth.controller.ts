@@ -6,11 +6,17 @@ import {
   HttpStatus,
   Inject,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { ApiEnvelope, AuthUserDto, CsrfTokenDto } from '@petawarga/contracts';
+import type {
+  ApiEnvelope,
+  AuthProvidersConfigDto,
+  AuthUserDto,
+  CsrfTokenDto,
+} from '@petawarga/contracts';
 import type { Response } from 'express';
 import { generateOpaqueToken } from '../../common/auth/crypto';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
@@ -30,6 +36,18 @@ import { ApiHttpException } from '../../common/errors/api-error';
 import { buildDetailEnvelope } from '../../common/errors/response-envelope';
 import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto, VerifyEmailDto } from './auth.dto';
 import { AuthService } from './auth.service';
+import {
+  generateOAuthState,
+  generatePkcePair,
+  GOOGLE_OAUTH_CLIENT,
+  GOOGLE_OAUTH_COOKIE_NAME,
+  GOOGLE_OAUTH_COOKIE_TTL_MS,
+  type GoogleOAuthClient,
+  matchesOAuthState,
+  openOAuthStateCookie,
+  sanitizeNextRedirectPath,
+  sealOAuthStateCookie,
+} from './google-oauth.provider';
 import { SessionGuard } from './session.guard';
 
 @Controller('auth')
@@ -38,7 +56,27 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly rateLimiter: AuthRateLimiter,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(GOOGLE_OAUTH_CLIENT) private readonly googleOAuthClient: GoogleOAuthClient,
   ) {}
+
+  private isGoogleOAuthEnabled(): boolean {
+    return Boolean(this.config.googleClientId && this.config.googleClientSecret);
+  }
+
+  private redirectToLoginError(res: Response, errorCode: string): void {
+    const url = new URL('/login', `${this.config.appPublicUrl}/`);
+    url.searchParams.set('error', errorCode);
+    res.redirect(HttpStatus.FOUND, url.toString());
+  }
+
+  private clearGoogleOAuthCookie(res: Response): void {
+    res.clearCookie(GOOGLE_OAUTH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: this.authService.getCookieSecure(),
+      sameSite: 'lax',
+      path: '/api/v1/auth/google',
+    });
+  }
 
   private assertOrigin(req: AuthenticatedRequest): void {
     if (
@@ -78,6 +116,117 @@ export class AuthController {
       sameSite: 'lax',
       path: '/',
     });
+  }
+
+  @Get('providers')
+  providers(@TraceId() traceId: string): ApiEnvelope<AuthProvidersConfigDto> {
+    return buildDetailEnvelope(
+      traceId,
+      'PW-AUTH-PROVIDERS-200',
+      { id: 'Berhasil', en: 'Success' },
+      { googleEnabled: this.isGoogleOAuthEnabled() },
+    );
+  }
+
+  @Get('google/start')
+  googleStart(
+    @Query('next') rawNext: string | undefined,
+    @Req() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ): void {
+    this.rateLimiter.check(`google-start:${req.ip ?? 'unknown'}`);
+    if (!this.isGoogleOAuthEnabled()) {
+      this.redirectToLoginError(res, 'google_disabled');
+      return;
+    }
+
+    const state = generateOAuthState();
+    const { codeVerifier, codeChallenge } = generatePkcePair();
+    const nextPath = sanitizeNextRedirectPath(rawNext);
+    const cookieValue = sealOAuthStateCookie(
+      { state, codeVerifier, nextPath, iat: Date.now() },
+      this.config.googleClientSecret!,
+    );
+
+    res.cookie(GOOGLE_OAUTH_COOKIE_NAME, cookieValue, {
+      httpOnly: true,
+      secure: this.authService.getCookieSecure(),
+      sameSite: 'lax',
+      path: '/api/v1/auth/google',
+      maxAge: GOOGLE_OAUTH_COOKIE_TTL_MS,
+    });
+
+    const authUrl = this.googleOAuthClient.buildAuthorizationUrl({
+      clientId: this.config.googleClientId!,
+      redirectUri: this.config.googleRedirectUri,
+      state,
+      codeChallenge,
+    });
+    res.redirect(HttpStatus.FOUND, authUrl);
+  }
+
+  @Get('google/callback')
+  async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') providerError: string | undefined,
+    @Req() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ): Promise<void> {
+    this.rateLimiter.check(`google-callback:${req.ip ?? 'unknown'}`);
+    this.clearGoogleOAuthCookie(res);
+
+    if (!this.isGoogleOAuthEnabled()) {
+      this.redirectToLoginError(res, 'google_disabled');
+      return;
+    }
+
+    if (providerError) {
+      this.redirectToLoginError(
+        res,
+        providerError === 'access_denied' ? 'google_cancelled' : 'google_failed',
+      );
+      return;
+    }
+
+    const cookies = (req.cookies ?? {}) as Record<string, unknown>;
+    const rawStateCookie =
+      typeof cookies[GOOGLE_OAUTH_COOKIE_NAME] === 'string'
+        ? cookies[GOOGLE_OAUTH_COOKIE_NAME]
+        : undefined;
+    const sealed = openOAuthStateCookie(rawStateCookie, this.config.googleClientSecret!);
+    if (!sealed || !matchesOAuthState(sealed.state, state) || !code || code.trim().length === 0) {
+      this.redirectToLoginError(res, 'google_state_invalid');
+      return;
+    }
+
+    try {
+      const profile = await this.googleOAuthClient.exchangeCodeForProfile({
+        code: code.trim(),
+        codeVerifier: sealed.codeVerifier,
+        clientId: this.config.googleClientId!,
+        clientSecret: this.config.googleClientSecret!,
+        redirectUri: this.config.googleRedirectUri,
+      });
+
+      const previous = this.extractSessionCookie(req);
+      const result = await this.authService.loginOrRegisterWithGoogle(profile, previous);
+      this.setSessionCookie(res, result.rawSessionToken);
+      const targetUrl = new URL(sealed.nextPath, `${this.config.appPublicUrl}/`);
+      res.redirect(HttpStatus.FOUND, targetUrl.toString());
+    } catch (err) {
+      if (err instanceof ApiHttpException) {
+        if (err.errorCode === 'PW-GOOGLE-EMAIL-UNVERIFIED') {
+          this.redirectToLoginError(res, 'google_email_unverified');
+          return;
+        }
+        if (err.errorCode === 'PW-AUTH-ACCOUNT-DISABLED') {
+          this.redirectToLoginError(res, 'google_account_disabled');
+          return;
+        }
+      }
+      this.redirectToLoginError(res, 'google_failed');
+    }
   }
 
   @Get('csrf')

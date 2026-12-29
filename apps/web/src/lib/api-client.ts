@@ -9,6 +9,7 @@ import {
   type AreaDto,
   type AreaKind,
   type AuditEventDto,
+  type AuthProvidersConfigDto,
   type AuthUserDto,
   type BuildingClassification,
   type BuildingDetailDto,
@@ -191,6 +192,10 @@ async function getList<T>(path: string, options?: RequestOptions): Promise<T[]> 
 
 function wsPath(workspaceId: string, suffix = ''): string {
   return `/workspaces/${encodeURIComponent(workspaceId)}${suffix}`;
+}
+
+export function getAuthProviders(): Promise<AuthProvidersConfigDto> {
+  return getDetail<AuthProvidersConfigDto>('/auth/providers');
 }
 
 export async function registerAccount(input: {

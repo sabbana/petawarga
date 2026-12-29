@@ -2,15 +2,44 @@
 
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { type FormEvent, Suspense, useMemo, useState } from 'react';
+import GoogleSsoButton from '@/components/auth/google-sso-button';
 import PublicHeader from '@/components/marketing/public-header';
 import VillageSceneCard from '@/components/marketing/village-scene-card';
 import { ApiClientError, loginAccount } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
 
-export default function LoginPage() {
+function mapOAuthErrorMessage(code: string | null, isEn: boolean): string | null {
+  switch (code) {
+    case 'google_cancelled':
+      return isEn ? 'Google sign-in was cancelled.' : 'Masuk dengan Google dibatalkan.';
+    case 'google_email_unverified':
+      return isEn
+        ? 'Your Google account email is not verified yet.'
+        : 'Email akun Google Anda belum terverifikasi.';
+    case 'google_state_invalid':
+      return isEn
+        ? 'Google sign-in session expired. Please try again.'
+        : 'Sesi masuk Google kedaluwarsa. Silakan coba lagi.';
+    case 'google_account_disabled':
+      return isEn ? 'This account is currently disabled.' : 'Akun ini sedang tidak aktif.';
+    case 'google_disabled':
+      return isEn
+        ? 'Google sign-in is not configured on this server.'
+        : 'Masuk dengan Google belum diaktifkan di server ini.';
+    case 'google_failed':
+      return isEn
+        ? 'Failed to sign in with Google. Please try again.'
+        : 'Gagal masuk dengan Google. Silakan coba lagi.';
+    default:
+      return null;
+  }
+}
+
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { locale, t } = useI18n();
   const isEn = locale === 'en';
   const [email, setEmail] = useState('');
@@ -18,6 +47,12 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const oauthError = useMemo(
+    () => mapOAuthErrorMessage(searchParams.get('error'), isEn),
+    [searchParams, isEn],
+  );
+  const visibleError = error ?? oauthError;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -71,16 +106,18 @@ export default function LoginPage() {
             </h1>
             <p className="mt-1.5 text-[14px] text-muted-foreground">{t('loginSubtitle')}</p>
 
-            {error && (
+            {visibleError && (
               <div
                 role="alert"
                 className="mt-4 rounded-[10px] border border-destructive/40 bg-surface px-3.5 py-2.5 text-[13px] text-destructive"
               >
-                {error}
+                {visibleError}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <GoogleSsoButton mode="login" />
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="login-email"
@@ -197,5 +234,13 @@ export default function LoginPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

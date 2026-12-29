@@ -4,6 +4,7 @@ import { Eye, EyeOff, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import GoogleSsoButton from '@/components/auth/google-sso-button';
 import PublicHeader from '@/components/marketing/public-header';
 import VillageSceneCard from '@/components/marketing/village-scene-card';
 import { ApiClientError, registerAccount } from '@/lib/api-client';
@@ -79,7 +80,9 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <GoogleSsoButton mode="register" />
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="register-name"

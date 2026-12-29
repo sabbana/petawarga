@@ -92,6 +92,17 @@ export default function PrivacyPage() {
               : 'Catatan pribadi dan foto rumah dapat dihapus langsung kapan saja dari detail rumah (penghapusan permanen). Permintaan penghapusan akun/ruang kerja mengikuti SLA maksimal 72 jam pada kebijakan retensi operasional.'}
           </p>
         </section>
+
+        <section className="rounded-[10px] border border-border bg-surface p-4">
+          <h2 className="font-semibold text-foreground">
+            {isEn ? '6. Optional Google Sign-In & Analytics' : '6. Masuk dengan Google & Analitik Opsional'}
+          </h2>
+          <p className="mt-1 text-muted-foreground">
+            {isEn
+              ? 'If you choose Sign in / Sign up with Google, PetaWarga requests only your verified email address and display name to create or link your account—never your Google contacts, Drive, or other private data. When Google Analytics 4 is enabled, PetaWarga strips query parameters and redacts private share tokens, incident tokens, and workspace IDs before recording aggregate page visits.'
+              : 'Jika Anda memilih Daftar/Masuk dengan Google, PetaWarga hanya meminta alamat email terverifikasi dan nama tampilan untuk membuat atau menautkan akun—tidak pernah meminta kontak, Drive, atau data pribadi Google lainnya. Saat Google Analytics 4 diaktifkan, PetaWarga menghapus parameter query dan menyamarkan token tautan berbagi, token insiden, serta ID ruang kerja sebelum mencatat kunjungan halaman agregat.'}
+          </p>
+        </section>
       </div>
     </main>
   );
