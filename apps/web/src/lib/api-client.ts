@@ -60,10 +60,12 @@ import {
   type SharingCategory,
   type SharingGrantDto,
   type SharingRecordType,
+  type TestNotificationResultDto,
   type UpsertBuildingProfileRequest,
   type WorkspaceDto,
   type WorkspaceInvitationDto,
   type WorkspaceMemberDto,
+  type WorkspaceNotificationSettingsDto,
   type WorkspaceSharingPolicyDto,
   type WorkspaceVisibility,
 } from '@petawarga/contracts';
@@ -1269,4 +1271,30 @@ export async function submitPublicIncident(
   );
   const env = await parseJsonOrThrow<ApiEnvelope<PublicIncidentSubmissionResponseDto>>(res);
   return env.response_output.detail;
+}
+
+export function getNotificationSettings(
+  workspaceId: string,
+): Promise<WorkspaceNotificationSettingsDto> {
+  return getDetail<WorkspaceNotificationSettingsDto>(wsPath(workspaceId, '/notification-settings'));
+}
+
+export function updateNotificationSettings(
+  workspaceId: string,
+  payload: {
+    emailOnIncidentReport?: boolean;
+    telegramEnabled?: boolean;
+    telegramChatId?: string | null;
+  },
+): Promise<WorkspaceNotificationSettingsDto> {
+  return getDetail<WorkspaceNotificationSettingsDto>(wsPath(workspaceId, '/notification-settings'), {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export function sendTestNotification(workspaceId: string): Promise<TestNotificationResultDto> {
+  return getDetail<TestNotificationResultDto>(wsPath(workspaceId, '/notification-settings/test'), {
+    method: 'POST',
+  });
 }

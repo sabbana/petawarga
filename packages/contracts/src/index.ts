@@ -78,6 +78,8 @@ export interface WorkspaceDto {
   visibility: WorkspaceVisibility;
   role: WorkspaceRole;
   version: number;
+  /** Count of active unverified (REPORTED) incidents awaiting moderation (populated for OWNER/ADMIN). */
+  pendingIncidentCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -797,4 +799,17 @@ export interface PublicIncidentSubmissionResponseDto {
   accepted: true;
   status: 'REPORTED';
   photoAttached: boolean;
+}
+
+export interface WorkspaceNotificationSettingsDto {
+  emailOnIncidentReport: boolean;
+  telegramEnabled: boolean;
+  telegramChatId: string | null;
+  emailProviderConfigured: boolean;
+  telegramBotConfigured: boolean;
+}
+
+export interface TestNotificationResultDto {
+  emailSent: number;
+  telegramSent: boolean;
 }

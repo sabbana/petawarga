@@ -3,6 +3,7 @@ import { APP_CONFIG } from '../../common/config/config.module';
 import type { AppConfig } from '../../common/config/env';
 import { MAIL_PROVIDER, type MailProvider } from './mail.port';
 import {
+  buildIncidentReportAlertTemplate,
   buildPasswordResetTemplate,
   buildVerifyEmailTemplate,
   buildWorkspaceInviteTemplate,
@@ -66,6 +67,38 @@ export class MailService {
       acceptUrl,
       input.expiresAtIso,
     );
+    try {
+      const result = await this.provider.send({ to: input.to, ...template });
+      return result.sent;
+    } catch {
+      return false;
+    }
+  }
+
+  async sendIncidentReportAlert(input: {
+    to: string;
+    workspaceId: string;
+    workspaceName: string;
+    categoryLabel: string;
+    severityLabel: string;
+    title: string;
+    waterDepthCm: number | null;
+    reporterLabel: string | null;
+    sourceLabel: string;
+    isTest?: boolean;
+  }): Promise<boolean> {
+    const reviewUrl = `${this.config.appPublicUrl}/workspaces/${encodeURIComponent(input.workspaceId)}/map?layer=incidents`;
+    const template = buildIncidentReportAlertTemplate({
+      workspaceName: input.workspaceName,
+      categoryLabel: input.categoryLabel,
+      severityLabel: input.severityLabel,
+      title: input.title,
+      waterDepthCm: input.waterDepthCm,
+      reporterLabel: input.reporterLabel,
+      sourceLabel: input.sourceLabel,
+      reviewUrl,
+      isTest: input.isTest,
+    });
     try {
       const result = await this.provider.send({ to: input.to, ...template });
       return result.sent;

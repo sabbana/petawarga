@@ -894,3 +894,17 @@ Review outcome / next task:
   - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`1/1`, `48/48`, `31/31`), `pnpm test:integration` (`10/10`, `12/12`), `pnpm test:e2e` (`20/20`, `42/42` incl. `I09`) — **PASS**.
   - `pnpm build` + `build:serverless` (`127` `.mjs`, `ESM OK`) + Playwright UI E2E (`2/2`, incl. anonymous citizen report drawer & moderation gate, `0px` overflow across `360`/`393`/`1280px`) — **PASS**.
 - Review outcome / next task: Ready for PO review & `push` confirmation (GitHub Actions will auto-apply `0019-incident-public-submissions.ts` on Neon and deploy both Vercel projects).
+
+### 2026-12-30 / Lead Software Engineer (AI) / Moderator Notifications for Pending Incident Reports (`D40`)
+- Branch / commit: `main` (committed locally on top of `6703ae0`, awaiting PO `push`).
+- Files and migrations:
+  - Migration: `apps/api/src/db/migrations/0020-incident-notifications.ts` (`IncidentNotifications1735261200020`: `workspace_notification_settings`), registered in `data-source.ts` and `app.module.ts`.
+  - Backend & Contracts: `packages/contracts/src/index.ts` (`WorkspaceDto.pendingIncidentCount`, `WorkspaceNotificationSettingsDto`, `TestNotificationResultDto`), `apps/api/src/common/config/env.ts` (`TELEGRAM_BOT_TOKEN`), `.env.example`, `apps/api/src/modules/mail/{mail-templates.ts,mail.service.ts}` (`sendIncidentReportAlert`), `apps/api/src/modules/incidents/{incident-notifier.service.ts,incidents.dto.ts,incidents.service.ts,incidents.controller.ts,incidents.module.ts}`, `apps/api/src/modules/workspace/workspace.service.ts` (`pendingIncidentCount` in `listForActor`).
+  - Frontend: `apps/web/src/lib/api-client.ts`, `apps/web/src/components/notification-settings-panel.tsx`, `apps/web/src/app/workspaces/[workspaceId]/settings/page.tsx`, `apps/web/src/app/workspaces/page.tsx` (pending badge on `Peta kejadian`), `apps/web/src/app/workspaces/[workspaceId]/map/page.tsx` (live pending moderation alert banner).
+  - Tests: `apps/api/test/incident-notifications.e2e-spec.ts` (settings validation, 1-click test dispatch, automatic Email + Telegram delivery on anonymous citizen submission, `pendingIncidentCount` lifecycle).
+- Commands + actual results:
+  - `pnpm db:migrate` (×2): applied `IncidentNotifications1735261200020`, repeat `No migrations are pending` — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`1/1`, `48/48`, `31/31`), `pnpm test:integration` (`10/10`, `12/12`), `pnpm test:e2e` (**`21/21` files, `43/43` tests in `7.74s`**) — **PASS**.
+  - `pnpm build` (`14/14` static pages) + `build:serverless` (`129` `.mjs`, `ESM OK`) + Playwright UI E2E (`2/2` in `8.2s`, synthetic DB rows cleaned) — **PASS**.
+- External setup optional for instant push: set `TELEGRAM_BOT_TOKEN` (from `@BotFather`) and/or `MAIL_PROVIDER=resend` + `RESEND_API_KEY` on Vercel `petawarga-api`; in-app badges & banners work immediately with zero env setup.
+- Review outcome / next task: Ready for PO review & `push` confirmation (GitHub Actions will auto-apply `0020-incident-notifications.ts` on Neon and deploy both Vercel projects).

@@ -186,12 +186,34 @@ export class WorkspaceService {
         visibility: WorkspaceEntity['visibility'];
         role: WorkspaceRole;
         version: number;
+        pending_incident_count: number;
         created_at: Date;
         updated_at: Date;
       }>
     >(
       `
-        SELECT w.id, w.name, w.visibility, m.role, w.version, w.created_at, w.updated_at
+        SELECT
+          w.id,
+          w.name,
+          w.visibility,
+          m.role,
+          w.version,
+          CASE
+            WHEN m.role IN ('OWNER', 'ADMIN') THEN COALESCE(
+              (
+                SELECT COUNT(*)::int
+                FROM incident_reports ir
+                WHERE ir.workspace_id = w.id
+                  AND ir.status = 'REPORTED'
+                  AND ir.archived_at IS NULL
+                  AND ir.expires_at > now()
+              ),
+              0
+            )
+            ELSE 0
+          END AS pending_incident_count,
+          w.created_at,
+          w.updated_at
         FROM workspaces w
         INNER JOIN workspace_members m
           ON m.workspace_id = w.id
@@ -213,6 +235,7 @@ export class WorkspaceService {
       visibility: row.visibility,
       role: row.role,
       version: row.version,
+      pendingIncidentCount: Number(row.pending_incident_count ?? 0),
       createdAt: new Date(row.created_at).toISOString(),
       updatedAt: new Date(row.updated_at).toISOString(),
     }));

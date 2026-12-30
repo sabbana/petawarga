@@ -29,6 +29,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import AppearanceSettingsSection from '@/components/appearance-settings-section';
 import CommunityModerationPanel from '@/components/community-moderation-panel';
 import MarkerTransferPanel from '@/components/marker-transfer-panel';
+import NotificationSettingsPanel from '@/components/notification-settings-panel';
 import { useWorkspaceContext } from '@/components/layout/workspace-context';
 import { useI18n } from '@/lib/i18n';
 import { AsyncState } from '@/components/ui/async-state';
@@ -913,6 +914,11 @@ export default function SettingsPage() {
                 )}
               </>
             )}
+
+            <NotificationSettingsPanel
+              workspaceId={workspaceId}
+              role={workspace.role}
+            />
 
             <CommunityModerationPanel
               workspaceId={workspaceId}

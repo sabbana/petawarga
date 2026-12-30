@@ -21,6 +21,7 @@ import {
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Bell,
   Building2,
   GraduationCap,
   HelpCircle,
@@ -196,6 +197,7 @@ export default function MapPage() {
   const [incidentScope, setIncidentScope] = useState<'active' | 'history'>('active');
   const [incidentCategoryFilter, setIncidentCategoryFilter] = useState<IncidentCategory | ''>('');
   const [incidents, setIncidents] = useState<IncidentReportDto[]>([]);
+  const [pendingReportsCount, setPendingReportsCount] = useState(0);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [incidentShareOpen, setIncidentShareOpen] = useState(false);
   const [newIncidentTitle, setNewIncidentTitle] = useState('');
@@ -357,16 +359,20 @@ export default function MapPage() {
       listAreas(workspaceId),
       listDiscoveryJobs(workspaceId),
       getRecognitionInsights(workspaceId, selectedAreaId || undefined),
-    ]).then(([areasRes, jobsRes, insightsRes]) => {
+      isModerator
+        ? listIncidents(workspaceId, { scope: 'active', status: 'REPORTED' })
+        : Promise.resolve([] as IncidentReportDto[]),
+    ]).then(([areasRes, jobsRes, insightsRes, pendingRes]) => {
       if (!active) return;
       if (areasRes.status === 'fulfilled') setAreas(areasRes.value);
       if (jobsRes.status === 'fulfilled') setJobs(jobsRes.value);
       if (insightsRes.status === 'fulfilled') setInsights(insightsRes.value);
+      if (pendingRes.status === 'fulfilled') setPendingReportsCount(pendingRes.value.length);
     });
     return () => {
       active = false;
     };
-  }, [selectedAreaId, workspaceId]);
+  }, [isModerator, selectedAreaId, workspaceId]);
 
   const loadInsights = useCallback(async (): Promise<void> => {
     try {
@@ -384,6 +390,9 @@ export default function MapPage() {
         category: incidentCategoryFilter || undefined,
       });
       setIncidents(items);
+      if (incidentScope === 'active' && !incidentCategoryFilter && !selectedAreaId) {
+        setPendingReportsCount(items.filter((i) => i.status === 'REPORTED').length);
+      }
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
         router.replace('/login');
@@ -917,6 +926,46 @@ export default function MapPage() {
           </button>
         </div>
       </div>
+
+      {/* Live in-app moderation alert banner for Owners & Admins when pending citizen/member reports exist (D40) */}
+      {isModerator && pendingReportsCount > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/30 bg-warning-surface px-3 py-2 text-[12.5px] text-warning-text sm:px-4"
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {isEn
+                ? `${pendingReportsCount} new incident report(s) waiting for admin verification.`
+                : `${pendingReportsCount} laporan kejadian baru menunggu verifikasi pengurus.`}
+            </span>
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLayerMode('incidents');
+                setIncidentScope('active');
+                setDrawMode('select');
+                const firstPending = incidents.find((i) => i.status === 'REPORTED');
+                if (firstPending) {
+                  setSelectedIncidentId(firstPending.id);
+                }
+              }}
+              className="inline-flex min-h-[30px] items-center rounded-[6px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground hover:opacity-90"
+            >
+              {isEn ? 'Review queue' : 'Tinjau antrean'}
+            </button>
+            <Link
+              href={`/workspaces/${workspaceId}/settings#incident-notifications`}
+              className="text-[12px] font-semibold underline hover:opacity-80"
+            >
+              {isEn ? 'Alert settings' : 'Atur notifikasi'}
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Slim Search Row + Collapsible Mobile Filter/Tools Panel */}
       <div className="space-y-2 border-b border-border bg-surface px-3 py-2 sm:px-4">

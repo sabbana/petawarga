@@ -22,6 +22,7 @@ import { Contributions1735261200016 } from './migrations/0016-contributions';
 import { Incidents1735261200017 } from './migrations/0017-incidents';
 import { GoogleSso1735261200018 } from './migrations/0018-google-sso';
 import { IncidentPublicSubmissions1735261200019 } from './migrations/0019-incident-public-submissions';
+import { IncidentNotifications1735261200020 } from './migrations/0020-incident-notifications';
 
 const config = validateEnv(process.env);
 
@@ -51,6 +52,7 @@ const AppDataSource = new DataSource({
     Incidents1735261200017,
     GoogleSso1735261200018,
     IncidentPublicSubmissions1735261200019,
+    IncidentNotifications1735261200020,
   ],
   migrationsTableName: 'typeorm_migrations',
   connectTimeoutMS: config.dbConnectTimeoutMs,

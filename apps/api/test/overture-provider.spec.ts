@@ -23,6 +23,7 @@ const BASE_CONFIG: AppConfig = {
   mailProvider: 'noop',
   resendApiKey: undefined,
   mailFrom: 'PetaWarga <no-reply@example.test>',
+  telegramBotToken: undefined,
   googleClientId: undefined,
   googleClientSecret: undefined,
   googleRedirectUri: 'http://localhost:4000/api/v1/auth/google/callback',

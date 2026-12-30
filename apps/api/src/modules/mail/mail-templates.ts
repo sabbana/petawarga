@@ -72,3 +72,41 @@ export function buildWorkspaceInviteTemplate(
     ),
   };
 }
+
+export function buildIncidentReportAlertTemplate(input: {
+  workspaceName: string;
+  categoryLabel: string;
+  severityLabel: string;
+  title: string;
+  waterDepthCm: number | null;
+  reporterLabel: string | null;
+  sourceLabel: string;
+  reviewUrl: string;
+  isTest?: boolean;
+}) {
+  const safeWs = escapeHtml(input.workspaceName);
+  const safeCat = escapeHtml(input.categoryLabel);
+  const safeSev = escapeHtml(input.severityLabel);
+  const safeTitle = escapeHtml(input.title);
+  const safeSource = escapeHtml(input.sourceLabel);
+  const safeReporter = input.reporterLabel ? escapeHtml(input.reporterLabel) : null;
+  const safeUrl = escapeHtml(input.reviewUrl);
+  const depthText = input.waterDepthCm !== null ? ` (±${input.waterDepthCm} cm)` : '';
+
+  const prefix = input.isTest ? '[TES] ' : '';
+  return {
+    subject: `${prefix}Laporan baru menunggu cek: ${input.title} — ${input.workspaceName}`,
+    text: `${prefix}Laporan baru menunggu verifikasi pengurus di workspace "${input.workspaceName}":\n- Judul: ${input.title}${depthText}\n- Kategori: ${input.categoryLabel} (${input.severityLabel})\n- Sumber: ${input.sourceLabel}${input.reporterLabel ? `\n- Pelapor (khusus pengurus): ${input.reporterLabel}` : ''}\n\nTinjau & verifikasi di peta:\n${input.reviewUrl}\n`,
+    html: wrapEmailLayout(
+      `${prefix}Laporan baru menunggu cek`,
+      `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Ada laporan kejadian baru di workspace <strong>${safeWs}</strong> yang menunggu pengecekan pengurus sebelum tampil ke publik:</p>
+       <div style="margin:0 0 16px;padding:12px 14px;border-radius:8px;background:#F7F9F8;border:1px solid #DFE7E2;font-size:13.5px;line-height:1.6;">
+         <div><strong>${safeTitle}${escapeHtml(depthText)}</strong></div>
+         <div style="color:#52665E;">${safeCat} · Keparahan: ${safeSev}</div>
+         <div style="color:#52665E;">Sumber: ${safeSource}${safeReporter ? ` · Pelapor: <strong>${safeReporter}</strong>` : ''}</div>
+       </div>
+       <p style="margin:0 0 16px;"><a href="${safeUrl}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#176448;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;">Tinjau & Verifikasi di Peta</a></p>
+       <p style="margin:0;font-size:12px;color:#52665E;word-break:break-all;">${safeUrl}</p>`,
+    ),
+  };
+}

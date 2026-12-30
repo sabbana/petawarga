@@ -368,6 +368,11 @@ export default function WorkspacesPage() {
                       >
                         <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                         <span>{t('openIncidentMapBtn')}</span>
+                        {(ws.pendingIncidentCount ?? 0) > 0 && (
+                          <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[11px] leading-none font-bold text-destructive-foreground">
+                            {ws.pendingIncidentCount}
+                          </span>
+                        )}
                       </Link>
                       <Link
                         href={`/workspaces/${ws.id}/areas`}

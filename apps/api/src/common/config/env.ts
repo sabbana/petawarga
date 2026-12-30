@@ -15,6 +15,7 @@ export interface AppConfig {
   mailProvider: 'noop' | 'resend';
   resendApiKey: string | undefined;
   mailFrom: string;
+  telegramBotToken: string | undefined;
   googleClientId: string | undefined;
   googleClientSecret: string | undefined;
   googleRedirectUri: string;
@@ -157,6 +158,7 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     mailProvider: mailProviderRaw,
     resendApiKey,
     mailFrom,
+    telegramBotToken: input.TELEGRAM_BOT_TOKEN?.trim() || undefined,
     googleClientId,
     googleClientSecret,
     googleRedirectUri,

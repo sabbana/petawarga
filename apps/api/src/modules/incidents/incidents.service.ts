@@ -29,6 +29,7 @@ import {
 import { assertUuid } from '../../common/validation/uuid';
 import { ImageSanitizationError, sanitizeAndStripImage } from '../photos/image-sanitizer';
 import { OBJECT_STORAGE_PROVIDER, type ObjectStorageProvider } from '../photos/object-storage.port';
+import { IncidentNotifierService } from './incident-notifier.service';
 import type { CreateIncidentDto, SubmitPublicIncidentDto, UpdateIncidentDto } from './incidents.dto';
 
 const DEFAULT_SHARE_TTL_HOURS: IncidentShareTtlHours = 168;
@@ -214,6 +215,7 @@ export class IncidentsService {
     private readonly dataSource: DataSource,
     @Inject(OBJECT_STORAGE_PROVIDER)
     private readonly storage: ObjectStorageProvider,
+    private readonly notifier: IncidentNotifierService,
   ) {}
 
   private async recordAudit(
@@ -445,6 +447,18 @@ export class IncidentsService {
       }
       return created;
     });
+
+    if (!autoVerify) {
+      await this.notifier.notifyModeratorsOnPendingIncident({
+        workspaceId,
+        category: dto.category,
+        severity,
+        title: trimmedTitle,
+        waterDepthCm,
+        reporterLabel: null,
+        viaPublicLink: false,
+      });
+    }
 
     return toIncidentDto(row);
   }
@@ -1569,6 +1583,16 @@ export class IncidentsService {
       }
       throw err;
     }
+
+    await this.notifier.notifyModeratorsOnPendingIncident({
+      workspaceId: share.workspace_id,
+      category: dto.category,
+      severity,
+      title: trimmedTitle,
+      waterDepthCm,
+      reporterLabel,
+      viaPublicLink: true,
+    });
 
     return {
       accepted: true,

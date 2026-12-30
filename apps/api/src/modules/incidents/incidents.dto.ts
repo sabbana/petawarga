@@ -124,6 +124,21 @@ export class UpdateIncidentShareDto {
   allowPublicSubmissions!: boolean;
 }
 
+export class UpdateNotificationSettingsDto {
+  @IsOptional()
+  @IsBoolean()
+  emailOnIncidentReport?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  telegramEnabled?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  telegramChatId?: string | null;
+}
+
 export class SubmitPublicIncidentDto {
   @IsIn(INCIDENT_CATEGORIES)
   category!: IncidentCategory;

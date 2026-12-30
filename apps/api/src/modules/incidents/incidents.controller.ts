@@ -31,6 +31,8 @@ import {
   type IncidentStatus,
   type PublicIncidentMapDto,
   type PublicIncidentSubmissionResponseDto,
+  type TestNotificationResultDto,
+  type WorkspaceNotificationSettingsDto,
 } from '@petawarga/contracts';
 import type { Request, Response } from 'express';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
@@ -57,7 +59,9 @@ import {
   SubmitPublicIncidentDto,
   UpdateIncidentDto,
   UpdateIncidentShareDto,
+  UpdateNotificationSettingsDto,
 } from './incidents.dto';
+import { IncidentNotifierService } from './incident-notifier.service';
 import { IncidentsService } from './incidents.service';
 
 const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
@@ -70,7 +74,10 @@ const PUBLIC_SUBMIT_PER_IP_LIMIT = 10;
 @Controller('workspaces/:workspaceId')
 @UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
 export class IncidentsController {
-  constructor(private readonly incidentsService: IncidentsService) {}
+  constructor(
+    private readonly incidentsService: IncidentsService,
+    private readonly notifierService: IncidentNotifierService,
+  ) {}
 
   private requireVersion(ifMatch: string | undefined): number {
     const version = parseQuotedIfMatch(ifMatch);
@@ -535,6 +542,64 @@ export class IncidentsController {
       'PW-INCIDENT-SHARE-200',
       { id: 'Tautan peta kejadian dicabut', en: 'Incident map share link revoked' },
       revoked,
+    );
+  }
+
+  // -------------------- Moderator Notification Settings (D40) --------------------
+
+  @Get('notification-settings')
+  @RequireWorkspaceRoles('OWNER', 'ADMIN')
+  async getNotificationSettings(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<WorkspaceNotificationSettingsDto>> {
+    const settings = await this.notifierService.getSettings(access.workspaceId);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-NOTIFY-200',
+      { id: 'Berhasil', en: 'Success' },
+      settings,
+    );
+  }
+
+  @Patch('notification-settings')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER')
+  async updateNotificationSettings(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Body() dto: UpdateNotificationSettingsDto,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<WorkspaceNotificationSettingsDto>> {
+    const updated = await this.notifierService.updateSettings(
+      access.workspaceId,
+      actor.userId,
+      dto,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-NOTIFY-200',
+      { id: 'Pengaturan notifikasi disimpan', en: 'Notification settings saved' },
+      updated,
+    );
+  }
+
+  @Post('notification-settings/test')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER')
+  async testNotificationSettings(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<TestNotificationResultDto>> {
+    const result = await this.notifierService.sendTestNotification(access.workspaceId);
+    return buildDetailEnvelope(
+      traceId,
+      'PW-NOTIFY-TEST-200',
+      { id: 'Tes notifikasi diproses', en: 'Test notification processed' },
+      result,
     );
   }
 }
