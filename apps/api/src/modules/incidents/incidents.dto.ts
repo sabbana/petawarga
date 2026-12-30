@@ -113,4 +113,55 @@ export class CreateIncidentShareDto {
   @IsOptional()
   @IsIn(INCIDENT_SHARE_TTL_HOURS_OPTIONS)
   ttlHours?: IncidentShareTtlHours;
+
+  @IsOptional()
+  @IsBoolean()
+  allowPublicSubmissions?: boolean;
+}
+
+export class UpdateIncidentShareDto {
+  @IsBoolean()
+  allowPublicSubmissions!: boolean;
+}
+
+export class SubmitPublicIncidentDto {
+  @IsIn(INCIDENT_CATEGORIES)
+  category!: IncidentCategory;
+
+  @IsOptional()
+  @IsIn(INCIDENT_SEVERITIES)
+  severity?: IncidentSeverity;
+
+  @IsString()
+  @MaxLength(120)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  waterDepthCm?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  reporterLabel?: string;
+
+  @IsString()
+  @MaxLength(32)
+  lon!: string;
+
+  @IsString()
+  @MaxLength(32)
+  lat!: string;
+
+  /** Honeypot anti-bot field; legitimate browsers leave this empty. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  website?: string;
 }

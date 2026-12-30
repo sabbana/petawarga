@@ -21,6 +21,7 @@ import { CommunityDiscovery1735261200015 } from './db/migrations/0015-community-
 import { Contributions1735261200016 } from './db/migrations/0016-contributions';
 import { Incidents1735261200017 } from './db/migrations/0017-incidents';
 import { GoogleSso1735261200018 } from './db/migrations/0018-google-sso';
+import { IncidentPublicSubmissions1735261200019 } from './db/migrations/0019-incident-public-submissions';
 import { AreasModule } from './modules/areas/areas.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
@@ -78,6 +79,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 Contributions1735261200016,
                 Incidents1735261200017,
                 GoogleSso1735261200018,
+                IncidentPublicSubmissions1735261200019,
               ],
         migrationsTableName: 'typeorm_migrations',
         connectTimeoutMS: config.dbConnectTimeoutMs,

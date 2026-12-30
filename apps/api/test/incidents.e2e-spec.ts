@@ -445,4 +445,158 @@ describe('Phase 4 Public Incidents & Hazard Layer (I01–I08 E2E)', () => {
       .get(`/api/v1/public/incidents/${shareToken}`)
       .expect(404);
   });
+
+  it('enforces I09 (D39): opt-in anonymous citizen submissions, honeypot rejection, admin verification gate, EXIF-stripped private photo, and strict zero-leak of reporterLabel', async () => {
+    const owner = await register('anon-owner');
+    const outsider = await register('anon-outsider');
+
+    const wsRes = await request(app.getHttpServer())
+      .post('/api/v1/workspaces')
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ name: 'RW Synth Lapor Warga' })
+      .expect(201);
+    const ws = wsRes.body.response_output.detail;
+
+    // 1. Default share link has allowPublicSubmissions = false.
+    const shareRes = await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${ws.id}/incident-shares`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ ttlHours: 24 })
+      .expect(201);
+    const shareId = shareRes.body.response_output.detail.share.id as string;
+    const shareToken = shareRes.body.response_output.detail.shareToken as string;
+    expect(shareRes.body.response_output.detail.share.allowPublicSubmissions).toBe(false);
+
+    // Submitting while disabled must be rejected with 403.
+    await request(app.getHttpServer())
+      .post(`/api/v1/public/incidents/${shareToken}/submissions`)
+      .field('category', 'FLOOD')
+      .field('title', 'Banjir Saat Nonaktif')
+      .field('lon', '110.002')
+      .field('lat', '-7.002')
+      .expect(403);
+
+    // Cross-tenant outsider cannot toggle share link (404).
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/incident-shares/${shareId}`)
+      .set('Cookie', `pw_session=${outsider.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, outsider.csrfToken)
+      .send({ allowPublicSubmissions: true })
+      .expect(404);
+
+    // 2. OWNER enables citizen submissions on the link.
+    const enableRes = await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/incident-shares/${shareId}`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ allowPublicSubmissions: true })
+      .expect(200);
+    expect(enableRes.body.response_output.detail.allowPublicSubmissions).toBe(true);
+
+    const pubMapBefore = await request(app.getHttpServer())
+      .get(`/api/v1/public/incidents/${shareToken}`)
+      .expect(200);
+    expect(pubMapBefore.body.response_output.detail.allowPublicSubmissions).toBe(true);
+
+    // 3. Honeypot rejection.
+    await request(app.getHttpServer())
+      .post(`/api/v1/public/incidents/${shareToken}/submissions`)
+      .field('category', 'FLOOD')
+      .field('title', 'Bot Spam Report')
+      .field('lon', '110.002')
+      .field('lat', '-7.002')
+      .field('website', 'https://spam-bot.invalid')
+      .expect(422);
+
+    // 4. Legitimate anonymous citizen report with optional photo + moderator-only reporterLabel.
+    const sampleImg = await sharp({
+      create: { width: 48, height: 48, channels: 3, background: { r: 22, g: 110, b: 80 } },
+    })
+      .jpeg()
+      .toBuffer();
+
+    const submitRes = await request(app.getHttpServer())
+      .post(`/api/v1/public/incidents/${shareToken}/submissions`)
+      .field('category', 'FLOOD')
+      .field('severity', 'HIGH')
+      .field('title', 'Genangan Gang Selatan Warga')
+      .field('description', 'Motor disarankan lewat gang timur')
+      .field('waterDepthCm', '45')
+      .field('reporterLabel', 'SECRET_CITIZEN_NICKNAME_99')
+      .field('lon', '110.003')
+      .field('lat', '-7.003')
+      .attach('file', sampleImg, { filename: 'banjir.jpg', contentType: 'image/jpeg' })
+      .expect(201);
+
+    expect(submitRes.headers['x-robots-tag']).toBe('noindex, nofollow');
+    expect(submitRes.headers['cache-control']).toBe('no-store');
+    expect(submitRes.body.response_output.detail).toEqual({
+      accepted: true,
+      status: 'REPORTED',
+      photoAttached: true,
+    });
+    expect(JSON.stringify(submitRes.body)).not.toContain(ws.id);
+
+    // 5. Must NOT appear on public map before admin verification!
+    const pubPending = await request(app.getHttpServer())
+      .get(`/api/v1/public/incidents/${shareToken}`)
+      .expect(200);
+    expect(pubPending.body.response_output.detail.items).toHaveLength(0);
+
+    // 6. OWNER sees it in internal workspace moderation queue with metadata & private WebP photo.
+    const listRes = await request(app.getHttpServer())
+      .get(`/api/v1/workspaces/${ws.id}/incidents`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .expect(200);
+    const queued = listRes.body.response_output.list.content[0];
+    expect(queued.title).toBe('Genangan Gang Selatan Warga');
+    expect(queued.status).toBe('REPORTED');
+    expect(queued.reportedByUserId).toBeNull();
+    expect(queued.submittedViaPublicLink).toBe(true);
+    expect(queued.reporterLabel).toBe('SECRET_CITIZEN_NICKNAME_99');
+
+    const photosRes = await request(app.getHttpServer())
+      .get(`/api/v1/workspaces/${ws.id}/incidents/${queued.id}/photos`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .expect(200);
+    expect(photosRes.body.response_output.list.content).toHaveLength(1);
+    expect(photosRes.body.response_output.list.content[0].publicVisible).toBe(false);
+    expect(photosRes.body.response_output.list.content[0].contentType).toBe('image/webp');
+
+    // 7. OWNER verifies -> now visible publicly, still ZERO reporterLabel & photo still private!
+    await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${ws.id}/incidents/${queued.id}/verify`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .set('If-Match', `"${queued.version}"`)
+      .expect(200);
+
+    const pubVerified = await request(app.getHttpServer())
+      .get(`/api/v1/public/incidents/${shareToken}`)
+      .expect(200);
+    expect(pubVerified.body.response_output.detail.items).toHaveLength(1);
+    expect(pubVerified.body.response_output.detail.items[0].title).toBe(
+      'Genangan Gang Selatan Warga',
+    );
+    expect(pubVerified.body.response_output.detail.items[0].photoUrls).toHaveLength(0);
+    expect(JSON.stringify(pubVerified.body)).not.toContain('SECRET_CITIZEN_NICKNAME_99');
+
+    // 8. OWNER disables citizen submissions -> subsequent POST fails 403.
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/incident-shares/${shareId}`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ allowPublicSubmissions: false })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/public/incidents/${shareToken}/submissions`)
+      .field('category', 'FLOOD')
+      .field('title', 'Banjir Setelah Dimatikan')
+      .field('lon', '110.002')
+      .field('lat', '-7.002')
+      .expect(403);
+  });
 });

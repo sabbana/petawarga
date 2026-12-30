@@ -50,6 +50,7 @@ import {
   type OccupancyStatus,
   type PersonDirectoryItemDto,
   type PublicIncidentMapDto,
+  type PublicIncidentSubmissionResponseDto,
   type PublicShareLinkDto,
   type PublicShareTtlDays,
   type PublicSharedPointDto,
@@ -1212,7 +1213,11 @@ export async function deleteIncidentPhoto(workspaceId: string, photoId: string):
 
 export function createIncidentShare(
   workspaceId: string,
-  payload: { areaId?: string | null; ttlHours: IncidentShareTtlHours },
+  payload: {
+    areaId?: string | null;
+    ttlHours: IncidentShareTtlHours;
+    allowPublicSubmissions?: boolean;
+  },
 ): Promise<CreateIncidentShareResponseDto> {
   return getDetail<CreateIncidentShareResponseDto>(wsPath(workspaceId, '/incident-shares'), {
     method: 'POST',
@@ -1222,6 +1227,17 @@ export function createIncidentShare(
 
 export function listIncidentShares(workspaceId: string): Promise<IncidentShareLinkDto[]> {
   return getList<IncidentShareLinkDto>(wsPath(workspaceId, '/incident-shares'));
+}
+
+export function updateIncidentShare(
+  workspaceId: string,
+  shareId: string,
+  payload: { allowPublicSubmissions: boolean },
+): Promise<IncidentShareLinkDto> {
+  return getDetail<IncidentShareLinkDto>(
+    wsPath(workspaceId, `/incident-shares/${encodeURIComponent(shareId)}`),
+    { method: 'PATCH', body: payload },
+  );
 }
 
 export function revokeIncidentShare(
@@ -1236,4 +1252,21 @@ export function revokeIncidentShare(
 
 export function getPublicIncidentMap(token: string): Promise<PublicIncidentMapDto> {
   return getDetail<PublicIncidentMapDto>(`/public/incidents/${encodeURIComponent(token)}`);
+}
+
+export async function submitPublicIncident(
+  token: string,
+  formData: FormData,
+): Promise<PublicIncidentSubmissionResponseDto> {
+  const res = await fetch(
+    `${API_PREFIX}/public/incidents/${encodeURIComponent(token)}/submissions`,
+    {
+      method: 'POST',
+      credentials: 'omit',
+      cache: 'no-store',
+      body: formData,
+    },
+  );
+  const env = await parseJsonOrThrow<ApiEnvelope<PublicIncidentSubmissionResponseDto>>(res);
+  return env.response_output.detail;
 }

@@ -268,6 +268,11 @@ export default function IncidentDetailSheet({
             <span className="inline-flex items-center rounded-full border border-accent/30 bg-accent-surface px-2 py-0.5 text-[11px] font-medium text-accent">
               {formatIncidentStatus(incident.status, locale)}
             </span>
+            {incident.submittedViaPublicLink && (
+              <span className="inline-flex items-center rounded-full border border-warning/40 bg-warning-surface px-2 py-0.5 text-[11px] font-semibold text-warning-text">
+                {isEn ? 'Citizen report (public link)' : 'Laporan warga (link publik)'}
+              </span>
+            )}
           </div>
           <h2 className="text-[16px] leading-snug font-semibold text-foreground">
             {incident.title}
@@ -276,6 +281,12 @@ export default function IncidentDetailSheet({
             {formatIncidentGeometryKind(incident.geometry.type, locale)}
             {incident.areaName ? ` · ${incident.areaName}` : ''}
           </p>
+          {incident.submittedViaPublicLink && incident.reporterLabel && (
+            <p className="text-[12px] text-muted-foreground">
+              {isEn ? 'Reporter (admins only): ' : 'Pelapor (khusus pengurus): '}
+              <span className="font-medium text-foreground">{incident.reporterLabel}</span>
+            </p>
+          )}
         </div>
         <button
           type="button"

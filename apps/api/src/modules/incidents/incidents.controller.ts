@@ -30,6 +30,7 @@ import {
   type IncidentShareLinkDto,
   type IncidentStatus,
   type PublicIncidentMapDto,
+  type PublicIncidentSubmissionResponseDto,
 } from '@petawarga/contracts';
 import type { Request, Response } from 'express';
 import { CsrfGuard } from '../../common/auth/csrf.guard';
@@ -53,13 +54,18 @@ import {
   CreateIncidentDto,
   CreateIncidentShareDto,
   SetIncidentPhotoVisibilityDto,
+  SubmitPublicIncidentDto,
   UpdateIncidentDto,
+  UpdateIncidentShareDto,
 } from './incidents.dto';
 import { IncidentsService } from './incidents.service';
 
 const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
 const PUBLIC_MAP_RATE_LIMIT = 60;
 const PUBLIC_PHOTO_RATE_LIMIT = 120;
+const PUBLIC_SUBMIT_WINDOW_MS = 10 * 60_000;
+const PUBLIC_SUBMIT_PER_TOKEN_LIMIT = 5;
+const PUBLIC_SUBMIT_PER_IP_LIMIT = 10;
 
 @Controller('workspaces/:workspaceId')
 @UseGuards(SessionGuard, WorkspaceAccessGuard, WorkspaceRolesGuard)
@@ -451,6 +457,7 @@ export class IncidentsController {
       actor.userId,
       dto.areaId,
       dto.ttlHours,
+      dto.allowPublicSubmissions,
       traceId,
     );
     return buildDetailEnvelope(
@@ -458,6 +465,35 @@ export class IncidentsController {
       'PW-INCIDENT-SHARE-201',
       { id: 'Tautan peta kejadian berhasil dibuat', en: 'Incident map share link created' },
       created,
+    );
+  }
+
+  @Patch('incident-shares/:shareId')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER')
+  async updateShare(
+    @CurrentActor() actor: AuthActor,
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('shareId') shareId: string,
+    @Body() dto: UpdateIncidentShareDto,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<IncidentShareLinkDto>> {
+    assertUuid(shareId, 'PW-INVALID-SHARE-ID');
+    const updated = await this.incidentsService.updateShare(
+      access.workspaceId,
+      shareId,
+      dto.allowPublicSubmissions,
+      actor.userId,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-INCIDENT-SHARE-200',
+      dto.allowPublicSubmissions
+        ? { id: 'Laporan warga lewat link diaktifkan', en: 'Citizen submissions enabled for link' }
+        : { id: 'Laporan warga lewat link dimatikan', en: 'Citizen submissions disabled for link' },
+      updated,
     );
   }
 
@@ -509,7 +545,11 @@ export class PublicIncidentsController {
 
   constructor(private readonly incidentsService: IncidentsService) {}
 
-  private checkRateLimit(key: string, maxRequests: number): void {
+  private checkRateLimit(
+    key: string,
+    maxRequests: number,
+    windowMs = PUBLIC_RATE_LIMIT_WINDOW_MS,
+  ): void {
     const now = Date.now();
     if (this.buckets.size > 1000) {
       for (const [k, v] of this.buckets) {
@@ -518,7 +558,7 @@ export class PublicIncidentsController {
     }
     const existing = this.buckets.get(key);
     if (!existing || existing.resetAt <= now) {
-      this.buckets.set(key, { count: 1, resetAt: now + PUBLIC_RATE_LIMIT_WINDOW_MS });
+      this.buckets.set(key, { count: 1, resetAt: now + windowMs });
       return;
     }
     if (existing.count >= maxRequests) {
@@ -573,5 +613,53 @@ export class PublicIncidentsController {
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
     res.status(HttpStatus.OK).send(file.buffer);
+  }
+
+  @Post(':token/submissions')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_PHOTO_BYTES,
+        files: 1,
+      },
+    }),
+  )
+  async submitPublicIncident(
+    @Param('token') token: string,
+    @Body() dto: SubmitPublicIncidentDto,
+    @UploadedFile() file: { buffer?: Buffer } | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<PublicIncidentSubmissionResponseDto>> {
+    const ip = req.ip || 'unknown';
+    this.checkRateLimit(`submit-ip:${ip}`, PUBLIC_SUBMIT_PER_IP_LIMIT, PUBLIC_SUBMIT_WINDOW_MS);
+    this.checkRateLimit(
+      `submit-tok:${ip}:${token.slice(0, 12)}`,
+      PUBLIC_SUBMIT_PER_TOKEN_LIMIT,
+      PUBLIC_SUBMIT_WINDOW_MS,
+    );
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+
+    const result = await this.incidentsService.submitPublicIncident(
+      token,
+      dto,
+      file?.buffer,
+      traceId,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-INCIDENT-PUBLIC-201',
+      {
+        id: 'Laporan diterima dan menunggu pengecekan pengurus sebelum tampil di peta.',
+        en: 'Report received and pending admin review before appearing on the public map.',
+      },
+      result,
+    );
   }
 }

@@ -18,6 +18,7 @@ describe('public incident OpenGraph helpers (D37)', () => {
     const sample: PublicIncidentMapDto = {
       workspaceName: 'Kerto Lor RT.13',
       areaName: 'Blok Utara',
+      allowPublicSubmissions: false,
       expiresAt: '2026-12-31T00:00:00.000Z',
       generatedAt: '2026-12-29T12:00:00.000Z',
       items: [

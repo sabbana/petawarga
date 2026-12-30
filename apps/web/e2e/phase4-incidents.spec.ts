@@ -78,6 +78,23 @@ test.describe('PetaWarga Phase 4 Incident Layer & Public Map (360px/393px/1280px
     await expect(anonPage.getByRole('heading', { name: incidentTitle })).toBeVisible();
     await expect(anonPage.getByText('±55 cm').first()).toBeVisible();
     await expect(anonPage.getByRole('link', { name: /Buat peta gratis di PetaWarga/i })).toBeVisible();
+    // Default link is read-only: anonymous report button must be hidden until OWNER opts in.
+    await expect(anonPage.getByRole('button', { name: /Laporkan kondisi/i })).toBeHidden();
+
+    // OWNER opts in to citizen reports on the active link (Model A / D39).
+    await page.getByRole('button', { name: 'Izinkan lapor', exact: true }).click();
+    await expect(page.getByText(/Lapor warga: Aktif/i)).toBeVisible();
+
+    // Anonymous citizen reloads and submits a report without signing in -> goes to moderation queue.
+    const citizenReportTitle = `Laporan Warga ${tag}`;
+    await anonPage.reload();
+    await anonPage.getByRole('button', { name: /Laporkan kondisi/i }).click();
+    await anonPage.getByLabel('Judul singkat').fill(citizenReportTitle);
+    await anonPage.getByLabel(/Nama panggilan/i).fill('Warga Uji');
+    await anonPage.getByRole('button', { name: /Kirim untuk dicek pengurus/i }).click();
+    await expect(anonPage.getByText(/Laporan kamu sudah masuk/i)).toBeVisible();
+    // Must stay hidden from public list before admin verification.
+    await expect(anonPage.getByRole('heading', { name: citizenReportTitle })).toBeHidden();
 
     for (const width of [360, 393, 1280]) {
       await anonPage.setViewportSize({ width, height: 800 });

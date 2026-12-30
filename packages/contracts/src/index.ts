@@ -723,7 +723,9 @@ export interface IncidentReportDto {
   waterDepthCm: number | null;
   geometry: IncidentGeometry;
   center: GeoJsonPosition;
-  reportedByUserId: string;
+  reportedByUserId: string | null;
+  submittedViaPublicLink?: boolean;
+  reporterLabel?: string | null;
   verifiedByUserId: string | null;
   verifiedAt: string | null;
   expiresAt: string;
@@ -750,6 +752,7 @@ export interface IncidentShareLinkDto {
   areaId: string | null;
   areaName: string | null;
   ttlHours: number;
+  allowPublicSubmissions: boolean;
   expiresAt: string;
   revokedAt: string | null;
   createdAt: string;
@@ -783,7 +786,15 @@ export interface PublicIncidentItemDto {
 export interface PublicIncidentMapDto {
   workspaceName: string;
   areaName: string | null;
+  allowPublicSubmissions: boolean;
+  defaultCenter?: GeoJsonPosition | null;
   expiresAt: string;
   generatedAt: string;
   items: PublicIncidentItemDto[];
+}
+
+export interface PublicIncidentSubmissionResponseDto {
+  accepted: true;
+  status: 'REPORTED';
+  photoAttached: boolean;
 }

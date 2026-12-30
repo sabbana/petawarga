@@ -14,6 +14,7 @@ import {
   type PhotoContentType,
   type PublicIncidentItemDto,
   type PublicIncidentMapDto,
+  type PublicIncidentSubmissionResponseDto,
   type WorkspaceRole,
 } from '@petawarga/contracts';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -28,10 +29,11 @@ import {
 import { assertUuid } from '../../common/validation/uuid';
 import { ImageSanitizationError, sanitizeAndStripImage } from '../photos/image-sanitizer';
 import { OBJECT_STORAGE_PROVIDER, type ObjectStorageProvider } from '../photos/object-storage.port';
-import type { CreateIncidentDto, UpdateIncidentDto } from './incidents.dto';
+import type { CreateIncidentDto, SubmitPublicIncidentDto, UpdateIncidentDto } from './incidents.dto';
 
 const DEFAULT_SHARE_TTL_HOURS: IncidentShareTtlHours = 168;
 const MAX_ACTIVE_SHARES_PER_WORKSPACE = 10;
+export const MAX_PENDING_INCIDENTS_PER_WORKSPACE = 20;
 const OPAQUE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 
 interface IncidentRow {
@@ -48,7 +50,9 @@ interface IncidentRow {
   geometry: IncidentGeometry;
   center_lon: number;
   center_lat: number;
-  reported_by_user_id: string;
+  reported_by_user_id: string | null;
+  submitted_via_share_id: string | null;
+  reporter_label: string | null;
   verified_by_user_id: string | null;
   verified_at: Date | null;
   expires_at: Date;
@@ -76,16 +80,21 @@ interface IncidentShareRow {
   area_id: string | null;
   area_name: string | null;
   ttl_hours: number;
+  allow_public_submissions: boolean;
   expires_at: Date;
   revoked_at: Date | null;
   created_at: Date;
 }
 
 interface PublicShareMetaRow {
+  share_id: string;
   workspace_id: string;
   workspace_name: string;
   area_id: string | null;
   area_name: string | null;
+  allow_public_submissions: boolean;
+  area_center_lon: number | null;
+  area_center_lat: number | null;
   expires_at: Date;
 }
 
@@ -133,6 +142,8 @@ function toIncidentDto(row: IncidentRow): IncidentReportDto {
     geometry: row.geometry,
     center: [Number(row.center_lon), Number(row.center_lat)],
     reportedByUserId: row.reported_by_user_id,
+    submittedViaPublicLink: row.submitted_via_share_id !== null,
+    reporterLabel: row.reporter_label,
     verifiedByUserId: row.verified_by_user_id,
     verifiedAt: row.verified_at ? new Date(row.verified_at).toISOString() : null,
     expiresAt: new Date(row.expires_at).toISOString(),
@@ -163,6 +174,7 @@ function toIncidentShareDto(row: IncidentShareRow): IncidentShareLinkDto {
     areaId: row.area_id,
     areaName: row.area_name,
     ttlHours: row.ttl_hours,
+    allowPublicSubmissions: Boolean(row.allow_public_submissions),
     expiresAt: new Date(row.expires_at).toISOString(),
     revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
     createdAt: new Date(row.created_at).toISOString(),
@@ -184,6 +196,8 @@ const INCIDENT_SELECT_COLUMNS = `
   ST_X(ST_PointOnSurface(i.geometry)) AS center_lon,
   ST_Y(ST_PointOnSurface(i.geometry)) AS center_lat,
   i.reported_by_user_id,
+  i.submitted_via_share_id,
+  i.reporter_label,
   i.verified_by_user_id,
   i.verified_at,
   i.expires_at,
@@ -206,7 +220,7 @@ export class IncidentsService {
     manager: EntityManager,
     input: {
       workspaceId: string;
-      actorUserId: string;
+      actorUserId: string | null;
       action: string;
       objectId: string | null;
       traceId: string;
@@ -459,7 +473,7 @@ export class IncidentsService {
           version: number;
           status: IncidentStatus;
           category: IncidentCategory;
-          reported_by_user_id: string;
+          reported_by_user_id: string | null;
         }>
       >(
         `
@@ -969,9 +983,11 @@ export class IncidentsService {
     actorUserId: string,
     areaIdInput: string | null | undefined,
     ttlHoursInput: IncidentShareTtlHours | undefined,
+    allowPublicSubmissionsInput: boolean | undefined,
     traceId: string,
   ): Promise<CreateIncidentShareResponseDto> {
     const ttlHours: IncidentShareTtlHours = ttlHoursInput ?? DEFAULT_SHARE_TTL_HOURS;
+    const allowPublicSubmissions = Boolean(allowPublicSubmissionsInput);
     const areaId = areaIdInput && areaIdInput.trim() !== '' ? areaIdInput.trim() : null;
     if (areaId) {
       assertUuid(areaId, 'PW-INVALID-AREA-ID');
@@ -1006,24 +1022,34 @@ export class IncidentsService {
       await manager.query(
         `
           INSERT INTO incident_share_links (
-            id, workspace_id, area_id, token_hash, ttl_hours, expires_at, created_by_user_id
+            id, workspace_id, area_id, token_hash, ttl_hours, allow_public_submissions, expires_at, created_by_user_id
           )
-          VALUES ($1, $2, $3, $4, $5, now() + make_interval(hours => $5::int), $6)
+          VALUES ($1, $2, $3, $4, $5, $6, now() + make_interval(hours => $5::int), $7)
         `,
-        [shareId, workspaceId, areaId, tokenHash, ttlHours, actorUserId],
+        [
+          shareId,
+          workspaceId,
+          areaId,
+          tokenHash,
+          ttlHours,
+          allowPublicSubmissions,
+          actorUserId,
+        ],
       );
 
       await this.recordAudit(manager, {
         workspaceId,
         actorUserId,
-        action: 'incident_share.created',
+        action: allowPublicSubmissions
+          ? 'incident_share.created_with_submissions'
+          : 'incident_share.created',
         objectId: shareId,
         traceId,
       });
 
       const rows = await manager.query<IncidentShareRow[]>(
         `
-          SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.expires_at, s.revoked_at, s.created_at
+          SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.allow_public_submissions, s.expires_at, s.revoked_at, s.created_at
           FROM incident_share_links s
           LEFT JOIN areas a
             ON a.workspace_id = s.workspace_id
@@ -1049,7 +1075,7 @@ export class IncidentsService {
   async listShares(workspaceId: string): Promise<IncidentShareLinkDto[]> {
     const rows = await this.dataSource.query<IncidentShareRow[]>(
       `
-        SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.expires_at, s.revoked_at, s.created_at
+        SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.allow_public_submissions, s.expires_at, s.revoked_at, s.created_at
         FROM incident_share_links s
         LEFT JOIN areas a
           ON a.workspace_id = s.workspace_id
@@ -1062,6 +1088,66 @@ export class IncidentsService {
       [workspaceId],
     );
     return rows.map(toIncidentShareDto);
+  }
+
+  async updateShare(
+    workspaceId: string,
+    shareId: string,
+    allowPublicSubmissions: boolean,
+    actorUserId: string,
+    traceId: string,
+  ): Promise<IncidentShareLinkDto> {
+    const row = await this.dataSource.transaction(async (manager) => {
+      const updated = await manager.query<Array<{ id: string }>>(
+        `
+          UPDATE incident_share_links
+          SET allow_public_submissions = $3
+          WHERE workspace_id = $1
+            AND id = $2
+            AND revoked_at IS NULL
+            AND expires_at > now()
+          RETURNING id
+        `,
+        [workspaceId, shareId, allowPublicSubmissions],
+      );
+      const found = extractReturningRows<{ id: string }>(updated)[0];
+      if (!found) {
+        throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-INCIDENT-SHARE-NOT-FOUND', {
+          id: 'Tautan peta kejadian aktif tidak ditemukan',
+          en: 'Active incident map share link not found',
+        });
+      }
+
+      await this.recordAudit(manager, {
+        workspaceId,
+        actorUserId,
+        action: allowPublicSubmissions
+          ? 'incident_share.submissions_enabled'
+          : 'incident_share.submissions_disabled',
+        objectId: shareId,
+        traceId,
+      });
+
+      const rows = await manager.query<IncidentShareRow[]>(
+        `
+          SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.allow_public_submissions, s.expires_at, s.revoked_at, s.created_at
+          FROM incident_share_links s
+          LEFT JOIN areas a
+            ON a.workspace_id = s.workspace_id
+           AND a.id = s.area_id
+           AND a.archived_at IS NULL
+          WHERE s.workspace_id = $1 AND s.id = $2
+        `,
+        [workspaceId, shareId],
+      );
+      const refreshed = rows[0];
+      if (!refreshed) {
+        throw new Error('Updated share link could not be loaded');
+      }
+      return refreshed;
+    });
+
+    return toIncidentShareDto(row);
   }
 
   async revokeShare(
@@ -1100,7 +1186,7 @@ export class IncidentsService {
 
       const rows = await manager.query<IncidentShareRow[]>(
         `
-          SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.expires_at, s.revoked_at, s.created_at
+          SELECT s.id, s.area_id, a.name AS area_name, s.ttl_hours, s.allow_public_submissions, s.expires_at, s.revoked_at, s.created_at
           FROM incident_share_links s
           LEFT JOIN areas a
             ON a.workspace_id = s.workspace_id
@@ -1139,10 +1225,14 @@ export class IncidentsService {
     const metaRows = await this.dataSource.query<PublicShareMetaRow[]>(
       `
         SELECT
+          s.id AS share_id,
           s.workspace_id,
           w.name AS workspace_name,
           s.area_id,
           a.name AS area_name,
+          s.allow_public_submissions,
+          CASE WHEN a.boundary IS NOT NULL THEN ST_X(ST_PointOnSurface(a.boundary)) ELSE NULL END AS area_center_lon,
+          CASE WHEN a.boundary IS NOT NULL THEN ST_Y(ST_PointOnSurface(a.boundary)) ELSE NULL END AS area_center_lat,
           s.expires_at
         FROM incident_share_links s
         INNER JOIN workspaces w
@@ -1244,12 +1334,246 @@ export class IncidentsService {
       photoUrls: photosByIncident.get(row.id) ?? [],
     }));
 
+    const defaultCenter: [number, number] | null =
+      meta.area_center_lon !== null && meta.area_center_lat !== null
+        ? [Number(meta.area_center_lon), Number(meta.area_center_lat)]
+        : (items[0]?.center ?? null);
+
     return {
       workspaceName: meta.workspace_name,
       areaName: meta.area_name,
+      allowPublicSubmissions: Boolean(meta.allow_public_submissions),
+      defaultCenter,
       expiresAt: new Date(meta.expires_at).toISOString(),
       generatedAt: new Date().toISOString(),
       items,
+    };
+  }
+
+  /**
+   * Accepts an opt-in anonymous citizen report via an active public incident share link (D39).
+   * Always enters REPORTED moderation queue (never auto-verified); optional photo is EXIF-stripped
+   * to WebP and kept private (public_visible=false) until OWNER/ADMIN explicitly opts in.
+   */
+  async submitPublicIncident(
+    rawToken: string,
+    dto: SubmitPublicIncidentDto,
+    rawPhotoBuffer: Buffer | undefined,
+    traceId: string,
+  ): Promise<PublicIncidentSubmissionResponseDto> {
+    if (dto.website && dto.website.trim().length > 0) {
+      throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-SUBMISSION-REJECTED', {
+        id: 'Laporan tidak dapat diproses',
+        en: 'Submission rejected',
+      });
+    }
+
+    if (!OPAQUE_TOKEN_PATTERN.test(rawToken)) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-INCIDENT-SHARE-NOT-FOUND', {
+        id: 'Tautan peta kejadian tidak ditemukan atau sudah kedaluwarsa',
+        en: 'Incident map share link not found or expired',
+      });
+    }
+
+    const trimmedTitle = dto.title.trim();
+    if (trimmedTitle.length === 0) {
+      throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-INVALID-TITLE', {
+        id: 'Judul kejadian wajib diisi',
+        en: 'Incident title is required',
+      });
+    }
+
+    const lon = Number(dto.lon);
+    const lat = Number(dto.lat);
+    if (
+      !Number.isFinite(lon) ||
+      !Number.isFinite(lat) ||
+      lon < -180 ||
+      lon > 180 ||
+      lat < -90 ||
+      lat > 90
+    ) {
+      throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-INVALID-GEOMETRY', {
+        id: 'Koordinat lokasi tidak valid',
+        en: 'Invalid location coordinates',
+      });
+    }
+
+    let waterDepthCm: number | null = null;
+    if (dto.category === 'FLOOD' && dto.waterDepthCm && dto.waterDepthCm.trim() !== '') {
+      const parsed = Number(dto.waterDepthCm.trim());
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 1000) {
+        throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-INVALID-WATER-DEPTH', {
+          id: 'Tinggi air harus antara 1 sampai 1000 cm',
+          en: 'Water depth must be between 1 and 1000 cm',
+        });
+      }
+      waterDepthCm = parsed;
+    }
+
+    const description = dto.description ? dto.description.trim() || null : null;
+    const reporterLabel = dto.reporterLabel ? dto.reporterLabel.trim() || null : null;
+    const severity: IncidentSeverity = dto.severity ?? 'MEDIUM';
+    const ttlHours = INCIDENT_DEFAULT_TTL_HOURS[dto.category];
+
+    const tokenHash = hashIncidentShareToken(rawToken);
+    const shareRows = await this.dataSource.query<
+      Array<{
+        share_id: string;
+        workspace_id: string;
+        area_id: string | null;
+        allow_public_submissions: boolean;
+      }>
+    >(
+      `
+        SELECT s.id AS share_id, s.workspace_id, s.area_id, s.allow_public_submissions
+        FROM incident_share_links s
+        INNER JOIN workspaces w
+          ON w.id = s.workspace_id
+         AND w.archived_at IS NULL
+        WHERE s.token_hash = $1
+          AND s.revoked_at IS NULL
+          AND s.expires_at > now()
+      `,
+      [tokenHash],
+    );
+    const share = shareRows[0];
+    if (!share) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-INCIDENT-SHARE-NOT-FOUND', {
+        id: 'Tautan peta kejadian tidak ditemukan atau sudah kedaluwarsa',
+        en: 'Incident map share link not found or expired',
+      });
+    }
+    if (!share.allow_public_submissions) {
+      throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-PUBLIC-SUBMISSION-DISABLED', {
+        id: 'Pengiriman laporan warga belum diaktifkan pada tautan ini',
+        en: 'Citizen submissions are disabled for this share link',
+      });
+    }
+
+    const pendingRows = await this.dataSource.query<Array<{ cnt: string }>>(
+      `
+        SELECT COUNT(*)::text AS cnt
+        FROM incident_reports
+        WHERE workspace_id = $1
+          AND status = 'REPORTED'
+          AND archived_at IS NULL
+          AND expires_at > now()
+      `,
+      [share.workspace_id],
+    );
+    if (Number(pendingRows[0]?.cnt ?? '0') >= MAX_PENDING_INCIDENTS_PER_WORKSPACE) {
+      throw new ApiHttpException(HttpStatus.TOO_MANY_REQUESTS, 'PW-PENDING-QUEUE-FULL', {
+        id: 'Antrean verifikasi pengurus sedang penuh. Coba lagi setelah laporan sebelumnya dicek.',
+        en: 'Admin verification queue is full. Please try again later.',
+      });
+    }
+
+    let sanitizedPhoto: Awaited<ReturnType<typeof sanitizeAndStripImage>> | null = null;
+    if (rawPhotoBuffer && rawPhotoBuffer.length > 0) {
+      try {
+        sanitizedPhoto = await sanitizeAndStripImage(rawPhotoBuffer);
+      } catch (err) {
+        if (err instanceof ImageSanitizationError) {
+          throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, err.code, {
+            id: 'File gambar tidak valid atau melebihi batas 4 MB (hanya JPEG/PNG/WebP)',
+            en: err.message,
+          });
+        }
+        throw err;
+      }
+    }
+
+    const incidentId = randomUUID();
+    const photoId = sanitizedPhoto ? randomUUID() : null;
+    const objectKey =
+      sanitizedPhoto && photoId
+        ? `workspaces/${share.workspace_id}/incidents/${incidentId}/${photoId}.${sanitizedPhoto.extension}`
+        : null;
+
+    if (sanitizedPhoto && objectKey) {
+      await this.storage.putObject(objectKey, sanitizedPhoto.buffer, sanitizedPhoto.contentType);
+    }
+
+    try {
+      await this.dataSource.transaction(async (manager) => {
+        const geoJsonStr = await this.validateGeometryPostgis(manager, {
+          type: 'Point',
+          coordinates: [lon, lat],
+        });
+
+        await manager.query(
+          `
+            INSERT INTO incident_reports (
+              id, workspace_id, area_id, category, severity, status,
+              title, description, water_depth_cm, geometry,
+              reported_by_user_id, submitted_via_share_id, reporter_label,
+              verified_by_user_id, verified_at, expires_at
+            )
+            VALUES (
+              $1, $2, $3, $4, $5, 'REPORTED',
+              $6, $7, $8, ST_SetSRID(ST_GeomFromGeoJSON($9), 4326),
+              NULL, $10, $11,
+              NULL, NULL, now() + make_interval(hours => $12::int)
+            )
+          `,
+          [
+            incidentId,
+            share.workspace_id,
+            share.area_id,
+            dto.category,
+            severity,
+            trimmedTitle,
+            description,
+            waterDepthCm,
+            geoJsonStr,
+            share.share_id,
+            reporterLabel,
+            ttlHours,
+          ],
+        );
+
+        if (sanitizedPhoto && photoId && objectKey) {
+          await manager.query(
+            `
+              INSERT INTO incident_photos (
+                id, workspace_id, incident_id, object_key, content_type,
+                byte_size, width, height, public_visible, uploaded_by_user_id
+              )
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, NULL)
+            `,
+            [
+              photoId,
+              share.workspace_id,
+              incidentId,
+              objectKey,
+              sanitizedPhoto.contentType,
+              sanitizedPhoto.byteSize,
+              sanitizedPhoto.width,
+              sanitizedPhoto.height,
+            ],
+          );
+        }
+
+        await this.recordAudit(manager, {
+          workspaceId: share.workspace_id,
+          actorUserId: null,
+          action: 'incident.public_submitted',
+          objectId: incidentId,
+          traceId,
+        });
+      });
+    } catch (err) {
+      if (objectKey) {
+        await this.storage.deleteObject(objectKey).catch(() => undefined);
+      }
+      throw err;
+    }
+
+    return {
+      accepted: true,
+      status: 'REPORTED',
+      photoAttached: Boolean(sanitizedPhoto),
     };
   }
 
