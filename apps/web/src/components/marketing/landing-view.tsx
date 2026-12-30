@@ -241,11 +241,11 @@ export default function LandingView() {
           <IncidentShareSimulator />
         </section>
 
-        {/* 5. How It Works (3 crisp steps) */}
+        {/* 5. How It Works (Editorial numbered stepper — zero card-in-card clutter) */}
         <section
           id="cara-kerja"
           aria-labelledby="how-heading"
-          className="scroll-mt-20 rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9"
+          className="scroll-mt-20 rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-10"
         >
           <div className="max-w-xl">
             <p className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">
@@ -259,50 +259,103 @@ export default function LandingView() {
             </h2>
           </div>
 
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
-            {[
-              {
-                num: '01',
-                title: isEn ? 'Pin it on the map' : 'Tandai di peta',
-                body: isEn
-                  ? 'Drop a pin, outline a flooded alley, mark a cut-off road, or map homes and local spots straight from your phone.'
-                  : 'Tandai titik, gambar area banjir, tandai jalan putus, atau catat rumah dan fasilitas sekitar langsung dari HP.',
-                Icon: NeighborPinIcon,
-              },
-              {
-                num: '02',
-                title: isEn ? 'Verify & update status' : 'Cek & update status',
-                body: isEn
-                  ? 'Admins confirm reports (Reported → Verified → Cleared) with automatic expiry so outdated alerts disappear on their own.'
-                  : 'Pengurus cek laporan (Dilaporkan → Terverifikasi → Selesai) dengan masa aktif otomatis supaya info lama tidak bikin bingung.',
-                Icon: FloodWavePinIcon,
-              },
-              {
-                num: '03',
-                title: isEn ? 'Share one clean link' : 'Kirim link ke warga',
-                body: isEn
-                  ? 'Drop a single map link into WhatsApp or social media with a clear preview card. Anyone can view without logging in, and you can turn it off anytime.'
-                  : 'Kirim satu link peta ke grup WA atau sosmed lengkap dengan gambar peta. Bisa dibuka tanpa login, dan bisa kamu matikan kapan saja.',
-                Icon: ShareCardRadarIcon,
-              },
-            ].map((step) => {
-              const Icon = step.Icon;
-              return (
-                <li
-                  key={step.num}
-                  className="flex flex-col gap-3 rounded-[16px] border border-border bg-background p-5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[14px] font-bold text-accent">{step.num}</span>
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent-surface text-accent">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                  </div>
-                  <h3 className="text-[17px] font-bold text-foreground sm:text-[18px]">{step.title}</h3>
-                  <p className="text-[14.5px] leading-[1.6] text-muted-foreground">{step.body}</p>
-                </li>
-              );
-            })}
+          <ol className="mt-7 grid gap-8 md:grid-cols-3 md:gap-8">
+            {/* Step 1 */}
+            <li className="relative pl-12 md:pl-0">
+              <span
+                aria-hidden="true"
+                className="absolute top-10 -bottom-8 left-[17px] w-px bg-border md:hidden"
+              />
+              <div className="flex items-center gap-4">
+                <span className="absolute top-0 left-0 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-primary-foreground shadow-2xs md:static">
+                  1
+                </span>
+                <span aria-hidden="true" className="hidden h-px flex-1 bg-border md:block" />
+              </div>
+              <h3 className="text-[17px] leading-snug font-bold text-foreground md:mt-4 sm:text-[18px]">
+                {isEn ? 'Pin it on the map' : 'Tandai di peta'}
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-[1.6] text-muted-foreground">
+                {isEn
+                  ? 'Mark neighbor homes, outline a flooded alley, or trace a blocked road right where it happens.'
+                  : 'Pin rumah tetangga, gambar area genangan, atau tandai jalan yang putus sesuai kondisi di lapangan.'}
+              </p>
+              <div className="mt-3.5 flex flex-wrap gap-1.5 text-[12px] font-medium text-muted-foreground">
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5">
+                  {isEn ? 'Homes' : 'Rumah'}
+                </span>
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5">
+                  {isEn ? 'Floods' : 'Banjir'}
+                </span>
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5">
+                  {isEn ? 'Roadblocks' : 'Jalan putus'}
+                </span>
+              </div>
+            </li>
+
+            {/* Step 2 */}
+            <li className="relative pl-12 md:pl-0">
+              <span
+                aria-hidden="true"
+                className="absolute top-10 -bottom-8 left-[17px] w-px bg-border md:hidden"
+              />
+              <div className="flex items-center gap-4">
+                <span className="absolute top-0 left-0 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-primary-foreground shadow-2xs md:static">
+                  2
+                </span>
+                <span aria-hidden="true" className="hidden h-px flex-1 bg-border md:block" />
+              </div>
+              <h3 className="text-[17px] leading-snug font-bold text-foreground md:mt-4 sm:text-[18px]">
+                {isEn ? 'Verify & update status' : 'Cek & update status'}
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-[1.6] text-muted-foreground">
+                {isEn
+                  ? 'Admins give reports a quick check so group chats stay hoax-free. Old alerts clear out automatically.'
+                  : 'Pengurus cek laporan sebelum tayang biar grup WA bebas hoaks. Info lama otomatis hilang saat sudah aman.'}
+              </p>
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold">
+                <span className="rounded-full bg-warning-surface px-2.5 py-0.5 text-warning-text">
+                  {isEn ? 'Reported' : 'Dilaporkan'}
+                </span>
+                <span className="text-muted-foreground" aria-hidden="true">
+                  →
+                </span>
+                <span className="rounded-full bg-destructive-surface px-2.5 py-0.5 text-destructive">
+                  {isEn ? 'Verified' : 'Valid'}
+                </span>
+                <span className="text-muted-foreground" aria-hidden="true">
+                  →
+                </span>
+                <span className="rounded-full bg-accent-surface px-2.5 py-0.5 text-accent">
+                  {isEn ? 'Cleared' : 'Selesai'}
+                </span>
+              </div>
+            </li>
+
+            {/* Step 3 */}
+            <li className="relative pl-12 md:pl-0">
+              <div className="flex items-center gap-4">
+                <span className="absolute top-0 left-0 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-primary-foreground shadow-2xs md:static">
+                  3
+                </span>
+              </div>
+              <h3 className="text-[17px] leading-snug font-bold text-foreground md:mt-4 sm:text-[18px]">
+                {isEn ? 'Share one clean link' : 'Kirim link ke warga'}
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-[1.6] text-muted-foreground">
+                {isEn
+                  ? 'Send a single link to WhatsApp or social media with a clear map preview. No sign-in needed to view.'
+                  : 'Bagikan satu link dengan preview peta yang jelas. Warga tinggal buka tanpa login, dan bisa kamu matikan kapan saja.'}
+              </p>
+              <div className="mt-3.5 flex flex-wrap gap-1.5 text-[12px] font-medium text-muted-foreground">
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5">
+                  {isEn ? 'No login' : 'Tanpa login'}
+                </span>
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5">
+                  {isEn ? 'Revoke anytime' : 'Bisa dicabut'}
+                </span>
+              </div>
+            </li>
           </ol>
         </section>
 
