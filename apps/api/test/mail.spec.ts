@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Transporter } from 'nodemailer';
 import { validateEnv } from '../src/common/config/env';
 import {
   buildPasswordResetTemplate,
@@ -6,6 +7,7 @@ import {
   buildWorkspaceInviteTemplate,
   escapeHtml,
 } from '../src/modules/mail/mail-templates';
+import { SmtpMailProvider } from '../src/modules/mail/smtp-mail.provider';
 
 describe('Mail templates & env validation (D35)', () => {
   it('escapes HTML safely in email templates', () => {
@@ -44,5 +46,50 @@ describe('Mail templates & env validation (D35)', () => {
     expect(resendCfg.databaseDirectUrl).toBe('postgresql://user:pass@direct.neon.tech/db');
     expect(resendCfg.mailProvider).toBe('resend');
     expect(resendCfg.mailFrom).toContain('no-reply@example.test');
+  });
+
+  it('supports MAIL_PROVIDER=brevo with Brevo SMTP defaults and sends via SmtpMailProvider without leaking credentials', async () => {
+    const base = { DATABASE_URL: 'postgresql://user:pass@127.0.0.1:5432/db' };
+    expect(() => validateEnv({ ...base, MAIL_PROVIDER: 'brevo' })).toThrow(/SMTP_USER/);
+
+    const brevoCfg = validateEnv({
+      ...base,
+      MAIL_PROVIDER: 'brevo',
+      SMTP_USER: 'synthetic-login@smtp-brevo.com',
+      SMTP_PASS: 'xsmtpsib-synthetic-never-echo',
+      MAIL_FROM: 'PetaWarga <halo@example.test>',
+    });
+    expect(brevoCfg.mailProvider).toBe('smtp');
+    expect(brevoCfg.smtpHost).toBe('smtp-relay.brevo.com');
+    expect(brevoCfg.smtpPort).toBe(587);
+    expect(brevoCfg.smtpSecure).toBe(false);
+
+    const sendMail = vi.fn().mockResolvedValue({ messageId: '<msg-123@brevo>' });
+    const provider = new SmtpMailProvider(
+      {
+        host: brevoCfg.smtpHost!,
+        port: brevoCfg.smtpPort,
+        secure: brevoCfg.smtpSecure,
+        user: brevoCfg.smtpUser!,
+        pass: brevoCfg.smtpPass!,
+        from: brevoCfg.mailFrom,
+      },
+      { sendMail } as unknown as Transporter,
+    );
+
+    const res = await provider.send({
+      to: 'owner@example.test',
+      subject: 'Tes Brevo',
+      html: '<p>Halo</p>',
+      text: 'Halo',
+    });
+    expect(res).toEqual({ sent: true, providerMessageId: '<msg-123@brevo>' });
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: 'PetaWarga <halo@example.test>',
+        to: 'owner@example.test',
+        subject: 'Tes Brevo',
+      }),
+    );
   });
 });

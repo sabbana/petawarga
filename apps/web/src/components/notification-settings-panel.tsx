@@ -109,8 +109,8 @@ export default function NotificationSettingsPanel({
       } else {
         toast.warning(
           isEn
-            ? 'No active server channel sent the test (check Telegram Bot Token / Resend configuration and enabled toggles).'
-            : 'Belum ada kanal aktif yang berhasil mengirim tes (cek pengaturan Telegram Bot Token / Resend dan toggle di atas).',
+            ? 'No active server channel sent the test (check Telegram Bot Token / Email SMTP configuration and enabled toggles).'
+            : 'Belum ada kanal aktif yang berhasil mengirim tes (cek pengaturan Telegram Bot Token / Email SMTP dan toggle di atas).',
         );
       }
     } catch (err) {
@@ -189,8 +189,8 @@ export default function NotificationSettingsPanel({
             >
               {settings.emailProviderConfigured
                 ? isEn
-                  ? 'Resend active'
-                  : 'Resend aktif'
+                  ? 'Email active'
+                  : 'Email aktif'
                 : isEn
                   ? 'Mail not set'
                   : 'Email belum diset'}

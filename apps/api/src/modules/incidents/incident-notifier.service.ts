@@ -81,7 +81,16 @@ export class IncidentNotifierService {
   ) {}
 
   private isEmailConfigured(): boolean {
-    return this.config.mailProvider === 'resend' && Boolean(this.config.resendApiKey);
+    if (this.config.mailProvider === 'resend' && Boolean(this.config.resendApiKey)) {
+      return true;
+    }
+    if (
+      this.config.mailProvider === 'smtp' &&
+      Boolean(this.config.smtpHost && this.config.smtpUser && this.config.smtpPass)
+    ) {
+      return true;
+    }
+    return false;
   }
 
   private isTelegramConfigured(): boolean {

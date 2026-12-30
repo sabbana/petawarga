@@ -12,8 +12,13 @@ export interface AppConfig {
   logLevel: string;
   photoStorageBackend: 'local' | 's3';
   photoStorageDir: string | undefined;
-  mailProvider: 'noop' | 'resend';
+  mailProvider: 'noop' | 'resend' | 'smtp';
   resendApiKey: string | undefined;
+  smtpHost: string | undefined;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string | undefined;
+  smtpPass: string | undefined;
   mailFrom: string;
   telegramBotToken: string | undefined;
   googleClientId: string | undefined;
@@ -82,12 +87,38 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
   }
 
   const mailProviderRaw = (input.MAIL_PROVIDER ?? 'noop').trim().toLowerCase();
-  if (mailProviderRaw !== 'noop' && mailProviderRaw !== 'resend') {
-    throw new Error('Invalid MAIL_PROVIDER configuration (expected noop or resend)');
+  if (
+    mailProviderRaw !== 'noop' &&
+    mailProviderRaw !== 'resend' &&
+    mailProviderRaw !== 'smtp' &&
+    mailProviderRaw !== 'brevo'
+  ) {
+    throw new Error(
+      'Invalid MAIL_PROVIDER configuration (expected noop, resend, smtp, or brevo)',
+    );
   }
+  const mailProvider: 'noop' | 'resend' | 'smtp' =
+    mailProviderRaw === 'brevo' ? 'smtp' : mailProviderRaw;
   const resendApiKey = input.RESEND_API_KEY?.trim() || undefined;
-  if (mailProviderRaw === 'resend' && !resendApiKey) {
+  if (mailProvider === 'resend' && !resendApiKey) {
     throw new Error('MAIL_PROVIDER=resend requires RESEND_API_KEY');
+  }
+  const smtpHost =
+    input.SMTP_HOST?.trim() || (mailProviderRaw === 'brevo' ? 'smtp-relay.brevo.com' : undefined);
+  const smtpPort = parsePositiveInt(input.SMTP_PORT, 587, 'SMTP_PORT', 1, 65535);
+  const smtpSecure =
+    input.SMTP_SECURE !== undefined && input.SMTP_SECURE.trim() !== ''
+      ? input.SMTP_SECURE.trim().toLowerCase() === 'true'
+      : smtpPort === 465;
+  const smtpUser = input.SMTP_USER?.trim() || input.BREVO_SMTP_USER?.trim() || undefined;
+  const smtpPass = input.SMTP_PASS?.trim() || input.BREVO_SMTP_KEY?.trim() || undefined;
+  if (mailProvider === 'smtp') {
+    if (!smtpHost) {
+      throw new Error('MAIL_PROVIDER=smtp requires SMTP_HOST');
+    }
+    if (!smtpUser || !smtpPass) {
+      throw new Error('MAIL_PROVIDER=smtp/brevo requires SMTP_USER and SMTP_PASS (or BREVO_SMTP_KEY)');
+    }
   }
   const mailFrom = input.MAIL_FROM?.trim() || 'PetaWarga <no-reply@example.test>';
   const corsOrigin = input.CORS_ORIGIN?.trim() || 'http://localhost:4000';
@@ -155,8 +186,13 @@ export function validateEnv(input: Record<string, string | undefined>): AppConfi
     photoStorageBackend:
       (input.PHOTO_STORAGE_BACKEND ?? 'local').trim().toLowerCase() === 's3' ? 's3' : 'local',
     photoStorageDir: input.PHOTO_STORAGE_DIR?.trim() || undefined,
-    mailProvider: mailProviderRaw,
+    mailProvider,
     resendApiKey,
+    smtpHost,
+    smtpPort,
+    smtpSecure,
+    smtpUser,
+    smtpPass,
     mailFrom,
     telegramBotToken: input.TELEGRAM_BOT_TOKEN?.trim() || undefined,
     googleClientId,
