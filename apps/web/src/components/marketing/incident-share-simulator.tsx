@@ -1,9 +1,8 @@
 'use client';
 
-import { ArrowRight, Check, CheckCheck, Copy, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCheck, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/lib/i18n';
 import {
   BrokenBridgeIcon,
@@ -133,10 +132,8 @@ const DEMO_CARDS: DemoIncidentCard[] = [
 
 export default function IncidentShareSimulator() {
   const { locale } = useI18n();
-  const toast = useToast();
   const isEn = locale === 'en';
   const [activeId, setActiveId] = useState<DemoCategoryId>('flood');
-  const [copied, setCopied] = useState(false);
 
   const card = DEMO_CARDS.find((c) => c.id === activeId) ?? DEMO_CARDS[0]!;
   const ActiveIcon = card.Icon;
@@ -147,24 +144,6 @@ export default function IncidentShareSimulator() {
   const metric = isEn ? card.metricEn : card.metricId;
   const chatText = isEn ? card.chatTextEn : card.chatTextId;
   const label = isEn ? card.labelEn : card.labelId;
-
-  const copyPayload = `${chatText}\n${card.shareUrlSample}`;
-
-  async function handleCopyPreview(): Promise<void> {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(copyPayload);
-      }
-      setCopied(true);
-      toast.success(
-        isEn ? 'Sample WhatsApp message copied.' : 'Contoh pesan WA disalin.',
-      );
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-    }
-  }
 
   return (
     <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-8">
@@ -186,7 +165,6 @@ export default function IncidentShareSimulator() {
                 aria-selected={active}
                 onClick={() => {
                   setActiveId(item.id);
-                  setCopied(false);
                 }}
                 className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[12px] border px-3.5 text-[14px] font-semibold transition-all sm:justify-start ${
                   active
@@ -245,8 +223,8 @@ export default function IncidentShareSimulator() {
           </ul>
         </div>
 
-        {/* Action row: real sign-up CTA + subtle copy sample */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Single clear primary CTA */}
+        <div>
           <Link
             href="/register"
             className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[14.5px] font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
@@ -254,25 +232,6 @@ export default function IncidentShareSimulator() {
             <span>{isEn ? 'Create map for your area' : 'Buat peta untuk wilayahmu'}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              void handleCopyPreview();
-            }}
-            className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-border bg-surface px-4 text-[13.5px] font-semibold text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
-          >
-            {copied ? (
-              <>
-                <Check className="h-4 w-4 text-accent" aria-hidden="true" />
-                <span>{isEn ? 'Copied' : 'Tersalin'}</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                <span>{isEn ? 'Copy sample text' : 'Salin contoh teks'}</span>
-              </>
-            )}
-          </button>
         </div>
       </div>
 
