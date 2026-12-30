@@ -91,7 +91,13 @@ export default function GoogleSsoButton({
       <div className="mt-5 flex items-center gap-3" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />
         <span className="text-[12px] font-medium text-muted-foreground">
-          {isEn ? 'or with email' : 'atau dengan email'}
+          {mode === 'register'
+            ? isEn
+              ? 'or sign up with email'
+              : 'atau daftar pakai email'
+            : isEn
+              ? 'or sign in with email'
+              : 'atau masuk pakai email'}
         </span>
         <span className="h-px flex-1 bg-border" />
       </div>

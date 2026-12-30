@@ -52,17 +52,17 @@ export default function RegisterPage() {
           <section className="min-w-0 rounded-[20px] bg-accent-surface/65 p-4 sm:p-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1 text-[12px] font-semibold text-muted-foreground">
               <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-              {isEn ? 'Two separate layers, one map' : 'Dua layer terpisah, satu aplikasi'}
+              {isEn ? 'Free · No ID numbers needed' : 'Gratis · Tanpa data KTP'}
             </p>
             <h2 className="mt-3 text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
               {isEn
-                ? 'Start mapping your neighborhood today.'
-                : 'Mulai petakan kampungmu hari ini.'}
+                ? 'Start your neighborhood map in 2 minutes.'
+                : 'Bikin peta lingkunganmu dalam 2 menit.'}
             </h2>
             <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
               {isEn
-                ? 'Keep neighbor notes strictly private, and share flood or road-closure snapshots with residents—no national ID or phone number needed.'
-                : 'Simpan catatan tetangga di layer privat, dan bagikan snapshot banjir atau jalan putus ke warga—tanpa KTP/NIK atau nomor HP.'}
+                ? 'Keep neighbor notes strictly private, and share flood or road-closure maps to WhatsApp whenever needed.'
+                : 'Catat rumah tetangga secara privat, dan siap bagikan info banjir atau jalan putus ke grup WA kapan dibutuhkan.'}
             </p>
             <div className="mt-4 min-w-0 sm:mt-5">
               <VillageSceneCard compact />
@@ -92,20 +92,14 @@ export default function RegisterPage() {
                   htmlFor="register-name"
                   className="block text-[13px] font-semibold text-foreground"
                 >
-                  {t('registerTitle') === 'Create PetaWarga account'
-                    ? 'Display name'
-                    : 'Nama tampilan'}
+                  {isEn ? 'Display name' : 'Nama tampilan'}
                 </label>
                 <input
                   id="register-name"
                   name="displayName"
                   type="text"
                   autoComplete="name"
-                  placeholder={
-                    t('registerTitle') === 'Create PetaWarga account'
-                      ? 'e.g. Demo Resident'
-                      : 'Contoh: Warga Sintetis'
-                  }
+                  placeholder={isEn ? 'Your name or nickname' : 'Nama panggilan atau nama lengkap'}
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
@@ -125,7 +119,7 @@ export default function RegisterPage() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder={isEn ? 'name@email.test' : 'nama@email.test'}
+                  placeholder={isEn ? 'you@email.com' : 'nama@email.com'}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -138,9 +132,7 @@ export default function RegisterPage() {
                   htmlFor="register-password"
                   className="block text-[13px] font-semibold text-foreground"
                 >
-                  {t('registerTitle') === 'Create PetaWarga account'
-                    ? 'Password (min. 10 characters)'
-                    : 'Kata sandi (min. 10 karakter)'}
+                  {isEn ? 'Password (min. 10 characters)' : 'Kata sandi (min. 10 karakter)'}
                 </label>
                 <div className="relative mt-1.5">
                   <input
@@ -149,11 +141,7 @@ export default function RegisterPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     minLength={10}
-                    placeholder={
-                      t('registerTitle') === 'Create PetaWarga account'
-                        ? 'Create a strong password'
-                        : 'Buat kata sandi yang kuat'
-                    }
+                    placeholder={isEn ? 'Create a strong password' : 'Buat kata sandi yang kuat'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -163,7 +151,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={
-                      t('registerTitle') === 'Create PetaWarga account'
+                      isEn
                         ? showPassword
                           ? 'Hide password'
                           : 'Show password'
@@ -187,7 +175,7 @@ export default function RegisterPage() {
                 disabled={submitting}
                 className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {t('registerTitle') === 'Create PetaWarga account'
+                {isEn
                   ? submitting
                     ? 'Creating account...'
                     : 'Create Account'
@@ -198,9 +186,7 @@ export default function RegisterPage() {
             </form>
 
             <p className="mt-6 text-center text-[13px] text-muted-foreground">
-              {t('registerTitle') === 'Create PetaWarga account'
-                ? 'Already have an account? '
-                : 'Sudah punya akun? '}
+              {isEn ? 'Already have an account? ' : 'Sudah punya akun? '}
               <Link href="/login" className="font-semibold text-accent hover:underline">
                 {t('loginBtn')}
               </Link>
@@ -210,8 +196,8 @@ export default function RegisterPage() {
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {isEn
-                  ? 'Private homes stay private. Public alerts are opt-in. '
-                  : 'Data rumah tetap privat. Info insiden publik hanya atas izin. '}
+                  ? 'Your home data stays private. Public links only go live if you share them. '
+                  : 'Data rumahmu tetap privat. Info publik cuma aktif kalau kamu bagikan. '}
                 <Link href="/privacy" className="underline hover:text-foreground">
                   {t('landingPrivacyLink')}
                 </Link>

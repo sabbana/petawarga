@@ -49,8 +49,8 @@ const DEMO_INCIDENTS: DemoIncident[] = [
     status: 'VERIFIED',
     statusLabel: 'Terverifikasi',
     statusLabelEn: 'Verified',
-    note: 'Tampil di tautan publik · aktif 48 jam · tanpa alamat rumah.',
-    noteEn: 'Visible on public link · 48h TTL · zero private house addresses.',
+    note: 'Tampil di link publik · aktif 48 jam · tanpa alamat rumah.',
+    noteEn: 'Visible on public link · clears in 48h · no home addresses.',
     color: '#B45333',
   },
   {
@@ -688,8 +688,8 @@ export default function VillageSceneCard({
             <p className="truncate text-[12px] text-muted-foreground">
               {mode === 'village'
                 ? isEn
-                  ? 'Private homes + public hazard pins in one app.'
-                  : 'Rumah privat + info insiden publik dalam satu peta.'
+                  ? 'Private homes, shareable local alerts.'
+                  : 'Catatan rumah tetap privat, info sekitar siap share.'
                 : mode === 'plan'
                   ? `${selectedLotStatus} · ${selectedLotNote}`
                   : `${selectedIncidentStatus} · ${selectedIncidentNote}`}

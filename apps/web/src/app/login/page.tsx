@@ -86,17 +86,15 @@ function LoginPageContent() {
           <section className="min-w-0 rounded-[20px] bg-accent-surface/65 p-4 sm:p-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1 text-[12px] font-semibold text-muted-foreground">
               <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-              {isEn ? 'Neighborhood map & live local alerts' : 'Peta kampung & info insiden warga'}
+              {isEn ? 'Neighborhood map & local alerts' : 'Peta tetangga & info sekitar'}
             </p>
             <h2 className="mt-3 text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-foreground sm:text-[28px]">
-              {isEn
-                ? 'Know your neighbors, catch every alert.'
-                : 'Kenal tetangga, sigap satu kampung.'}
+              {isEn ? 'Welcome back.' : 'Selamat datang kembali.'}
             </h2>
             <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
               {isEn
-                ? 'Pick up mapping your neighborhood, or pin floods and blocked roads to share verified alerts to WhatsApp.'
-                : 'Lanjutkan pemetaan rumah di lingkunganmu, atau tandai banjir & akses putus untuk dibagikan cepat ke grup WA.'}
+                ? 'Pick up your neighborhood map or post a quick local update for your group chat.'
+                : 'Lanjut update peta lingkunganmu, atau kabari warga soal kondisi sekitar hari ini.'}
             </p>
             <div className="mt-4 min-w-0 sm:mt-5">
               <VillageSceneCard compact />
@@ -134,7 +132,7 @@ function LoginPageContent() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder={isEn ? 'name@email.test' : 'nama@email.test'}
+                  placeholder={isEn ? 'you@email.com' : 'nama@email.com'}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -147,7 +145,7 @@ function LoginPageContent() {
                   htmlFor="login-password"
                   className="block text-[13px] font-semibold text-foreground"
                 >
-                  {t('loginTitle') === 'Sign in to PetaWarga' ? 'Password' : 'Kata sandi'}
+                  {isEn ? 'Password' : 'Kata sandi'}
                 </label>
                 <div className="relative mt-1.5">
                   <input
@@ -155,11 +153,7 @@ function LoginPageContent() {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
-                    placeholder={
-                      t('loginTitle') === 'Sign in to PetaWarga'
-                        ? 'Enter password'
-                        : 'Masukkan kata sandi'
-                    }
+                    placeholder={isEn ? 'Enter your password' : 'Masukkan kata sandi'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -169,7 +163,7 @@ function LoginPageContent() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={
-                      t('loginTitle') === 'Sign in to PetaWarga'
+                      isEn
                         ? showPassword
                           ? 'Hide password'
                           : 'Show password'
@@ -193,9 +187,7 @@ function LoginPageContent() {
                   href="/forgot-password"
                   className="text-[13px] font-semibold text-accent hover:underline"
                 >
-                  {t('loginTitle') === 'Sign in to PetaWarga'
-                    ? 'Forgot password?'
-                    : 'Lupa kata sandi?'}
+                  {isEn ? 'Forgot password?' : 'Lupa kata sandi?'}
                 </Link>
               </div>
 
@@ -204,7 +196,7 @@ function LoginPageContent() {
                 disabled={submitting}
                 className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {t('loginTitle') === 'Sign in to PetaWarga'
+                {isEn
                   ? submitting
                     ? 'Signing in...'
                     : 'Sign in'
@@ -215,11 +207,9 @@ function LoginPageContent() {
             </form>
 
             <p className="mt-6 text-center text-[13px] text-muted-foreground">
-              {t('loginTitle') === 'Sign in to PetaWarga'
-                ? "Don't have an account? "
-                : 'Belum punya akun? '}
+              {isEn ? "Don't have an account? " : 'Belum punya akun? '}
               <Link href="/register" className="font-semibold text-accent hover:underline">
-                {t('loginTitle') === 'Sign in to PetaWarga' ? 'Sign up now' : 'Daftar sekarang'}
+                {isEn ? 'Sign up now' : 'Daftar sekarang'}
               </Link>
             </p>
 
@@ -227,8 +217,8 @@ function LoginPageContent() {
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {isEn
-                  ? 'Private homes stay private. Public alerts are opt-in. '
-                  : 'Data rumah tetap privat. Info insiden publik hanya atas izin. '}
+                  ? 'Your home data stays private. Public links only go live if you share them. '
+                  : 'Data rumahmu tetap privat. Info publik cuma aktif kalau kamu bagikan. '}
                 <Link href="/privacy" className="underline hover:text-foreground">
                   {t('landingPrivacyLink')}
                 </Link>

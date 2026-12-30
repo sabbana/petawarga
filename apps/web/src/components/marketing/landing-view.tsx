@@ -27,30 +27,30 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-privacy',
     qId: 'Apakah alamat rumah & nama tetangga bisa dilihat orang luar?',
-    aId: 'Tidak. Data hunian, nama keluarga, status perkenalan, dan catatan pribadi tersimpan di layer privat yang terpisah. Bahkan ketika Anda membuat tautan publik untuk banjir atau jalan putus, sistem tidak pernah menyertakan data rumah atau identitas warga.',
+    aId: 'Tidak. Catatan rumah, nama keluarga, dan status perkenalan tersimpan di layer privat yang terpisah. Waktu kamu membagikan link banjir atau jalan putus ke grup WA, sistem tidak pernah menyertakan data rumah atau identitas warga.',
     qEn: 'Can outsiders see neighbor names or private home addresses?',
-    aEn: 'No. Residential homes, family names, recognition status, and personal notes live on a strictly separate private layer. Even when you share a public alert link, zero home or resident data is ever included.',
+    aEn: 'No. Home notes, family names, and recognition status stay on a separate private layer. When you share a flood or road-closure link to WhatsApp, zero home or resident data is ever included.',
   },
   {
     id: 'faq-who-reports',
-    qId: 'Siapa saja yang bisa membuat pin kejadian darurat?',
-    aId: 'Hanya anggota ruang kerja yang sudah masuk akun. Laporan dari Pemilik atau Admin langsung berstatus Terverifikasi, sedangkan laporan dari anggota lain (Editor/Pengamat) masuk antrean verifikasi dulu agar grup WA bebas hoaks.',
-    qEn: 'Who can create emergency alert pins?',
-    aEn: 'Only signed-in workspace members. Reports from Owners or Admins are automatically verified, while reports from other members go into a verification queue first to keep neighborhood chats free from hoaxes.',
+    qId: 'Siapa saja yang bisa menandai kejadian darurat?',
+    aId: 'Hanya anggota ruang kerja yang sudah masuk akun. Laporan dari pemilik atau admin langsung berstatus Terverifikasi, sedangkan laporan dari anggota lain masuk antrean pengecekan dulu supaya grup WA bebas hoaks.',
+    qEn: 'Who can post emergency alert pins?',
+    aEn: 'Only signed-in workspace members. Reports from owners or admins go live as Verified right away, while reports from other members wait for a quick check first so group chats stay hoax-free.',
   },
   {
     id: 'faq-share-link',
-    qId: 'Bagaimana cara kerja link share ke WhatsApp, dan bisa dicabut?',
-    aId: 'Pemilik ruang kerja dapat membuat tautan baca-saja berbatas waktu (24 jam, 7 hari, atau 30 hari) untuk dibagikan ke WA atau sosmed tanpa perlu login. Tautan bisa dicabut kapan saja dengan satu klik dan langsung nonaktif.',
-    qEn: 'How do WhatsApp share links work, and can they be revoked?',
-    aEn: 'Workspace owners can create expiring read-only links (24h, 7d, or 30d) that anyone can open without signing in. You can revoke any link in one click and it stops working immediately.',
+    qId: 'Bagaimana cara kerja link share ke WhatsApp, dan bisa dimatikan?',
+    aId: 'Pemilik ruang kerja bisa bikin link peta berbatas waktu (24 jam, 7 hari, atau 30 hari) yang langsung bisa dibuka warga tanpa login. Kalau sudah tidak perlu, link bisa dicabut dalam satu klik dan langsung tidak aktif.',
+    qEn: 'How do WhatsApp share links work, and can they be turned off?',
+    aEn: 'Workspace owners can create expiring map links (24h, 7d, or 30d) that anyone can open without signing in. Whenever you are done, revoke the link in one click and it stops working immediately.',
   },
   {
     id: 'faq-ttl',
-    qId: 'Apa yang terjadi saat banjir surut atau jalan sudah kembali normal?',
-    aId: 'Setiap kategori insiden punya masa tayang otomatis (misalnya kebakaran 24 jam, banjir 48 jam, jembatan ambruk 30 hari) dan bisa ditandai Selesai kapan saja. Setelah selesai atau kedaluwarsa, laporan otomatis hilang dari tautan publik namun tetap tersimpan di riwayat internal untuk catatan titik rawan.',
+    qId: 'Apa yang terjadi kalau banjir sudah surut atau jalan sudah normal?',
+    aId: 'Setiap kategori punya masa aktif otomatis (misalnya kebakaran 24 jam, banjir 48 jam, jembatan ambruk 30 hari) dan bisa ditandai Selesai kapan saja. Setelah selesai atau habis waktunya, laporan otomatis hilang dari link publik tapi tetap tersimpan di riwayat internal.',
     qEn: 'What happens once a flood clears or a road reopens?',
-    aEn: 'Every incident category has a default active window (e.g., 24h for fire, 48h for flood, 30d for bridge collapse) and can be marked Resolved anytime. Resolved or expired alerts disappear from public links automatically while staying in your internal workspace history.',
+    aEn: 'Each category has a built-in active window (24h for fire, 48h for flood, 30d for bridge collapse) and can be marked Resolved anytime. Resolved or expired alerts drop off public links automatically while staying in your private history.',
   },
 ];
 
@@ -90,7 +90,7 @@ export default function LandingView() {
             <div className="min-w-0">
               <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1 text-[13px] font-semibold text-muted-foreground">
                 <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                {isEn ? 'Neighborhood map & live local alerts' : 'Peta kampung & info insiden warga'}
+                {isEn ? 'Neighborhood map & local alerts' : 'Peta tetangga & info sekitar'}
               </p>
 
               <h1 className="mt-4 text-[36px] leading-[1.1] font-bold tracking-[-0.03em] text-foreground sm:text-[48px]">
@@ -98,7 +98,7 @@ export default function LandingView() {
                   <>
                     Know your neighbors,
                     <br />
-                    <span className="text-accent">catch every alert.</span>
+                    <span className="text-accent">stay ahead of alerts.</span>
                   </>
                 ) : (
                   <>
@@ -111,8 +111,8 @@ export default function LandingView() {
 
               <p className="mt-4 max-w-lg text-[16px] leading-[1.65] text-muted-foreground sm:text-[17px]">
                 {isEn
-                  ? 'Started for mapping neighbor homes around your block—now built for community readiness too. Keep house notes strictly private, and share verified flood or road-closure maps to WhatsApp in one tap.'
-                  : 'Berawal dari peta untuk bantu pendatang baru kenal rumah tetangga di kampung, kini siap juga untuk info insiden sekitar. Catatan rumah tetap privat, sementara peta banjir atau akses putus siap dishare ke grup WA.'}
+                  ? 'Remember who lives next door, and warn your block fast when floods or roadblocks hit. House notes stay private; verified alerts share to WhatsApp in one tap.'
+                  : 'Biar makin kenal sama tetangga sekitar, sekaligus cepat kabari warga kalau ada banjir atau jalan putus. Catatan rumah tetap privat, info darurat tinggal share ke grup WA.'}
               </p>
 
               {/* Dual CTA */}
@@ -130,7 +130,7 @@ export default function LandingView() {
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] border border-border bg-background px-5 text-[15px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
                 >
                   <FloodWavePinIcon className="h-4 w-4 text-destructive" />
-                  <span>{isEn ? 'View live alerts' : 'Lihat info insiden'}</span>
+                  <span>{isEn ? 'See alert preview' : 'Lihat contoh insiden'}</span>
                 </button>
               </div>
 
@@ -140,8 +140,8 @@ export default function LandingView() {
                   <PrivacyShieldLockIcon className="h-4 w-4 shrink-0 text-accent" />
                   <span>
                     {isEn
-                      ? 'Private homes stay private. Public alerts are opt-in.'
-                      : 'Data rumah tetap privat. Info insiden publik hanya atas izin.'}{' '}
+                      ? 'Home data never leaks. Public links only go live when you turn them on.'
+                      : 'Data rumah tidak pernah ikut ke-share. Link publik cuma aktif kalau kamu izinkan.'}{' '}
                     <Link href="/privacy" className="font-semibold text-accent hover:underline">
                       {t('landingPrivacyLink')}
                     </Link>
@@ -164,7 +164,7 @@ export default function LandingView() {
           </div>
         </section>
 
-        {/* 3. Dual-Value Strip (Kenal & Nyambung vs Gerak Cepat & Shareable) */}
+        {/* 3. Dual-Value Strip */}
         <section
           aria-label={isEn ? 'Two ways PetaWarga helps' : 'Dua manfaat utama PetaWarga'}
           className="grid gap-4 md:grid-cols-2"
@@ -176,15 +176,15 @@ export default function LandingView() {
               </span>
               <div className="min-w-0">
                 <span className="inline-flex rounded-full bg-accent-surface px-3 py-0.5 text-[12px] font-semibold text-accent">
-                  {isEn ? 'Private residential layer' : 'Layer hunian privat'}
+                  {isEn ? 'Private map' : 'Peta privat'}
                 </span>
                 <h2 className="mt-2.5 text-[20px] font-bold tracking-tight text-foreground sm:text-[21px]">
-                  {isEn ? 'Connect & remember' : 'Kenal & Nyambung'}
+                  {isEn ? 'Know your block' : 'Kenal lebih dekat'}
                 </h2>
                 <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground sm:text-[15px]">
                   {isEn
-                    ? 'Just moved in or helping out as local youth/RT? Pin homes, shops, prayer halls, and remember family names at your own pace—without storing NIK or leaking private notes.'
-                    : 'Baru pindah rumah, anak muda kampung, atau pengurus RT? Tandai rumah, warung, dan musala sambil pelan-pelan ingat nama keluarga tetangga—tanpa perlu data KTP dan catatan selalu privat.'}
+                    ? 'Just moved in or helping organize your street? Pin homes, shops, and local landmarks so names actually stick. No ID numbers needed, and your notes stay yours.'
+                    : 'Baru pindah rumah atau aktif di lingkungan? Tandai rumah, warung, sampai musala biar tidak lupa nama tetangga. Tanpa data KTP, dan catatanmu cuma bisa dibaca kamu sendiri.'}
                 </p>
               </div>
             </div>
@@ -197,15 +197,15 @@ export default function LandingView() {
               </span>
               <div className="min-w-0">
                 <span className="inline-flex rounded-full bg-destructive-surface px-3 py-0.5 text-[12px] font-semibold text-destructive">
-                  {isEn ? 'Public-ready alert layer' : 'Layer insiden siap share'}
+                  {isEn ? 'Share to WhatsApp' : 'Siap share ke WA'}
                 </span>
                 <h2 className="mt-2.5 text-[20px] font-bold tracking-tight text-foreground sm:text-[21px]">
-                  {isEn ? 'Act fast & shareable' : 'Gerak Cepat & Shareable'}
+                  {isEn ? 'Alert fast, show the exact spot' : 'Kabari cepat, jelas lokasinya'}
                 </h2>
                 <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground sm:text-[15px]">
                   {isEn
-                    ? 'Heavy rain, flooded alley, or broken bridge? Draw the affected spot once and drop a clean map link into WhatsApp, IG, or X—so neighbors instantly see where to detour.'
-                    : 'Hujan deras, gang banjir, atau jembatan putus? Gambar titik atau area terdampak sekali saja lalu bagikan satu link peta ke grup WA, IG, atau X—biar warga langsung paham jalur alternatif.'}
+                    ? 'Flooded alley, fallen tree, or broken bridge? Mark the spot once and drop a clean map link into WhatsApp, IG, or X so neighbors immediately know where to detour.'
+                    : 'Gang tergenang, pohon tumbang, atau jembatan putus? Tandai lokasinya sekali lalu kirim satu link peta ke grup WA, IG, atau X biar warga langsung tahu jalan memutar.'}
                 </p>
               </div>
             </div>
@@ -221,20 +221,20 @@ export default function LandingView() {
         >
           <div className="mb-5 max-w-2xl">
             <p className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">
-              {isEn ? 'Interactive preview' : 'Coba simulasi langsung'}
+              {isEn ? 'Try the preview' : 'Coba lihat contohnya'}
             </p>
             <h2
               id="sim-heading"
               className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[30px]"
             >
               {isEn
-                ? 'See what gets shared—and what stays protected'
-                : 'Lihat tampilan insiden & snapshot aman untuk WA'}
+                ? 'See what lands in your group chat'
+                : 'Begini tampilannya saat di-share ke grup WA'}
             </h2>
             <p className="mt-2 text-[15px] leading-[1.6] text-muted-foreground">
               {isEn
-                ? 'Switch categories below to inspect how PetaWarga packages verified incident alerts for public sharing without exposing private home addresses.'
-                : 'Pilih kategori di bawah untuk melihat bagaimana PetaWarga merangkum lokasi, status, dan masa tayang insiden agar siap dibagikan tanpa membocorkan data rumah warga.'}
+                ? 'Switch categories below to see how an alert looks when shared. Neighbors get the exact spot and status, while private home addresses stay completely out.'
+                : 'Coba ganti kategorinya di bawah. Warga langsung dapat lokasi dan status terbaru, sementara alamat rumah serta catatan pribadi tidak pernah ikut tampil.'}
             </p>
           </div>
 
@@ -255,7 +255,7 @@ export default function LandingView() {
               id="how-heading"
               className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[28px]"
             >
-              {isEn ? 'Three quick steps, zero bureaucracy' : 'Tiga langkah ringkas, tanpa ribet'}
+              {isEn ? 'Three quick steps from your phone' : 'Cuma 3 langkah dari HP'}
             </h2>
           </div>
 
@@ -263,26 +263,26 @@ export default function LandingView() {
             {[
               {
                 num: '01',
-                title: isEn ? 'Pin an area or house' : 'Tandai area atau rumah',
+                title: isEn ? 'Pin it on the map' : 'Tandai di peta',
                 body: isEn
-                  ? 'Drop a point, draw a flooded zone, trace a blocked road, or map neighborhood homes and local facilities on mobile.'
-                  : 'Tandai titik, gambar poligon genangan, tarik garis jalan putus, atau petakan rumah & fasilitas lingkungan langsung dari HP.',
+                  ? 'Drop a pin, outline a flooded alley, mark a cut-off road, or map homes and local spots straight from your phone.'
+                  : 'Tandai titik, gambar area banjir, tandai jalan putus, atau catat rumah dan fasilitas sekitar langsung dari HP.',
                 Icon: NeighborPinIcon,
               },
               {
                 num: '02',
-                title: isEn ? 'Verify & set status' : 'Verifikasi & beri status',
+                title: isEn ? 'Verify & update status' : 'Cek & update status',
                 body: isEn
-                  ? 'Owners and admins confirm reports (Reported → Verified → Cleared) with automatic expiry so stale alerts clear out.'
-                  : 'Pengurus mengecek laporan (Dilaporkan → Terverifikasi → Selesai) lengkap dengan masa tayang otomatis agar info tetap akurat.',
+                  ? 'Admins confirm reports (Reported → Verified → Cleared) with automatic expiry so outdated alerts disappear on their own.'
+                  : 'Pengurus cek laporan (Dilaporkan → Terverifikasi → Selesai) dengan masa aktif otomatis supaya info lama tidak bikin bingung.',
                 Icon: FloodWavePinIcon,
               },
               {
                 num: '03',
-                title: isEn ? 'Share a safe snapshot' : 'Bagikan snapshot aman',
+                title: isEn ? 'Share one clean link' : 'Kirim link ke warga',
                 body: isEn
-                  ? 'Send one read-only map link to WhatsApp or social media with a crisp map card—and revoke it anytime in one tap.'
-                  : 'Kirim satu tautan baca-saja ke grup WA atau sosmed lengkap dengan preview peta—dan bisa dicabut kapan saja dengan satu klik.',
+                  ? 'Drop a single map link into WhatsApp or social media with a clear preview card. Anyone can view without logging in, and you can turn it off anytime.'
+                  : 'Kirim satu link peta ke grup WA atau sosmed lengkap dengan gambar peta. Bisa dibuka tanpa login, dan bisa kamu matikan kapan saja.',
                 Icon: ShareCardRadarIcon,
               },
             ].map((step) => {
@@ -306,7 +306,7 @@ export default function LandingView() {
           </ol>
         </section>
 
-        {/* 6. Trust & Privacy Architecture (fully theme-adaptive across all 5 palettes + light/dark) */}
+        {/* 6. Trust & Privacy Boundary */}
         <section
           aria-labelledby="trust-heading"
           className="rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9"
@@ -315,22 +315,22 @@ export default function LandingView() {
             <div className="max-w-2xl">
               <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold tracking-wide text-accent uppercase">
                 <PrivacyShieldLockIcon className="h-4 w-4" />
-                {isEn ? 'Trust & privacy architecture' : 'Arsitektur privasi & keamanan data'}
+                {isEn ? 'Clear data boundary' : 'Batas data yang jelas'}
               </p>
               <h2
                 id="trust-heading"
                 className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[30px]"
               >
                 {isEn
-                  ? 'Two separate layers by design—not just a checkbox'
-                  : 'Dua layer terpisah sejak awal, bukan sekadar pengaturan'}
+                  ? 'Private homes and public alerts never mix'
+                  : 'Peta rumah dan info publik memang dipisah total'}
               </h2>
             </div>
             <Link
               href="/privacy"
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[10px] border border-border bg-background px-4 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
             >
-              <span>{isEn ? 'Read privacy notice' : 'Baca pemberitahuan privasi'}</span>
+              <span>{isEn ? 'Read privacy details' : 'Baca rincian privasi'}</span>
               <ArrowRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             </Link>
           </div>
@@ -341,28 +341,30 @@ export default function LandingView() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12px] font-semibold text-accent shadow-2xs">
                   <PrivacyShieldLockIcon className="h-3.5 w-3.5" />
-                  {isEn ? 'Layer 1 · Strictly Private' : 'Layer 1 · Privat & Terbatas'}
+                  {isEn ? 'Layer 1 · Private' : 'Layer 1 · Khusus Privat'}
                 </span>
-                <span className="font-mono text-[12px] text-muted-foreground">default-deny</span>
+                <span className="text-[12px] font-medium text-muted-foreground">
+                  {isEn ? 'Yours only' : 'Hanya untukmu'}
+                </span>
               </div>
               <h3 className="mt-3.5 text-[18px] font-bold text-foreground">
-                {isEn ? 'Homes, Households & Personal Notes' : 'Hunian Warga, Keluarga & Catatan Pribadi'}
+                {isEn ? 'Homes, Families & Personal Notes' : 'Rumah Tetangga, Keluarga & Catatanmu'}
               </h3>
               <ul className="mt-3 space-y-2.5 text-[14.5px] leading-[1.6] text-foreground/85">
                 <li className="flex items-start gap-2">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                   <span>
                     {isEn
-                      ? 'Personal notes, recognition status, and your own home marker belong strictly to your account—even workspace owners cannot see them.'
-                      : 'Catatan pribadi, status kenal, dan tanda rumah sendiri hanya bisa dilihat akun Anda—bahkan pemilik ruang kerja tidak bisa membacanya.'}
+                      ? 'Your notes, recognition status, and own home pin belong strictly to your account. Even workspace owners cannot read them.'
+                      : 'Catatan pribadi, status kenal, dan tanda rumah sendiri cuma bisa dibuka akunmu. Bahkan pemilik ruang kerja tidak bisa membacanya.'}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                   <span>
                     {isEn
-                      ? 'No national IDs (NIK/KK) or phone numbers required. Shared mode stays closed by default until you explicitly grant per-record access.'
-                      : 'Tidak mewajibkan NIK, KK, atau nomor HP. Mode Berbagi tetap tertutup secara bawaan sampai izin per data diberikan secara eksplisit.'}
+                      ? 'No NIK, family card, or phone numbers required. Even in Shared mode, everything stays hidden until you choose to allow it.'
+                      : 'Tidak perlu input NIK, KK, atau nomor HP. Kalau ruang kerja dibagikan ke tim RT, data rumah tetap tertutup kecuali kamu izinkan.'}
                   </span>
                 </li>
               </ul>
@@ -373,28 +375,30 @@ export default function LandingView() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12px] font-semibold text-destructive shadow-2xs">
                   <ShareCardRadarIcon className="h-3.5 w-3.5" />
-                  {isEn ? 'Layer 2 · Public-Ready (Opt-in)' : 'Layer 2 · Publik Opt-in'}
+                  {isEn ? 'Layer 2 · Shareable Alerts' : 'Layer 2 · Info Publik'}
                 </span>
-                <span className="font-mono text-[12px] text-muted-foreground">noindex · TTL</span>
+                <span className="text-[12px] font-medium text-muted-foreground">
+                  {isEn ? 'Auto-clears' : 'Hilang otomatis'}
+                </span>
               </div>
               <h3 className="mt-3.5 text-[18px] font-bold text-foreground">
-                {isEn ? 'Verified Incidents & Expiring Share Links' : 'Laporan Insiden Terverifikasi & Masa Tayang'}
+                {isEn ? 'Verified Alerts & Expiring Links' : 'Info Kejadian Valid & Masa Aktif Otomatis'}
               </h3>
               <ul className="mt-3 space-y-2.5 text-[14.5px] leading-[1.6] text-foreground/85">
                 <li className="flex items-start gap-2">
                   <Clock className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                   <span>
                     {isEn
-                      ? 'Category-based TTL (24h–30d) + manual resolve. Expired alerts leave public view automatically while staying in internal history.'
-                      : 'Masa berlaku otomatis per kategori (24 jam–30 hari) & bisa ditandai Selesai. Laporan kedaluwarsa otomatis hilang dari publik.'}
+                      ? 'Alerts clear out automatically after 24h to 30d, or the moment you mark them Resolved. Old warnings never linger on public links.'
+                      : 'Masa tayang otomatis 24 jam sampai 30 hari, atau langsung selesai saat keadaan aman. Info lama otomatis hilang dari link publik.'}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                   <span>
                     {isEn
-                      ? 'Anti-hoax admin verification, EXIF/GPS stripped from photos (opt-in only), revocable links, and zero reporter identity exposed.'
-                      : 'Moderasi pengurus anti-hoaks, metadata EXIF/GPS foto dihapus otomatis (tampil publik hanya jika opt-in), link bisa dicabut instan.'}
+                      ? 'Admin check keeps hoaxes out, photo GPS metadata is stripped automatically, reporter names stay hidden, and links revoke in one tap.'
+                      : 'Dicek pengurus biar bebas hoaks, lokasi GPS pada foto dibersihkan otomatis, nama pelapor dirahasiakan, dan link bisa dicabut kapan saja.'}
                   </span>
                 </li>
               </ul>
@@ -414,7 +418,7 @@ export default function LandingView() {
               id="faq-heading"
               className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[28px]"
             >
-              {isEn ? 'Common questions about privacy & alerts' : 'Pertanyaan yang sering ditanyakan'}
+              {isEn ? 'Quick answers before you start' : 'Pertanyaan yang sering muncul'}
             </h2>
           </div>
 
@@ -462,15 +466,15 @@ export default function LandingView() {
               <BrandLogo size="md" />
               <p className="text-[14px] leading-relaxed text-muted-foreground">
                 {isEn
-                  ? 'A community-first neighborhood GIS web app: keep residential maps private and share verified local alerts clearly when it matters.'
-                  : 'Aplikasi peta komunitas berbasis web: bantu warga mengenal lingkungan secara privat dan berbagi info kejadian sekitar secara cepat dan aman.'}
+                  ? 'A neighborhood map for remembering neighbors privately and sharing verified local alerts when it matters.'
+                  : 'Peta lingkungan untuk kenal tetangga secara privat dan berbagi info kondisi sekitar dengan cepat.'}
               </p>
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[12px] font-medium text-muted-foreground">
                 <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                 <span>
                   {isEn
-                    ? 'Private-by-default · Mobile-first Web & PWA'
-                    : 'Privat secara bawaan · Web Mobile-First & PWA'}
+                    ? 'Private by default · Works on mobile & desktop'
+                    : 'Privat secara default · Jalan di browser HP & desktop'}
                 </span>
               </div>
             </div>
@@ -491,7 +495,7 @@ export default function LandingView() {
                   {t('landingPrivacyLink')}
                 </Link>
                 <Link href="/#info-insiden" className="hover:text-foreground">
-                  {isEn ? 'Alert preview' : 'Simulasi insiden'}
+                  {isEn ? 'Alert preview' : 'Contoh insiden'}
                 </Link>
                 <Link href="/#cara-kerja" className="hover:text-foreground">
                   {t('howItWorks')}

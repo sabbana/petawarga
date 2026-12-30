@@ -874,3 +874,10 @@ Review outcome / next task:
   - Vercel `petawarga-api`: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
   - Vercel `petawarga-web`: set `NEXT_PUBLIC_GA_MEASUREMENT_ID` (`G-...`).
 - Review outcome / next task: Ready for PO review, env setup, and `push` confirmation (GitHub Actions will auto-apply `0018-google-sso.ts` on Neon and deploy both Vercel projects).
+
+### 2026-12-30 / Lead Software Engineer (AI) / Natural Anti-AI-Slop Copywriting Polish (Landing, Login & Register)
+- Branch / commit: `main` (committed locally on top of `b18e3f5`, awaiting PO `push`).
+- Changes:
+  - `apps/web/src/components/marketing/landing-view.tsx`, `incident-share-simulator.tsx`, `village-scene-card.tsx`: unified consistent `"kamu"` voice across ID copy, removed em-dash (`—`) spam, removed AI clichés (*"bukan sekadar..."*, hero backstory), replaced engineering jargon (`default-deny`, `noindex · TTL`, `opt-in`, `Poligon`, `LineString`, `PWA`, `snapshot`, `Synthetic sample`) with concrete everyday language, and aligned sample share domain to `petawarga-web.vercel.app`.
+  - `apps/web/src/app/login/page.tsx`, `apps/web/src/app/register/page.tsx`, `apps/web/src/components/auth/google-sso-button.tsx`, `apps/web/src/lib/i18n.tsx`: replaced leftover dev placeholders (`Warga Sintetis`, `nama@email.test`) with live-ready placeholders (`Nama panggilan atau nama lengkap`, `nama@email.com`), tightened conversion-focused auth copy highlighting 1-click Google SSO, and made the email divider context-aware (`atau daftar pakai email` / `atau masuk pakai email`).
+- Verification: `pnpm --filter @petawarga/web lint`, `typecheck`, `test` (`13/13`, `31/31`), `next build` (`14/14` static pages), and Playwright UI E2E (`2/2` in `5.3s`, `0px` overflow at `320`–`1440px`, synthetic DB rows cleaned) — **PASS**.

@@ -53,17 +53,17 @@ const DEMO_CARDS: DemoIncidentCard[] = [
     areaEn: 'Sample Area · Kerto Hamlet',
     statusId: 'Terverifikasi',
     statusEn: 'Verified',
-    ttlId: 'Aktif 48 jam',
-    ttlEn: 'Active 48h TTL',
+    ttlId: 'Hilang otomatis 48 jam',
+    ttlEn: 'Auto-clears in 48h',
     updatedId: '12 menit lalu',
     updatedEn: '12 mins ago',
     metricId: 'Tinggi air ±45 cm',
     metricEn: 'Water depth ±45 cm',
     summaryId: 'Air naik di jalur bawah dekat jembatan kecil. Motor disarankan lewat jalan timur.',
     summaryEn: 'Water rising along the lower lane. Motorbikes advised to detour via east road.',
-    geometryTypeId: 'Poligon area genangan',
-    geometryTypeEn: 'Flood area polygon',
-    shareUrlSample: 'https://petawarga.app/incidents/contoh-banjir-48j',
+    geometryTypeId: 'Area genangan',
+    geometryTypeEn: 'Flood zone',
+    shareUrlSample: 'https://petawarga-web.vercel.app/incidents/contoh-banjir-48j',
     Icon: FloodWavePinIcon,
   },
   {
@@ -78,17 +78,17 @@ const DEMO_CARDS: DemoIncidentCard[] = [
     areaEn: 'Sample Area · Hamlet Border',
     statusId: 'Terverifikasi',
     statusEn: 'Verified',
-    ttlId: 'Aktif 30 hari',
-    ttlEn: 'Active 30d TTL',
+    ttlId: 'Hilang otomatis 30 hari',
+    ttlEn: 'Auto-clears in 30d',
     updatedId: '38 menit lalu',
     updatedEn: '38 mins ago',
     metricId: 'Akses roda 2 & 4 ditutup',
     metricEn: 'All vehicle access closed',
     summaryId: 'Fondasi jembatan tergerus arus. Warga sementara memutar lewat jalan utama selatan.',
     summaryEn: 'Bridge footing washed out. Please detour via the south main road until repaired.',
-    geometryTypeId: 'Garis ruas akses putus',
-    geometryTypeEn: 'Cut-off road LineString',
-    shareUrlSample: 'https://petawarga.app/incidents/contoh-jembatan-30h',
+    geometryTypeId: 'Jalan terputus',
+    geometryTypeEn: 'Road closed',
+    shareUrlSample: 'https://petawarga-web.vercel.app/incidents/contoh-jembatan-30h',
     Icon: BrokenBridgeIcon,
   },
   {
@@ -103,8 +103,8 @@ const DEMO_CARDS: DemoIncidentCard[] = [
     areaEn: 'Sample Area · Hill Road',
     statusId: 'Sedang ditangani',
     statusEn: 'In progress',
-    ttlId: 'Aktif 7 hari',
-    ttlEn: 'Active 7d TTL',
+    ttlId: 'Hilang otomatis 7 hari',
+    ttlEn: 'Auto-clears in 7d',
     updatedId: '1 jam lalu',
     updatedEn: '1 hr ago',
     metricId: 'Warga sedang kerja bakti',
@@ -112,8 +112,8 @@ const DEMO_CARDS: DemoIncidentCard[] = [
     summaryId: 'Material tanah menutup separuh badan jalan. Hati-hati melintas saat malam/hujan.',
     summaryEn: 'Debris covers half the road. Drive cautiously at night or during heavy rain.',
     geometryTypeId: 'Area rawan longsor',
-    geometryTypeEn: 'Affected slope polygon',
-    shareUrlSample: 'https://petawarga.app/incidents/contoh-longsor-7h',
+    geometryTypeEn: 'Affected slope',
+    shareUrlSample: 'https://petawarga-web.vercel.app/incidents/contoh-longsor-7h',
     Icon: LandslideSlopeIcon,
   },
   {
@@ -128,17 +128,17 @@ const DEMO_CARDS: DemoIncidentCard[] = [
     areaEn: 'Sample Area · East Block',
     statusId: 'Terverifikasi',
     statusEn: 'Verified',
-    ttlId: 'Aktif 24 jam',
-    ttlEn: 'Active 24h TTL',
+    ttlId: 'Hilang otomatis 24 jam',
+    ttlEn: 'Auto-clears in 24h',
     updatedId: '6 menit lalu',
     updatedEn: '6 mins ago',
     metricId: 'Prioritas akses pemadam',
     metricEn: 'Keep fire access clear',
     summaryId: 'Mohon kosongkan akses masuk gang timur untuk mobil damkar dan relawan.',
     summaryEn: 'Please keep the east lane clear for fire trucks and local volunteers.',
-    geometryTypeId: 'Titik lokasi kejadian',
-    geometryTypeEn: 'Incident point pin',
-    shareUrlSample: 'https://petawarga.app/incidents/contoh-kebakaran-24j',
+    geometryTypeId: 'Titik lokasi',
+    geometryTypeEn: 'Location pin',
+    shareUrlSample: 'https://petawarga-web.vercel.app/incidents/contoh-kebakaran-24j',
     Icon: FlameHotspotIcon,
   },
 ];
@@ -163,8 +163,8 @@ export default function IncidentShareSimulator() {
   const label = isEn ? card.labelEn : card.labelId;
 
   const redactedShareText = isEn
-    ? `⚠️ [${label.toUpperCase()} · ${status}] ${title}\n📍 ${area} (${metric})\nℹ️ ${summary}\n🗺️ Live map (anonymous, no private house data): ${card.shareUrlSample}`
-    : `⚠️ [${label.toUpperCase()} · ${status}] ${title}\n📍 ${area} (${metric})\nℹ️ ${summary}\n🗺️ Peta aktif (anonim, tanpa data rumah warga): ${card.shareUrlSample}`;
+    ? `⚠️ [${label.toUpperCase()} · ${status}] ${title}\n📍 ${area} (${metric})\nℹ️ ${summary}\n🗺️ Live map (no home addresses included): ${card.shareUrlSample}`
+    : `⚠️ [${label.toUpperCase()} · ${status}] ${title}\n📍 ${area} (${metric})\nℹ️ ${summary}\n🗺️ Cek peta lokasi (tanpa data rumah warga): ${card.shareUrlSample}`;
 
   async function handleCopyPreview(): Promise<void> {
     try {
@@ -174,8 +174,8 @@ export default function IncidentShareSimulator() {
       setCopied(true);
       toast.success(
         isEn
-          ? 'Safe share preview copied! Notice zero private house or reporter details.'
-          : 'Preview share aman disalin! Tanpa alamat rumah atau nama pelapor.',
+          ? 'Sample message copied. Zero home addresses or reporter names included.'
+          : 'Contoh pesan WA disalin! Tanpa alamat rumah atau nama pelapor.',
       );
       window.setTimeout(() => setCopied(false), 2400);
     } catch {
@@ -320,7 +320,7 @@ export default function IncidentShareSimulator() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[13px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
-              {isEn ? 'Synthetic sample · Expires automatically' : 'Contoh simulasi · Kedaluwarsa otomatis'}
+              {isEn ? 'Sample data · Auto-clears on schedule' : 'Data contoh · Hilang otomatis sesuai jadwal'}
             </span>
           </div>
         </article>
@@ -331,10 +331,10 @@ export default function IncidentShareSimulator() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground">
                 <ShareCardRadarIcon className="h-4 w-4 text-accent" />
-                {isEn ? 'Safe WhatsApp / Social Snapshot' : 'Pratinjau Aman untuk WA / Sosmed'}
+                {isEn ? 'WhatsApp / Social Share Preview' : 'Tampilan saat di-share ke WA'}
               </span>
               <span className="rounded-full bg-accent-surface px-2.5 py-0.5 text-[12px] font-semibold text-accent">
-                {isEn ? 'Redacted & noindex' : 'Anonim & noindex'}
+                {isEn ? 'No home data' : 'Tanpa data rumah'}
               </span>
             </div>
 
@@ -360,22 +360,22 @@ export default function IncidentShareSimulator() {
             <div className="grid grid-cols-1 gap-2.5 text-[13px] sm:grid-cols-2">
               <div className="rounded-[10px] border border-border bg-surface/90 px-3.5 py-2.5">
                 <p className="font-semibold text-accent">
-                  {isEn ? 'Shown publicly' : 'Tampil di tautan publik'}
+                  {isEn ? 'Shown publicly' : 'Ikut tampil di link'}
                 </p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   {isEn
-                    ? 'Incident spot, category, status, TTL & opt-in photos.'
-                    : 'Lokasi kejadian, kategori, status, masa tayang & foto opt-in.'}
+                    ? 'Location, category, status, active duration & approved photos.'
+                    : 'Lokasi kejadian, kategori, status, masa aktif & foto yang diizinkan.'}
                 </p>
               </div>
               <div className="rounded-[10px] border border-border bg-surface/90 px-3.5 py-2.5">
                 <p className="font-semibold text-destructive">
-                  {isEn ? 'Always hidden' : 'Selalu disembunyikan'}
+                  {isEn ? 'Always hidden' : 'Tetap dirahasiakan'}
                 </p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   {isEn
-                    ? 'Home addresses, neighbor names, private notes & reporter ID.'
-                    : 'Alamat rumah, nama tetangga, catatan pribadi & identitas pelapor.'}
+                    ? 'Home addresses, neighbor names, personal notes & reporter name.'
+                    : 'Alamat rumah, nama tetangga, catatan pribadi & nama pelapor.'}
                 </p>
               </div>
             </div>
@@ -391,12 +391,12 @@ export default function IncidentShareSimulator() {
             {copied ? (
               <>
                 <Check className="h-4 w-4" aria-hidden="true" />
-                <span>{isEn ? 'Share preview copied!' : 'Preview share tersalin!'}</span>
+                <span>{isEn ? 'Sample message copied!' : 'Contoh pesan tersalin!'}</span>
               </>
             ) : (
               <>
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                <span>{isEn ? 'Copy share preview' : 'Salin preview share'}</span>
+                <span>{isEn ? 'Copy sample message' : 'Salin contoh pesan WA'}</span>
               </>
             )}
           </button>
