@@ -2,6 +2,7 @@
 :root {
   --pw-background: #F7F9F8;
   --pw-surface: #FFFFFF;
+  --pw-surface-muted: color-mix(in srgb, var(--pw-foreground) 5%, var(--pw-background));
   --pw-foreground: #172E26;
   --pw-muted-foreground: #667B71;
   --pw-border: #E0E9E3;
@@ -9,12 +10,27 @@
   --pw-accent-surface: #E7F3EB;
   --pw-primary: #176448;
   --pw-primary-foreground: #FFFFFF;
+  --pw-success: #1D7A52;
+  --pw-success-surface: #E7F5EE;
+  --pw-warning: #965B17;
+  --pw-warning-surface: #FEF4DF;
+  --pw-warning-foreground: #FFFFFF;
+  --pw-warning-text: #8A5311;
+  --pw-info: #255FB8;
+  --pw-info-surface: #EFF6FF;
+  --pw-info-foreground: #FFFFFF;
   --pw-destructive: #B42318;
+  --pw-destructive-surface: #FEF2F2;
+  --pw-destructive-foreground: #FFFFFF;
   --pw-focus-ring: #4A9E7A;
+  --pw-shadow-sm: 0 1px 2px rgba(23, 46, 38, 0.06);
+  --pw-shadow-md: 0 8px 24px -10px rgba(23, 46, 38, 0.14);
+  --pw-shadow-floating: 0 16px 40px -14px rgba(23, 46, 38, 0.24);
 }
 .dark, [data-theme="dark"] {
   --pw-background: #151C19;
   --pw-surface: #1E2924;
+  --pw-surface-muted: color-mix(in srgb, var(--pw-foreground) 8%, var(--pw-surface));
   --pw-foreground: #E8F1EB;
   --pw-muted-foreground: #9EAFA5;
   --pw-border: #36473D;
@@ -22,8 +38,22 @@
   --pw-accent-surface: #30483B;
   --pw-primary: #A2D8B7;
   --pw-primary-foreground: #143126;
+  --pw-success: #6EE7B7;
+  --pw-success-surface: #1C3A2C;
+  --pw-warning: #E7B55C;
+  --pw-warning-surface: #332714;
+  --pw-warning-foreground: #231807;
+  --pw-warning-text: #F2CE84;
+  --pw-info: #93C5FD;
+  --pw-info-surface: #1A2B44;
+  --pw-info-foreground: #0D2342;
   --pw-destructive: #FCA5A5;
+  --pw-destructive-surface: #3B1A1A;
+  --pw-destructive-foreground: #3B0A0A;
   --pw-focus-ring: #90D8B0;
+  --pw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --pw-shadow-md: 0 10px 28px -10px rgba(0, 0, 0, 0.48);
+  --pw-shadow-floating: 0 18px 46px -14px rgba(0, 0, 0, 0.65);
 }
 :root {
   --pw-map-known: #22815C;
@@ -31,7 +61,8 @@
   --pw-map-unknown: #72847C;
   --pw-map-candidate: #9BA49D;
   --pw-map-own-home-overlay: #3976CA;
-  --pw-font-family: Inter, system-ui, sans-serif;
+  --pw-font-family: Geist, system-ui, sans-serif;
+  --pw-bottom-nav-height: 64px;
   --pw-space-4: 4px;
   --pw-space-8: 8px;
   --pw-space-12: 12px;

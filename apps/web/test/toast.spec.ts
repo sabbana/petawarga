@@ -10,6 +10,8 @@ describe('ToastProvider', () => {
     );
     expect(html).toContain('Isi halaman');
     expect(html).toContain('aria-label="Notifikasi aplikasi"');
-    expect(html).toContain('right-4 bottom-4');
+    expect(html).toContain('right-4');
+    expect(html).toContain('--pw-bottom-nav-height');
+    expect(html).toContain('min-[621px]:bottom-4');
   });
 });

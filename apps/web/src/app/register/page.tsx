@@ -78,7 +78,7 @@ export default function RegisterPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-4 rounded-[10px] border border-destructive/40 bg-surface px-3.5 py-2.5 text-[13px] text-destructive"
+                className="mt-4 rounded-[10px] border border-destructive/40 bg-destructive-surface px-3.5 py-2.5 text-[13px] font-medium text-destructive"
               >
                 {error}
               </div>
@@ -173,7 +173,7 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="pw-pressable inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 disabled:opacity-60"
               >
                 {isEn
                   ? submitting

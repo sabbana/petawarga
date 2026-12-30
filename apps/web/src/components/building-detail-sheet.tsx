@@ -179,21 +179,21 @@ export default function BuildingDetailSheet({
   return (
     <section
       aria-label={isEn ? 'Building details' : 'Detail bangunan'}
-      className="w-full min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface p-4 shadow-sm"
+      className="w-full min-w-0 overflow-hidden rounded-[12px] border border-border bg-surface p-4 shadow-[var(--pw-shadow-sm)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="break-words text-[16px] leading-snug font-semibold text-foreground">
+            <h2 className="pw-type-panel-title break-words">
               {building.label ?? formatClassification(building.classification, locale)}
             </h2>
             <span
-              className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${stateBadgeClass(building.state)}`}
+              className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${stateBadgeClass(building.state)}`}
             >
               {formatBuildingState(building.state, locale)}
             </span>
           </div>
-          <p className="mt-1 text-[12px] text-muted-foreground">
+          <p className="pw-type-supporting mt-1">
             {formatClassification(building.classification, locale)} ·{' '}
             {formatMappingMethod(building.mappingMethod, locale)}
             {building.overlapStatus === 'PARTIAL'
@@ -207,7 +207,7 @@ export default function BuildingDetailSheet({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] shrink-0 rounded-[8px] border border-border bg-background px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]"
+          className="pw-pressable min-h-[44px] shrink-0 rounded-[8px] border border-border bg-background px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[36px]"
         >
           {isEn ? 'Close' : 'Tutup'}
         </button>

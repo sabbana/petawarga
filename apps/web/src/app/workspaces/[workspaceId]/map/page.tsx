@@ -779,11 +779,11 @@ export default function MapPage() {
       {/* Compact Header — wraps cleanly on 320-360px so title never collapses, single row on >=640px */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:flex-nowrap sm:px-4 sm:py-2.5">
         <div className="min-w-[140px] flex-1">
-          <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-tight text-foreground min-[791px]:text-[21px] min-[791px]:leading-[26px]">
+          <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-[-0.02em] text-foreground min-[791px]:text-[21px] min-[791px]:leading-[26px]">
             {t('mapTitle')}
           </h1>
           {insights && (
-            <p className="truncate text-[11px] text-muted-foreground sm:text-[12px]">
+            <p className="truncate text-[12px] text-muted-foreground tabular-nums">
               {isEn
                 ? `${insights.totalHouses} houses · ${insights.knownCount} known (${insights.knownPercent}%)`
                 : `${insights.totalHouses} rumah · ${insights.knownCount} dikenal (${insights.knownPercent}%)`}
@@ -794,7 +794,7 @@ export default function MapPage() {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Layer switch: Private Buildings vs Public Incidents (D36) */}
           <div
-            className="inline-flex rounded-[8px] border border-border bg-background p-0.5"
+            className="inline-flex rounded-[8px] border border-border bg-surface-muted p-0.5"
             role="group"
             aria-label={isEn ? 'Map layer mode' : 'Mode layer peta'}
           >
@@ -806,10 +806,10 @@ export default function MapPage() {
                 setDrawMode('select');
                 setIncidentShareOpen(false);
               }}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium sm:px-2.5 sm:text-[12px] min-[791px]:min-h-[32px] ${
+              className={`pw-pressable inline-flex min-h-[38px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] ${
                 layerMode === 'buildings'
-                  ? 'bg-surface text-foreground shadow-sm font-semibold'
-                  : 'text-muted-foreground'
+                  ? 'bg-surface font-semibold text-foreground shadow-[var(--pw-shadow-sm)]'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Home className="h-3.5 w-3.5" aria-hidden="true" />
@@ -826,10 +826,10 @@ export default function MapPage() {
                 setSelectedBuildingId(null);
                 setUpgradingBuilding(null);
               }}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium sm:px-2.5 sm:text-[12px] min-[791px]:min-h-[32px] ${
+              className={`pw-pressable inline-flex min-h-[38px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] ${
                 layerMode === 'incidents'
-                  ? 'bg-destructive-surface text-destructive shadow-sm font-semibold'
-                  : 'text-muted-foreground'
+                  ? 'bg-destructive-surface font-semibold text-destructive shadow-[var(--pw-shadow-sm)]'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -838,7 +838,7 @@ export default function MapPage() {
           </div>
 
           <div
-            className="inline-flex rounded-[8px] border border-border bg-background p-0.5"
+            className="inline-flex rounded-[8px] border border-border bg-surface-muted p-0.5"
             role="tablist"
             aria-label="Tampilan peta atau daftar"
           >
@@ -849,10 +849,10 @@ export default function MapPage() {
               aria-label={t('viewMap')}
               disabled={webGlMissing}
               onClick={() => setViewMode('map')}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] min-[791px]:px-3 min-[791px]:text-[13px] ${
+              className={`pw-pressable inline-flex min-h-[38px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] min-[791px]:px-3 min-[791px]:text-[13px] ${
                 viewMode === 'map' && !webGlMissing
-                  ? 'bg-surface text-foreground shadow-sm'
-                  : 'text-muted-foreground'
+                  ? 'bg-surface font-semibold text-foreground shadow-[var(--pw-shadow-sm)]'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -867,10 +867,10 @@ export default function MapPage() {
                 setIsFullscreen(false);
                 setViewMode('list');
               }}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] min-[791px]:px-3 min-[791px]:text-[13px] ${
+              className={`pw-pressable inline-flex min-h-[38px] items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[32px] min-[791px]:px-3 min-[791px]:text-[13px] ${
                 viewMode === 'list' || webGlMissing
-                  ? 'bg-surface text-foreground shadow-sm'
-                  : 'text-muted-foreground'
+                  ? 'bg-surface font-semibold text-foreground shadow-[var(--pw-shadow-sm)]'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -881,7 +881,7 @@ export default function MapPage() {
           <Link
             href={`/workspaces/${workspaceId}/settings#marker-transfer`}
             title={isEn ? 'Export or import markers' : 'Ekspor atau impor marker'}
-            className="hidden min-h-[36px] items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:inline-flex"
+            className="pw-pressable hidden min-h-[36px] items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent-surface min-[791px]:inline-flex"
           >
             <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{isEn ? 'Export / Import' : 'Ekspor / Impor'}</span>
@@ -893,7 +893,7 @@ export default function MapPage() {
               aria-label={isEn ? 'Fullscreen map' : 'Layar penuh peta'}
               title={isEn ? 'Fullscreen map' : 'Layar penuh peta'}
               onClick={() => setIsFullscreen(true)}
-              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] border border-border bg-background text-foreground hover:bg-accent-surface min-[791px]:min-h-[36px] min-[791px]:min-w-[36px]"
+              className="pw-pressable hidden min-h-[38px] min-w-[38px] items-center justify-center rounded-[8px] border border-border bg-background text-foreground hover:bg-accent-surface min-[621px]:inline-flex min-[791px]:min-h-[36px] min-[791px]:min-w-[36px]"
             >
               <Maximize2 className="h-4 w-4 text-accent" aria-hidden="true" />
             </button>
@@ -906,7 +906,9 @@ export default function MapPage() {
               setDrawMode('point');
               setMobileToolsOpen(true);
             }}
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-[8px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground hover:opacity-90 sm:px-3.5 sm:text-[13px] min-[791px]:min-h-[36px]"
+            className={`pw-pressable min-h-[38px] items-center gap-1 rounded-[8px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:px-3.5 sm:text-[13px] min-[791px]:min-h-[36px] ${
+              viewMode === 'map' && !webGlMissing ? 'hidden min-[621px]:inline-flex' : 'inline-flex'
+            }`}
           >
             {layerMode === 'incidents' ? (
               <>
@@ -1000,13 +1002,13 @@ export default function MapPage() {
                   setSearchQuery(e.target.value);
                   if (!e.target.value.trim()) setSearchResults([]);
                 }}
-                className="min-h-[40px] w-full rounded-[8px] border border-border bg-background pr-3 pl-8 text-[13px] text-foreground min-[791px]:min-h-[36px]"
+                className="min-h-[44px] w-full rounded-[8px] border border-border bg-background pr-3 pl-8 text-[13px] text-foreground min-[791px]:min-h-[36px]"
               />
             </div>
             <button
               type="submit"
               disabled={searching}
-              className="min-h-[40px] shrink-0 rounded-[8px] border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:px-3 sm:text-[13px] min-[791px]:min-h-[36px]"
+              className="pw-pressable min-h-[44px] shrink-0 rounded-[8px] border border-border bg-background px-3 text-[12px] font-medium text-foreground hover:bg-accent-surface sm:text-[13px] min-[791px]:min-h-[36px]"
             >
               {searching ? '...' : t('searchBtn')}
             </button>
@@ -1018,7 +1020,7 @@ export default function MapPage() {
             aria-expanded={mobileToolsOpen}
             aria-label={isEn ? 'Filters and map tools' : 'Filter dan alat peta'}
             onClick={() => setMobileToolsOpen((prev) => !prev)}
-            className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium min-[791px]:hidden ${
+            className={`pw-pressable relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3 text-[12px] font-medium min-[791px]:hidden ${
               mobileToolsOpen || hasActiveFilterOrTool
                 ? 'border-accent bg-accent-surface text-accent'
                 : 'border-border bg-background text-foreground'
@@ -1257,7 +1259,7 @@ export default function MapPage() {
                 }}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-background disabled:opacity-50 min-[791px]:min-h-[36px] min-[791px]:px-3 min-[791px]:text-[13px]"
               >
-                <LocateFixed className="h-3.5 w-3.5 text-[#3976CA]" aria-hidden="true" />
+                <LocateFixed className="h-3.5 w-3.5 text-info" aria-hidden="true" />
                 {locating
                   ? isEn
                     ? 'Locating...'
@@ -1608,9 +1610,9 @@ export default function MapPage() {
                   }}
                 />
 
-                {/* Floating quick controls over the map (1-tap GPS & Fullscreen) */}
+                {/* Floating thumb-zone quick controls over the map (44x44 touch targets + mobile primary FAB, clear of wrapped attribution) */}
                 {!isFullscreen ? (
-                  <div className="pointer-events-auto absolute right-2.5 bottom-9 z-10 flex flex-col gap-1.5">
+                  <div className="pointer-events-auto absolute right-2.5 bottom-14 z-10 flex flex-col items-end gap-2 min-[621px]:bottom-9">
                     <button
                       type="button"
                       disabled={locating}
@@ -1619,34 +1621,62 @@ export default function MapPage() {
                       onClick={() => {
                         void locateDevice({ animate: true, fillManualInputs: false });
                       }}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-[#3976CA] shadow-md hover:bg-surface disabled:opacity-50"
+                      className="pw-pressable inline-flex h-11 w-11 items-center justify-center rounded-[12px] border border-border bg-surface/95 text-info shadow-[var(--pw-shadow-floating)] backdrop-blur-sm hover:bg-surface disabled:opacity-50"
                     >
-                      <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                      <LocateFixed className="h-[18px] w-[18px]" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       aria-label={isEn ? 'Expand fullscreen map' : 'Perbesar peta layar penuh'}
                       title={isEn ? 'Expand fullscreen map' : 'Perbesar peta layar penuh'}
                       onClick={() => setIsFullscreen(true)}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-foreground shadow-md hover:bg-surface"
+                      className="pw-pressable inline-flex h-11 w-11 items-center justify-center rounded-[12px] border border-border bg-surface/95 text-foreground shadow-[var(--pw-shadow-floating)] backdrop-blur-sm hover:bg-surface"
                     >
-                      <Maximize2 className="h-4 w-4 text-accent" aria-hidden="true" />
+                      <Maximize2 className="h-[18px] w-[18px] text-accent" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode('map');
+                        setDrawMode('point');
+                        setMobileToolsOpen(true);
+                      }}
+                      className="pw-pressable inline-flex min-h-[46px] items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-floating)] hover:opacity-92 min-[621px]:hidden"
+                    >
+                      {layerMode === 'incidents' ? (
+                        <>
+                          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                          <span>{isEn ? 'Report' : 'Lapor'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <MapPin className="h-4 w-4" aria-hidden="true" />
+                          <span>{isEn ? 'Add' : 'Tambah'}</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 ) : (
                   <>
-                    {/* Sleek floating top bar inside fullscreen mode */}
-                    <div className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3">
+                    {/* Sleek floating controls inside fullscreen mode — thumb-zone bottom dock on mobile, top bar on desktop */}
+                    <div
+                      className={`pointer-events-auto absolute inset-x-0 z-20 flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3 ${
+                        (layerMode === 'incidents' && selectedIncident) ||
+                        (layerMode === 'buildings' && selectedDetail)
+                          ? 'top-0'
+                          : 'bottom-[env(safe-area-inset-bottom)] min-[791px]:top-0 min-[791px]:bottom-auto'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => setIsFullscreen(false)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-surface/95 px-3 text-[13px] font-semibold text-foreground shadow-md hover:bg-surface"
+                        className="pw-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-border bg-surface/95 px-3.5 text-[13px] font-semibold text-foreground shadow-[var(--pw-shadow-floating)] backdrop-blur-sm hover:bg-surface min-[791px]:min-h-[40px]"
                       >
                         <Minimize2 className="h-4 w-4 text-accent" aria-hidden="true" />
                         <span>{isEn ? 'Exit' : 'Keluar'}</span>
                       </button>
 
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-border bg-surface/95 p-1 shadow-md">
+                      <div className="flex flex-wrap items-center gap-1 rounded-[12px] border border-border bg-surface/95 p-1 shadow-[var(--pw-shadow-floating)] backdrop-blur-sm">
                         {(
                           [
                             { id: 'select', label: isEn ? 'Select' : 'Pilih', icon: MousePointer2 },
@@ -1662,13 +1692,13 @@ export default function MapPage() {
                               aria-label={tool.label}
                               title={tool.label}
                               onClick={() => setDrawMode(tool.id)}
-                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-[7px] px-2.5 text-[12px] font-medium ${
+                              className={`pw-pressable inline-flex min-h-[40px] items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium min-[791px]:min-h-[34px] ${
                                 drawMode === tool.id
-                                  ? 'bg-accent-surface text-accent font-semibold'
-                                  : 'text-foreground hover:bg-background'
+                                  ? 'bg-accent-surface font-semibold text-accent'
+                                  : 'text-foreground hover:bg-surface-muted'
                               }`}
                             >
-                              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Icon className="h-4 w-4" aria-hidden="true" />
                               <span className="hidden sm:inline">{tool.label}</span>
                             </button>
                           );
@@ -1682,7 +1712,7 @@ export default function MapPage() {
                           onClick={() => {
                             void locateDevice({ animate: true, fillManualInputs: false });
                           }}
-                          className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[7px] text-[#3976CA] hover:bg-background disabled:opacity-50"
+                          className="pw-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] text-info hover:bg-surface-muted disabled:opacity-50 min-[791px]:min-h-[34px] min-[791px]:min-w-[34px]"
                         >
                           <LocateFixed className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -1713,7 +1743,7 @@ export default function MapPage() {
                                 prev === 'satellite' ? 'street' : 'satellite',
                               )
                             }
-                            className={`inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[7px] hover:bg-background ${
+                            className={`pw-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] hover:bg-surface-muted min-[791px]:min-h-[34px] min-[791px]:min-w-[34px] ${
                               basemapKind === 'satellite'
                                 ? 'bg-accent-surface text-accent'
                                 : 'text-foreground'
@@ -1727,7 +1757,10 @@ export default function MapPage() {
 
                     {/* Floating building or incident detail sheet inside fullscreen */}
                     {layerMode === 'incidents' && selectedIncident && (
-                      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[55dvh] overflow-y-auto rounded-t-[16px] border-t border-border bg-surface p-3 shadow-2xl min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border">
+                      <div className="pw-sheet-in pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[58dvh] overflow-y-auto rounded-t-[20px] border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[var(--pw-shadow-floating)] min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border min-[791px]:pb-3">
+                        <div className="mb-2 flex justify-center min-[791px]:hidden" aria-hidden="true">
+                          <span className="h-1 w-10 rounded-full bg-border" />
+                        </div>
                         <IncidentDetailSheet
                           key={`fs-inc-${selectedIncident.id}:${selectedIncident.version}`}
                           workspaceId={workspaceId}
@@ -1747,7 +1780,10 @@ export default function MapPage() {
                       </div>
                     )}
                     {layerMode === 'buildings' && selectedDetail && (
-                      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[55dvh] overflow-y-auto rounded-t-[16px] border-t border-border bg-surface p-3 shadow-2xl min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border">
+                      <div className="pw-sheet-in pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[58dvh] overflow-y-auto rounded-t-[20px] border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[var(--pw-shadow-floating)] min-[791px]:inset-x-auto min-[791px]:top-16 min-[791px]:right-3 min-[791px]:bottom-3 min-[791px]:max-h-none min-[791px]:w-[380px] min-[791px]:rounded-[14px] min-[791px]:border min-[791px]:pb-3">
+                        <div className="mb-2 flex justify-center min-[791px]:hidden" aria-hidden="true">
+                          <span className="h-1 w-10 rounded-full bg-border" />
+                        </div>
                         <BuildingDetailSheet
                           key={`fs-${selectedDetail.id}:${selectedDetail.version}`}
                           workspaceId={workspaceId}

@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, createArea, listAreas } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
@@ -157,24 +158,21 @@ export default function AreasPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-4">
-      {/* Standard page header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-            {t('areasTitle')}
-          </h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{t('areasSubtitle')}</p>
-        </div>
-        <button
-          type="button"
-          onClick={handleRequestGps}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent-surface sm:min-h-[36px]"
-        >
-          <LocateFixed className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span>{isEn ? 'Use current location' : 'Gunakan Lokasi Saat Ini'}</span>
-        </button>
-      </div>
+    <main className="mx-auto max-w-4xl space-y-5">
+      <PageHeader
+        title={t('areasTitle')}
+        subtitle={t('areasSubtitle')}
+        actions={
+          <button
+            type="button"
+            onClick={handleRequestGps}
+            className="pw-pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground shadow-[var(--pw-shadow-sm)] hover:bg-accent-surface sm:min-h-[36px]"
+          >
+            <LocateFixed className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>{isEn ? 'Use current location' : 'Gunakan Lokasi Saat Ini'}</span>
+          </button>
+        }
+      />
 
       {gpsReading && (
         <div

@@ -747,9 +747,9 @@ export default function NeighborhoodMap({
         isEn ? 'Your current device location' : 'Lokasi perangkat Anda saat ini',
       );
       const halo = document.createElement('span');
-      halo.className = 'h-6 w-6 rounded-full bg-blue-500/20';
+      halo.className = 'h-6 w-6 rounded-full bg-info/25';
       const dot = document.createElement('span');
-      dot.className = 'absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-blue-600 shadow-md';
+      dot.className = 'absolute h-3.5 w-3.5 rounded-full border-2 border-surface bg-info shadow-md';
       wrapper.append(halo, dot);
       userMarkerRef.current = new maplibreRef.current.Marker({ element: wrapper })
         .setLngLat([userLocation.lon, userLocation.lat])

@@ -23,6 +23,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { BrandLogo } from '@/components/ui/brand-logo';
+import { PageHeader } from '@/components/ui/page-header';
 import { useToast } from '@/components/ui/toast';
 import { WorkspaceMapThumb } from '@/components/workspace-map-thumb';
 import {
@@ -181,7 +182,7 @@ export default function WorkspacesPage() {
               onClick={() => {
                 void handleLogout();
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-transparent px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-background hover:text-foreground sm:min-h-[36px]"
+              className="pw-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-transparent px-2.5 text-[13px] font-medium text-muted-foreground hover:border-border hover:bg-surface-muted hover:text-foreground sm:min-h-[36px]"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>{t('logoutBtn')}</span>
@@ -190,33 +191,30 @@ export default function WorkspacesPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-7">
-        {/* Standard page header */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-              {t('workspacesTitle')}
-            </h1>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">{t('workspacesSubtitle')}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/community"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent-surface sm:min-h-[38px]"
-            >
-              <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>{locale === 'en' ? 'Communities' : 'Komunitas'}</span>
-            </Link>
-            <button
-              type="button"
-              onClick={openCreateDialog}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:min-h-[38px]"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{t('createWorkspaceBtn')}</span>
-            </button>
-          </div>
-        </div>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <PageHeader
+          title={t('workspacesTitle')}
+          subtitle={t('workspacesSubtitle')}
+          actions={
+            <>
+              <Link
+                href="/community"
+                className="pw-pressable inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground hover:bg-accent-surface sm:min-h-[38px]"
+              >
+                <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
+                <span>{locale === 'en' ? 'Communities' : 'Komunitas'}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={openCreateDialog}
+                className="pw-pressable inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:min-h-[38px]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>{t('createWorkspaceBtn')}</span>
+              </button>
+            </>
+          }
+        />
 
         {user && !user.emailVerifiedAt && !verifyBannerDismissed && (
           <div
@@ -269,9 +267,9 @@ export default function WorkspacesPage() {
                 type="button"
                 aria-label={isEn ? 'Dismiss verification notice' : 'Tutup pemberitahuan verifikasi'}
                 onClick={() => setVerifyBannerDismissed(true)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-background"
+                className="pw-pressable inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-surface sm:h-8 sm:w-8"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -324,20 +322,18 @@ export default function WorkspacesPage() {
               }
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {workspaces.map((ws) => (
                 <article
                   key={ws.id}
-                  className="flex flex-col overflow-hidden rounded-[10px] border border-border bg-surface sm:flex-row"
+                  className="pw-card-interactive flex flex-col overflow-hidden rounded-[12px] border border-border bg-surface sm:flex-row"
                 >
                   <WorkspaceMapThumb />
 
                   <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate text-[17px] leading-[24px] font-semibold text-foreground">
-                          {ws.name}
-                        </h3>
+                        <h3 className="pw-type-panel-title truncate">{ws.name}</h3>
                         <StatusBadge tone="accent">
                           {ws.visibility === 'SHARED' ? (
                             <Users className="h-3 w-3" aria-hidden="true" />
@@ -353,51 +349,55 @@ export default function WorkspacesPage() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <Link
-                        href={`/workspaces/${ws.id}/map`}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:min-h-[36px]"
-                      >
-                        <MapIcon className="h-4 w-4" aria-hidden="true" />
-                        <span>{t('openMapBtn')}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href={`/workspaces/${ws.id}/map?layer=incidents`}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-destructive/30 bg-destructive-surface px-3 text-[13px] font-semibold text-destructive transition-opacity hover:opacity-90 sm:min-h-[36px]"
-                      >
-                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                        <span>{t('openIncidentMapBtn')}</span>
-                        {(ws.pendingIncidentCount ?? 0) > 0 && (
-                          <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[11px] leading-none font-bold text-destructive-foreground">
-                            {ws.pendingIncidentCount}
-                          </span>
-                        )}
-                      </Link>
-                      <Link
-                        href={`/workspaces/${ws.id}/areas`}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent-surface sm:min-h-[36px]"
-                      >
-                        <Layers className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        <span>{t('manageAreasShort')}</span>
-                      </Link>
-                      <Link
-                        href={`/workspaces/${ws.id}/insights`}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent-surface sm:min-h-[36px]"
-                      >
-                        <ChartNoAxesColumn
-                          className="h-4 w-4 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <span>{t('summaryBtn')}</span>
-                      </Link>
-                      <Link
-                        href={`/workspaces/${ws.id}/settings`}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent-surface sm:min-h-[36px]"
-                      >
-                        <Settings className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        <span>{t('navSettings')}</span>
-                      </Link>
+                    <div className="space-y-2.5">
+                      {/* Primary map entry points */}
+                      <div className="flex flex-wrap gap-2">
+                        <Link
+                          href={`/workspaces/${ws.id}/map`}
+                          className="pw-pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:min-h-[38px] sm:flex-none"
+                        >
+                          <MapIcon className="h-4 w-4" aria-hidden="true" />
+                          <span>{t('openMapBtn')}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                        <Link
+                          href={`/workspaces/${ws.id}/map?layer=incidents`}
+                          className="pw-pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-destructive/30 bg-destructive-surface px-3.5 text-[13px] font-semibold text-destructive hover:opacity-92 sm:min-h-[38px] sm:flex-none"
+                        >
+                          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                          <span>{t('openIncidentMapBtn')}</span>
+                          {(ws.pendingIncidentCount ?? 0) > 0 && (
+                            <span className="pw-badge-pulse inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[11px] leading-none font-bold tabular-nums text-destructive-foreground">
+                              {ws.pendingIncidentCount}
+                            </span>
+                          )}
+                        </Link>
+                      </div>
+
+                      {/* Secondary management shortcuts */}
+                      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2.5">
+                        <Link
+                          href={`/workspaces/${ws.id}/areas`}
+                          className="pw-pressable inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:min-h-[34px]"
+                        >
+                          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('manageAreasShort')}</span>
+                        </Link>
+                        <Link
+                          href={`/workspaces/${ws.id}/insights`}
+                          className="pw-pressable inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:min-h-[34px]"
+                        >
+                          <ChartNoAxesColumn className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('summaryBtn')}</span>
+                        </Link>
+                        <Link
+                          href={`/workspaces/${ws.id}/settings`}
+                          className="pw-pressable inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:min-h-[34px]"
+                        >
+                          <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('navSettings')}</span>
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -422,22 +422,25 @@ export default function WorkspacesPage() {
         </footer>
       </main>
 
-      {/* Create Workspace Modal Dialog */}
+      {/* Create Workspace Modal Dialog (bottom sheet on mobile for thumb reach) */}
       {dialogOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          className="pw-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           onClick={() => setDialogOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-ws-title"
-            className="w-full max-w-md rounded-[12px] border border-border bg-surface p-5 shadow-lg sm:p-6"
+            className="pw-dialog-in w-full max-w-md rounded-t-[20px] border border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[var(--pw-shadow-floating)] sm:rounded-[16px] sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mb-3 flex justify-center sm:hidden" aria-hidden="true">
+              <span className="h-1 w-10 rounded-full bg-border" />
+            </div>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="create-ws-title" className="text-[17px] font-semibold text-foreground">
+                <h2 id="create-ws-title" className="pw-type-panel-title">
                   {isEn ? 'Create new workspace' : 'Buat workspace baru'}
                 </h2>
                 <p className="mt-1 text-[13px] text-muted-foreground">
@@ -450,7 +453,7 @@ export default function WorkspacesPage() {
                 type="button"
                 aria-label={isEn ? 'Close dialog' : 'Tutup dialog'}
                 onClick={() => setDialogOpen(false)}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-background hover:text-foreground"
+                className="pw-pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:h-9 sm:w-9"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -486,18 +489,18 @@ export default function WorkspacesPage() {
                 />
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setDialogOpen(false)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-border bg-surface px-4 text-[13px] font-medium text-foreground hover:bg-background sm:min-h-[36px]"
+                  className="pw-pressable inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-border bg-surface px-4 text-[13px] font-medium text-foreground hover:bg-surface-muted sm:min-h-[38px]"
                 >
                   {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60 sm:min-h-[36px]"
+                  className="pw-pressable inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 disabled:opacity-60 sm:min-h-[38px]"
                 >
                   {creating ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Create' : 'Buat'}
                 </button>

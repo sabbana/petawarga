@@ -3,11 +3,15 @@ import type { ButtonHTMLAttributes } from 'react';
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:opacity-90 border border-transparent',
-  secondary: 'bg-accent-surface text-accent hover:opacity-90 border border-border',
-  outline: 'bg-surface text-foreground hover:bg-accent-surface/60 border border-border',
-  ghost: 'bg-transparent text-foreground hover:bg-accent-surface/60 border border-transparent',
-  destructive: 'bg-surface text-destructive hover:bg-red-50 dark:hover:bg-red-950/30 border border-destructive/40',
+  primary:
+    'bg-primary text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 border border-transparent',
+  secondary:
+    'bg-accent-surface text-accent hover:bg-accent-surface/80 border border-accent/20',
+  outline:
+    'bg-surface text-foreground hover:bg-accent-surface/55 hover:border-accent/35 border border-border',
+  ghost: 'bg-transparent text-foreground hover:bg-surface-muted border border-transparent',
+  destructive:
+    'bg-surface text-destructive hover:bg-destructive-surface border border-destructive/40',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -26,7 +30,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${heightClass} ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`pw-pressable inline-flex items-center justify-center gap-2 rounded-[8px] text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${heightClass} ${VARIANT_CLASSES[variant]} ${className}`}
       {...props}
     />
   );

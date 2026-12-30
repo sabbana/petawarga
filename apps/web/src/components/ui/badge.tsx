@@ -1,13 +1,27 @@
 import type { ReactNode } from 'react';
 
-export type BadgeTone = 'known' | 'partial' | 'unknown' | 'candidate' | 'home' | 'accent';
+export type BadgeTone =
+  | 'known'
+  | 'partial'
+  | 'unknown'
+  | 'candidate'
+  | 'home'
+  | 'accent'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  known: 'bg-accent-surface text-accent border-border',
-  partial: 'bg-warning-surface text-warning border-warning/30',
-  unknown: 'bg-background text-muted-foreground border-border',
-  candidate: 'bg-background text-muted-foreground border-dashed border-border',
-  home: 'bg-[#3976CA]/10 text-[#23569E] dark:text-[#90BFF9] border-[#3976CA]/30',
+  known: 'bg-success-surface text-success border-success/25',
+  success: 'bg-success-surface text-success border-success/25',
+  partial: 'bg-warning-surface text-warning-text border-warning/30',
+  warning: 'bg-warning-surface text-warning-text border-warning/30',
+  unknown: 'bg-surface-muted text-muted-foreground border-border',
+  candidate: 'bg-surface-muted text-muted-foreground border-dashed border-border',
+  home: 'bg-info-surface text-info border-info/30',
+  info: 'bg-info-surface text-info border-info/30',
+  danger: 'bg-destructive-surface text-destructive border-destructive/30',
   accent: 'bg-accent-surface text-accent border-accent/25',
 };
 
@@ -22,7 +36,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] leading-[17px] font-medium ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] leading-[17px] font-medium ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

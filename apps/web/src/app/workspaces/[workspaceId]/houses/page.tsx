@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
 import { ApiClientError, listAreas, listHouses } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
 
@@ -78,24 +79,22 @@ export default function HousesPage() {
   }, [areaId, houses, occupancyFilter, query]);
 
   return (
-    <main className="mx-auto max-w-4xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-            {t('housesTitle')}
-          </h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{t('housesSubtitle')}</p>
-        </div>
-        <Link
-          href={`/workspaces/${workspaceId}/map`}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 sm:min-h-[36px]"
-        >
-          <MapPin className="h-4 w-4" aria-hidden="true" />
-          {isEn ? 'Add house on map' : 'Tambah rumah di peta'}
-        </Link>
-      </div>
+    <main className="mx-auto max-w-4xl space-y-5">
+      <PageHeader
+        title={t('housesTitle')}
+        subtitle={t('housesSubtitle')}
+        actions={
+          <Link
+            href={`/workspaces/${workspaceId}/map`}
+            className="pw-pressable inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:min-h-[36px]"
+          >
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+            {isEn ? 'Add house on map' : 'Tambah rumah di peta'}
+          </Link>
+        }
+      />
 
-      <div className="mt-4 grid gap-2 rounded-[10px] border border-border bg-surface p-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className="grid gap-2.5 rounded-[12px] border border-border bg-surface p-3 shadow-[var(--pw-shadow-sm)] sm:grid-cols-[1fr_auto_auto]">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -140,7 +139,7 @@ export default function HousesPage() {
         </select>
       </div>
 
-      <div className="mt-4">
+      <div>
         {loading ? (
           <AsyncState
             kind="loading"
@@ -164,58 +163,65 @@ export default function HousesPage() {
             action={
               <Link
                 href={`/workspaces/${workspaceId}/map`}
-                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
+                className="pw-pressable inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
               >
                 {t('openMapBtn')}
               </Link>
             }
           />
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface">
-            {filtered.map((h) => (
-              <li
-                key={h.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-surface text-accent">
-                    <House className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[14px] font-semibold text-foreground">
-                      {h.label ??
-                        (h.houseNumber
-                          ? isEn
-                            ? `House No. ${h.houseNumber}`
-                            : `Rumah No. ${h.houseNumber}`
+          <div className="space-y-2.5">
+            <p className="pw-type-supporting tabular-nums">
+              {isEn
+                ? `Showing ${filtered.length} of ${houses.length} houses`
+                : `Menampilkan ${filtered.length} dari ${houses.length} rumah`}
+            </p>
+            <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface shadow-[var(--pw-shadow-sm)]">
+              {filtered.map((h) => (
+                <li
+                  key={h.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-accent-surface/30"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-surface text-accent">
+                      <House className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-semibold text-foreground">
+                        {h.label ??
+                          (h.houseNumber
+                            ? isEn
+                              ? `House No. ${h.houseNumber}`
+                              : `Rumah No. ${h.houseNumber}`
+                            : isEn
+                              ? 'Residential house'
+                              : 'Rumah tinggal')}
+                      </p>
+                      <p className="pw-type-supporting truncate">
+                        {h.areaId
+                          ? (areaById.get(h.areaId) ?? (isEn ? 'Area' : 'Area'))
                           : isEn
-                            ? 'Residential house'
-                            : 'Rumah tinggal')}
-                    </p>
-                    <p className="truncate text-[12px] text-muted-foreground">
-                      {h.areaId
-                        ? (areaById.get(h.areaId) ?? (isEn ? 'Area' : 'Area'))
-                        : isEn
-                          ? 'No area assigned'
-                          : 'Belum ada area'}
-                      {h.address ? ` · ${h.address}` : ''}
-                    </p>
+                            ? 'No area assigned'
+                            : 'Belum ada area'}
+                        {h.address ? ` · ${h.address}` : ''}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge tone={h.occupancyStatus === 'OCCUPIED' ? 'known' : 'unknown'}>
-                    {formatOccupancy(h.occupancyStatus, isEn)}
-                  </StatusBadge>
-                  <Link
-                    href={`/workspaces/${workspaceId}/map?buildingId=${encodeURIComponent(h.buildingId)}`}
-                    className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border px-3 text-[13px] font-medium text-accent hover:bg-accent-surface sm:min-h-[36px]"
-                  >
-                    {isEn ? 'View map' : 'Lihat peta'}
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge tone={h.occupancyStatus === 'OCCUPIED' ? 'known' : 'unknown'}>
+                      {formatOccupancy(h.occupancyStatus, isEn)}
+                    </StatusBadge>
+                    <Link
+                      href={`/workspaces/${workspaceId}/map?buildingId=${encodeURIComponent(h.buildingId)}`}
+                      className="pw-pressable inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3 text-[13px] font-medium text-accent hover:bg-accent-surface sm:min-h-[36px]"
+                    >
+                      {isEn ? 'View map' : 'Lihat peta'}
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </main>

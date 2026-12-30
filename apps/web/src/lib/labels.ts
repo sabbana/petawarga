@@ -199,15 +199,15 @@ export function formatSearchKind(
 }
 
 export function stateBadgeClass(state: BuildingState): string {
-  if (state === 'REGISTERED') return 'bg-green-50 text-green-800 border-green-200';
-  if (state === 'CANDIDATE') return 'bg-slate-100 text-slate-700 border-slate-300';
-  return 'bg-amber-50 text-amber-800 border-amber-200';
+  if (state === 'REGISTERED') return 'bg-success-surface text-success border-success/30';
+  if (state === 'CANDIDATE') return 'bg-surface-muted text-muted-foreground border-border';
+  return 'bg-warning-surface text-warning-text border-warning/30';
 }
 
 export function recognitionBadgeClass(status: RecognitionStatus): string {
-  if (status === 'KNOWN') return 'bg-green-100 text-green-900 border-green-200';
-  if (status === 'PARTIAL') return 'bg-amber-100 text-amber-900 border-amber-200';
-  return 'bg-slate-100 text-slate-700 border-slate-200';
+  if (status === 'KNOWN') return 'bg-success-surface text-success border-success/30';
+  if (status === 'PARTIAL') return 'bg-warning-surface text-warning-text border-warning/30';
+  return 'bg-surface-muted text-muted-foreground border-border';
 }
 
 const OPERATIONAL_STATUS_LABELS: Record<OperationalStatus, string> = {

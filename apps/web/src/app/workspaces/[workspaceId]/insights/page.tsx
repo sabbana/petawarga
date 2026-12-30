@@ -1,11 +1,14 @@
 'use client';
 
 import type { AreaDto, InsightsSummaryDto } from '@petawarga/contracts';
+import { CheckCircle2, HelpCircle, House } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AsyncState } from '@/components/ui/async-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { ApiClientError, getInsightsSummary, listAreas } from '@/lib/api-client';
+import { MAP_STATUS_COLORS } from '@/lib/design-tokens';
 import { useI18n } from '@/lib/i18n';
 import { formatClassification } from '@/lib/labels';
 
@@ -56,22 +59,33 @@ export default function InsightsPage() {
     void loadSummary();
   }, [loadSummary]);
 
+  const knownRatio =
+    summary && summary.registeredHouses > 0
+      ? (summary.knownCount / summary.registeredHouses) * 100
+      : 0;
+  const partialRatio =
+    summary && summary.registeredHouses > 0
+      ? (summary.partialCount / summary.registeredHouses) * 100
+      : 0;
+  const unknownRatio =
+    summary && summary.registeredHouses > 0
+      ? Math.max(0, 100 - knownRatio - partialRatio)
+      : 0;
+
   return (
-    <main className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-            {t('insightsTitle')}
-          </h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{t('insightsSubtitle')}</p>
-        </div>
-        <Link
-          href={`/workspaces/${workspaceId}/map`}
-          className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 sm:min-h-[36px]"
-        >
-          {t('openMapBtn')}
-        </Link>
-      </div>
+    <main className="mx-auto max-w-4xl space-y-5">
+      <PageHeader
+        title={t('insightsTitle')}
+        subtitle={t('insightsSubtitle')}
+        actions={
+          <Link
+            href={`/workspaces/${workspaceId}/map`}
+            className="pw-pressable inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:min-h-[36px]"
+          >
+            {t('openMapBtn')}
+          </Link>
+        }
+      />
 
       <div>
         <label
@@ -84,7 +98,7 @@ export default function InsightsPage() {
           id="insights-area-filter"
           value={selectedAreaId}
           onChange={(e) => setSelectedAreaId(e.target.value)}
-          className="mt-1 min-h-[44px] w-full max-w-xs rounded-[8px] border border-border bg-surface px-3 text-[13px] text-foreground sm:min-h-[36px]"
+          className="mt-1.5 min-h-[44px] w-full max-w-xs rounded-[8px] border border-border bg-surface px-3 text-[13px] text-foreground shadow-[var(--pw-shadow-sm)] sm:min-h-[36px]"
         >
           <option value="">{t('allAreas')}</option>
           {areas.map((area) => (
@@ -112,37 +126,46 @@ export default function InsightsPage() {
             aria-label={isEn ? 'Primary recognition summary' : 'Ringkasan perkenalan utama'}
             className="grid grid-cols-1 gap-3 sm:grid-cols-3"
           >
-            <article className="rounded-[10px] border border-border bg-surface p-4">
-              <p className="text-[12px] text-muted-foreground">
-                {isEn ? 'Registered houses' : 'Rumah terdaftar'}
-              </p>
-              <p className="mt-1 text-[24px] font-semibold tabular-nums text-foreground">
-                {summary.registeredHouses}
-              </p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+            <article className="rounded-[12px] border border-border bg-surface p-4 shadow-[var(--pw-shadow-sm)]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="pw-type-supporting font-medium">
+                  {isEn ? 'Registered houses' : 'Rumah terdaftar'}
+                </p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-accent-surface text-accent">
+                  <House className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="pw-type-kpi mt-2">{summary.registeredHouses}</p>
+              <p className="pw-type-supporting mt-1 tabular-nums">
                 {summary.totalActiveHouseholds}{' '}
                 {isEn ? 'active households' : 'keluarga aktif'}
               </p>
             </article>
-            <article className="rounded-[10px] border border-border bg-surface p-4">
-              <p className="text-[12px] text-muted-foreground">
-                {isEn ? 'Known' : 'Sudah dikenal'}
-              </p>
-              <p className="mt-1 text-[24px] font-semibold tabular-nums text-accent">
-                {summary.knownCount}
-              </p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+            <article className="rounded-[12px] border border-border bg-surface p-4 shadow-[var(--pw-shadow-sm)]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="pw-type-supporting font-medium">
+                  {isEn ? 'Known' : 'Sudah dikenal'}
+                </p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-success-surface text-success">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="pw-type-kpi mt-2 text-success">{summary.knownCount}</p>
+              <p className="pw-type-supporting mt-1 tabular-nums">
                 {summary.knownPercent}% {isEn ? 'of active houses' : 'dari rumah aktif'}
               </p>
             </article>
-            <article className="rounded-[10px] border border-border bg-surface p-4">
-              <p className="text-[12px] text-muted-foreground">
-                {isEn ? 'Unknown' : 'Belum dikenal'}
-              </p>
-              <p className="mt-1 text-[24px] font-semibold tabular-nums text-foreground">
-                {summary.unknownRecognitionCount}
-              </p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+            <article className="rounded-[12px] border border-border bg-surface p-4 shadow-[var(--pw-shadow-sm)]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="pw-type-supporting font-medium">
+                  {isEn ? 'Unknown' : 'Belum dikenal'}
+                </p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-surface-muted text-muted-foreground">
+                  <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="pw-type-kpi mt-2">{summary.unknownRecognitionCount}</p>
+              <p className="pw-type-supporting mt-1 tabular-nums">
                 {summary.partialCount} {isEn ? 'partially known' : 'dikenal sebagian'}
               </p>
             </article>
@@ -150,10 +173,10 @@ export default function InsightsPage() {
 
           <section
             aria-label={isEn ? 'Personal recognition distribution' : 'Distribusi perkenalan pribadi'}
-            className="rounded-[10px] border border-border bg-surface p-4 sm:p-5"
+            className="rounded-[12px] border border-border bg-surface p-4 shadow-[var(--pw-shadow-sm)] sm:p-5"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-[14px] font-semibold text-foreground">
+              <h2 className="pw-type-section-title">
                 {isEn
                   ? 'Recognition progress (you only)'
                   : 'Progres perkenalan (hanya Anda)'}
@@ -162,14 +185,65 @@ export default function InsightsPage() {
                 {summary.knownPercent}%
               </span>
             </div>
-            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-background">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${Math.min(100, Math.max(0, summary.knownPercent))}%` }}
-                aria-hidden="true"
-              />
+            <div
+              className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-surface-muted"
+              role="img"
+              aria-label={
+                isEn
+                  ? `${summary.knownCount} known, ${summary.partialCount} partial, ${summary.unknownRecognitionCount} unknown`
+                  : `${summary.knownCount} sudah dikenal, ${summary.partialCount} dikenal sebagian, ${summary.unknownRecognitionCount} belum dikenal`
+              }
+            >
+              {knownRatio > 0 && (
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{ width: `${knownRatio}%`, backgroundColor: MAP_STATUS_COLORS.known }}
+                />
+              )}
+              {partialRatio > 0 && (
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{ width: `${partialRatio}%`, backgroundColor: MAP_STATUS_COLORS.partial }}
+                />
+              )}
+              {unknownRatio > 0 && (
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{ width: `${unknownRatio}%`, backgroundColor: MAP_STATUS_COLORS.unknown }}
+                />
+              )}
             </div>
-            <p className="mt-3 text-[12px] text-muted-foreground">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: MAP_STATUS_COLORS.known }}
+                  aria-hidden="true"
+                />
+                {isEn ? `Known: ${summary.knownCount}` : `Sudah dikenal: ${summary.knownCount}`}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: MAP_STATUS_COLORS.partial }}
+                  aria-hidden="true"
+                />
+                {isEn
+                  ? `Partial: ${summary.partialCount}`
+                  : `Dikenal sebagian: ${summary.partialCount}`}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: MAP_STATUS_COLORS.unknown }}
+                  aria-hidden="true"
+                />
+                {isEn
+                  ? `Unknown: ${summary.unknownRecognitionCount}`
+                  : `Belum dikenal: ${summary.unknownRecognitionCount}`}
+              </span>
+            </div>
+            <p className="mt-3 border-t border-border/70 pt-3 text-[12px] text-muted-foreground tabular-nums">
               {isEn
                 ? `Occupancy: ${summary.occupiedHouses} occupied · ${summary.vacantHouses} vacant · ${summary.unknownOccupancyHouses} unknown · Separate candidates: ${summary.candidateCount}`
                 : `Hunian: ${summary.occupiedHouses} dihuni · ${summary.vacantHouses} kosong · ${summary.unknownOccupancyHouses} belum diketahui · Kandidat terpisah: ${summary.candidateCount}`}
@@ -179,14 +253,14 @@ export default function InsightsPage() {
           {summary.buildingTypeCounts && summary.buildingTypeCounts.length > 0 && (
             <section
               aria-label={isEn ? 'Buildings by type' : 'Jumlah bangunan berdasarkan jenis'}
-              className="rounded-[10px] border border-border bg-surface p-4 sm:p-5"
+              className="rounded-[12px] border border-border bg-surface p-4 shadow-[var(--pw-shadow-sm)] sm:p-5"
             >
-              <h2 className="text-[14px] font-semibold text-foreground">
+              <h2 className="pw-type-section-title">
                 {isEn
                   ? 'Registered buildings by type'
                   : 'Jumlah bangunan terdaftar per jenis'}
               </h2>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+              <p className="pw-type-supporting mt-0.5">
                 {isEn
                   ? 'Non-residential buildings are shown separately and do not affect house recognition percentages.'
                   : 'Bangunan non-hunian ditampilkan terpisah dan tidak memengaruhi persentase perkenalan rumah.'}
@@ -195,7 +269,7 @@ export default function InsightsPage() {
                 {summary.buildingTypeCounts.map((entry) => (
                   <li
                     key={entry.classification}
-                    className="flex items-center justify-between rounded-[8px] border border-border bg-background px-3 py-2 text-[13px]"
+                    className="flex items-center justify-between rounded-[8px] border border-border bg-background px-3 py-2.5 text-[13px]"
                   >
                     <span className="text-foreground">
                       {formatClassification(entry.classification, locale)}

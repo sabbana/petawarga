@@ -173,7 +173,7 @@ export function ConfirmationDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      className="pw-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isPending && dismissible) {
           onCancel();
@@ -186,9 +186,12 @@ export function ConfirmationDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="w-full max-w-[440px] overflow-hidden rounded-[20px] border border-border bg-surface shadow-[0_24px_60px_-16px_rgba(23,46,38,0.22)]"
+        className="pw-dialog-in w-full max-w-[440px] overflow-hidden rounded-t-[20px] border border-border bg-surface shadow-[var(--pw-shadow-floating)] sm:rounded-[20px]"
       >
-        <div className="p-6">
+        <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-border" />
+        </div>
+        <div className="p-5 sm:p-6">
           <div
             aria-hidden="true"
             className={`flex h-12 w-12 items-center justify-center rounded-[14px] ${style.iconTileClass}`}
@@ -217,13 +220,13 @@ export function ConfirmationDialog({
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-2.5 border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2.5 border-t border-border px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:pb-4">
           <button
             ref={cancelRef}
             type="button"
             disabled={isPending}
             onClick={onCancel}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-border bg-surface px-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="pw-pressable inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-border bg-surface px-5 text-[14px] font-semibold text-foreground hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             {resolvedCancelLabel}
           </button>
@@ -234,7 +237,7 @@ export function ConfirmationDialog({
             onClick={() => {
               void onConfirm();
             }}
-            className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] px-5 text-[14px] font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-60 ${style.confirmButtonClass}`}
+            className={`pw-pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] px-5 text-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${style.confirmButtonClass}`}
           >
             {isPending ? (
               <>

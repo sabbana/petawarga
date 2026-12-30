@@ -97,7 +97,7 @@ function ToastCard({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className={`pw-toast-in pointer-events-auto flex items-start gap-3 rounded-[14px] border p-3.5 shadow-[0_14px_36px_-12px_rgba(23,46,38,0.22)] ${style.container}`}
+      className={`pw-toast-in pointer-events-auto flex items-start gap-3 rounded-[14px] border p-3.5 shadow-[var(--pw-shadow-floating)] ${style.container}`}
     >
       <span
         aria-hidden="true"
@@ -112,7 +112,7 @@ function ToastCard({
         type="button"
         aria-label={locale === 'en' ? 'Close notification' : 'Tutup notifikasi'}
         onClick={() => onDismiss(item.id)}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+        className="pw-pressable flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-surface-muted hover:text-foreground"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -161,7 +161,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-label={locale === 'en' ? 'App notifications' : 'Notifikasi aplikasi'}
-        className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[calc(100vw-2rem)] max-w-[380px] flex-col gap-2.5"
+        className="pointer-events-none fixed right-4 bottom-[calc(var(--pw-bottom-nav-height)+0.75rem+env(safe-area-inset-bottom))] z-[60] flex w-[calc(100vw-2rem)] max-w-[380px] flex-col gap-2.5 min-[621px]:bottom-4"
       >
         {toasts.map((item) => (
           <ToastCard key={item.id} item={item} onDismiss={dismiss} />

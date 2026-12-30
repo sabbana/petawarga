@@ -292,7 +292,7 @@ export default function IncidentDetailSheet({
           type="button"
           onClick={onClose}
           aria-label={isEn ? 'Close' : 'Tutup'}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-border bg-background text-muted-foreground hover:text-foreground"
+          className="pw-pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-border bg-background text-muted-foreground hover:bg-surface-muted hover:text-foreground sm:h-9 sm:w-9"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -305,7 +305,7 @@ export default function IncidentDetailSheet({
           {formatIncidentTtlRemaining(incident.expiresAt, locale)}
         </span>
         {incident.waterDepthCm !== null && (
-          <span className="inline-flex items-center gap-1 font-medium text-[#0284C7]">
+          <span className="inline-flex items-center gap-1 font-medium text-info tabular-nums">
             <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
             ±{incident.waterDepthCm} cm
           </span>
@@ -324,10 +324,10 @@ export default function IncidentDetailSheet({
       {/* Moderation / Lifecycle actions for OWNER & ADMIN */}
       {isModerator && (
         <div className="space-y-2 border-t border-border pt-3">
-          <p className="text-[11px] font-semibold text-muted-foreground">
+          <p className="text-[12px] font-semibold text-muted-foreground">
             {isEn ? 'Verification & Status Actions' : 'Aksi Verifikasi & Status'}
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {incident.status === 'REPORTED' && (
               <>
                 <button
@@ -336,7 +336,7 @@ export default function IncidentDetailSheet({
                   onClick={() => {
                     void handleAction('verify');
                   }}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3 text-[12px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                  className="pw-pressable inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 disabled:opacity-50 sm:min-h-[38px]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {isEn ? 'Verify (Public)' : 'Verifikasi (Publik)'}
@@ -347,7 +347,7 @@ export default function IncidentDetailSheet({
                   onClick={() => {
                     void handleAction('reject');
                   }}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[8px] border border-destructive/40 px-3 text-[12px] font-semibold text-destructive hover:bg-destructive-surface disabled:opacity-50"
+                  className="pw-pressable inline-flex min-h-[42px] items-center justify-center gap-1 rounded-[8px] border border-destructive/40 px-3 text-[12.5px] font-semibold text-destructive hover:bg-destructive-surface disabled:opacity-50 sm:min-h-[38px]"
                 >
                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   {isEn ? 'Reject' : 'Tolak'}

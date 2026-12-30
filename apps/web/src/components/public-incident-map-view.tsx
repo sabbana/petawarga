@@ -555,7 +555,11 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-4 px-4 py-5 sm:px-6">
+      <main
+        className={`mx-auto max-w-4xl space-y-5 px-4 py-5 sm:px-6 ${
+          data?.allowPublicSubmissions && !reportOpen ? 'pb-24 sm:pb-8' : 'pb-8'
+        }`}
+      >
         {loading ? (
           <AsyncState
             kind="loading"
@@ -590,10 +594,8 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                     </span>
                   )}
                 </div>
-                <h1 className="text-[20px] leading-tight font-semibold tracking-tight text-foreground sm:text-[22px]">
-                  {data.workspaceName}
-                </h1>
-                <p className="text-[12px] text-muted-foreground">
+                <h1 className="pw-type-page-title">{data.workspaceName}</h1>
+                <p className="pw-type-supporting tabular-nums">
                   {isEn
                     ? `${visibleItems.length} active incident(s) shown`
                     : `${visibleItems.length} kejadian aktif ditampilkan`}
@@ -607,7 +609,7 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                     setReportOpen((prev) => !prev);
                     setSubmittedOk(false);
                   }}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[10px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+                  className="pw-pressable hidden min-h-[42px] items-center gap-1.5 rounded-[10px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:inline-flex"
                 >
                   {reportOpen ? (
                     <>
@@ -626,7 +628,7 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
 
             {/* Category filter chips */}
             <div
-              className="flex flex-wrap gap-1.5"
+              className="flex flex-wrap gap-2"
               role="group"
               aria-label={isEn ? 'Filter by category' : 'Filter kategori kejadian'}
             >
@@ -636,10 +638,10 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                   setCategoryFilter('');
                   setSelectedIndex(null);
                 }}
-                className={`min-h-[34px] rounded-full border px-3 text-[12px] font-medium ${
+                className={`pw-pressable min-h-[40px] rounded-full border px-3.5 text-[12px] font-medium tabular-nums sm:min-h-[34px] ${
                   categoryFilter === ''
                     ? 'border-accent bg-accent-surface font-semibold text-accent'
-                    : 'border-border bg-surface text-foreground hover:bg-background'
+                    : 'border-border bg-surface text-foreground hover:bg-surface-muted'
                 }`}
               >
                 {isEn ? 'All' : 'Semua'} ({data.items.length})
@@ -655,10 +657,10 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                       setCategoryFilter(cat);
                       setSelectedIndex(null);
                     }}
-                    className={`min-h-[34px] rounded-full border px-3 text-[12px] font-medium ${
+                    className={`pw-pressable min-h-[40px] rounded-full border px-3.5 text-[12px] font-medium tabular-nums sm:min-h-[34px] ${
                       categoryFilter === cat
                         ? 'border-accent bg-accent-surface font-semibold text-accent'
-                        : 'border-border bg-surface text-foreground hover:bg-background'
+                        : 'border-border bg-surface text-foreground hover:bg-surface-muted'
                     }`}
                   >
                     {formatIncidentCategory(cat, locale)} ({count})
@@ -681,7 +683,7 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
             {data.allowPublicSubmissions && reportOpen && (
               <section
                 aria-label={isEn ? 'Citizen incident report form' : 'Form laporan warga'}
-                className="space-y-3.5 rounded-[14px] border border-accent/35 bg-surface p-4 shadow-xs sm:p-5"
+                className="pw-sheet-in space-y-3.5 rounded-[14px] border border-accent/35 bg-surface p-4 shadow-[var(--pw-shadow-md)] sm:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -1019,9 +1021,9 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                   return (
                     <article
                       key={`${item.title}:${idx}`}
-                      className={`space-y-2.5 rounded-[10px] border p-4 transition-colors ${
+                      className={`pw-card-interactive space-y-2.5 rounded-[12px] border p-4 ${
                         isSelected
-                          ? 'border-accent bg-accent-surface/30'
+                          ? 'border-accent bg-accent-surface/35'
                           : 'border-border bg-surface'
                       }`}
                     >
@@ -1065,7 +1067,7 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
                           {formatIncidentTtlRemaining(item.expiresAt, locale)}
                         </span>
                         {item.waterDepthCm !== null && (
-                          <span className="inline-flex items-center gap-1 font-medium text-[#0284C7]">
+                          <span className="inline-flex items-center gap-1 font-medium text-info tabular-nums">
                             <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
                             ±{item.waterDepthCm} cm
                           </span>
@@ -1131,7 +1133,7 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
               </div>
               <Link
                 href="/register"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                className="pw-pressable inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92 sm:min-h-[40px]"
               >
                 <span>
                   {isEn ? 'Create free map on PetaWarga' : 'Buat peta gratis di PetaWarga'}
@@ -1142,6 +1144,23 @@ export default function PublicIncidentMapView({ token }: { token: string }) {
           </>
         )}
       </main>
+
+      {/* Mobile Thumb-Zone Sticky CTA for opt-in citizen reporting (<640px only so desktop & mobile each render strictly 1 visible button) */}
+      {data?.allowPublicSubmissions && !reportOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_-8px_rgba(23,46,38,0.16)] backdrop-blur-md sm:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setReportOpen(true);
+              setSubmittedOk(false);
+            }}
+            className="pw-pressable inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-[var(--pw-shadow-sm)] hover:opacity-92"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{isEn ? 'Report an incident' : 'Laporkan kondisi'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

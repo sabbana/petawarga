@@ -13,6 +13,8 @@ import {
   getBuildingLabelPlaceholder,
   getBuildingProfileMeta,
   getOperationalStatusOptions,
+  recognitionBadgeClass,
+  stateBadgeClass,
 } from '../src/lib/labels';
 
 describe('UI label formatters (ID / EN)', () => {
@@ -50,5 +52,15 @@ describe('UI label formatters (ID / EN)', () => {
     expect(getBuildingProfileMeta('PUBLIC_FACILITY').subtypeOptions).toContain('Pos kamling');
     expect(getBuildingProfileMeta('EDUCATION').subtypeOptions).toContain('SD / MI');
     expect(getBuildingProfileMeta('STORAGE').heading).toContain('Gudang');
+  });
+
+  it('uses semantic design tokens for state and recognition badge classes', () => {
+    const rawPalettePattern = /(bg|text|border)-(red|green|emerald|amber|blue|slate|gray|zinc)-[0-9]/;
+    for (const state of ['REGISTERED', 'CANDIDATE', 'IGNORED'] as const) {
+      expect(stateBadgeClass(state)).not.toMatch(rawPalettePattern);
+    }
+    for (const status of ['KNOWN', 'PARTIAL', 'UNKNOWN'] as const) {
+      expect(recognitionBadgeClass(status)).not.toMatch(rawPalettePattern);
+    }
   });
 });

@@ -35,6 +35,7 @@ import { useI18n } from '@/lib/i18n';
 import { AsyncState } from '@/components/ui/async-state';
 import { StatusBadge } from '@/components/ui/badge';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { PageHeader } from '@/components/ui/page-header';
 import { useToast } from '@/components/ui/toast';
 import {
   ApiClientError,
@@ -433,13 +434,8 @@ export default function SettingsPage() {
   }
 
   return (
-      <main className="mx-auto max-w-4xl space-y-4">
-        <div>
-          <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-foreground sm:text-[23px] sm:leading-[30px]">
-            {t('settingsTitle')}
-          </h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{t('settingsSubtitle')}</p>
-        </div>
+      <main className="mx-auto max-w-4xl space-y-5">
+        <PageHeader title={t('settingsTitle')} subtitle={t('settingsSubtitle')} />
 
         <AppearanceSettingsSection />
 
