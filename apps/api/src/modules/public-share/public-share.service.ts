@@ -1,9 +1,12 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
+  API_PREFIX,
+  MAX_PHOTOS_PER_BUILDING,
   PUBLIC_SHARE_ELIGIBLE_CLASSIFICATIONS,
   type BuildingGeometry,
   type CreatePublicShareResponseDto,
   type OperationalStatus,
+  type PhotoContentType,
   type PublicShareClassification,
   type PublicShareLinkDto,
   type PublicShareTtlDays,
@@ -13,6 +16,10 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { extractReturningRows } from '../../common/db/pg-helpers';
 import { ApiHttpException } from '../../common/errors/api-error';
+import {
+  OBJECT_STORAGE_PROVIDER,
+  type ObjectStorageProvider,
+} from '../photos/object-storage.port';
 
 const DEFAULT_TTL_DAYS: PublicShareTtlDays = 30;
 const MAX_ACTIVE_LINKS_PER_BUILDING = 10;
@@ -34,6 +41,8 @@ interface ShareLinkRow {
 }
 
 interface PublicPointRow {
+  workspace_id: string;
+  building_id: string;
   classification: PublicShareClassification;
   label: string | null;
   category_subtype: string | null;
@@ -72,7 +81,11 @@ function toShareLinkDto(row: ShareLinkRow): PublicShareLinkDto {
 
 @Injectable()
 export class PublicShareService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Inject(OBJECT_STORAGE_PROVIDER)
+    private readonly storage: ObjectStorageProvider,
+  ) {}
 
   private async recordAudit(
     manager: EntityManager,
@@ -278,9 +291,11 @@ export class PublicShareService {
   }
 
   /**
-   * Anonymous public read (D34). Double-guards active token, expiry, non-archived
+   * Anonymous public read (D34, D42). Double-guards active token, expiry, non-archived
    * building, REGISTERED state, non-residential classification, and absence of any
-   * active house record. Intentionally omits contactLabel, IDs, notes, photos, and recognition.
+   * active house record. Intentionally omits contactLabel, IDs, notes, private photos,
+   * and recognition; only OWNER-opted-in public_visible=true photos are exposed via
+   * token-scoped proxy URLs.
    */
   async resolvePublicShare(rawToken: string): Promise<PublicSharedPointDto> {
     if (!OPAQUE_TOKEN_PATTERN.test(rawToken)) {
@@ -294,6 +309,8 @@ export class PublicShareService {
     const rows = await this.dataSource.query<PublicPointRow[]>(
       `
         SELECT
+          b.workspace_id,
+          b.id AS building_id,
           b.classification,
           b.label,
           bp.category_subtype,
@@ -335,6 +352,21 @@ export class PublicShareService {
       });
     }
 
+    const photoRows = await this.dataSource.query<Array<{ id: string }>>(
+      `
+        SELECT id
+        FROM house_photos
+        WHERE workspace_id = $1
+          AND building_id = $2
+          AND house_id IS NULL
+          AND public_visible = true
+        ORDER BY created_at ASC, id ASC
+        LIMIT $3
+      `,
+      [row.workspace_id, row.building_id, MAX_PHOTOS_PER_BUILDING],
+    );
+
+    const encodedToken = encodeURIComponent(rawToken);
     return {
       classification: row.classification,
       label: row.label,
@@ -344,7 +376,84 @@ export class PublicShareService {
       shortDescription: row.short_description,
       geometry: row.geometry,
       center: [Number(row.center_lon), Number(row.center_lat)],
+      photoUrls: photoRows.map(
+        (photo) => `${API_PREFIX}/public/shares/${encodedToken}/photos/${photo.id}`,
+      ),
       expiresAt: new Date(row.expires_at).toISOString(),
+    };
+  }
+
+  /**
+   * Streams an OWNER-opted-in public photo for an active non-residential share link (D42).
+   * Re-verifies share token, expiry, revocation, building eligibility, and public_visible=true.
+   */
+  async getPublicPhotoContent(
+    rawToken: string,
+    photoId: string,
+  ): Promise<{ buffer: Buffer; contentType: PhotoContentType; filename: string }> {
+    if (!OPAQUE_TOKEN_PATTERN.test(rawToken)) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-PHOTO-NOT-FOUND', {
+        id: 'Foto tidak ditemukan',
+        en: 'Photo not found',
+      });
+    }
+
+    const tokenHash = hashPublicShareToken(rawToken);
+    const rows = await this.dataSource.query<
+      Array<{ id: string; object_key: string; content_type: PhotoContentType }>
+    >(
+      `
+        SELECT p.id, p.object_key, p.content_type
+        FROM public_share_links s
+        INNER JOIN buildings b
+          ON b.workspace_id = s.workspace_id
+         AND b.id = s.building_id
+        LEFT JOIN houses h
+          ON h.workspace_id = b.workspace_id
+         AND h.building_id = b.id
+         AND h.archived_at IS NULL
+        INNER JOIN house_photos p
+          ON p.workspace_id = b.workspace_id
+         AND p.building_id = b.id
+        WHERE s.token_hash = $1
+          AND s.revoked_at IS NULL
+          AND s.expires_at > now()
+          AND b.archived_at IS NULL
+          AND b.state = 'REGISTERED'
+          AND b.classification = ANY($2::text[])
+          AND h.id IS NULL
+          AND p.id = $3
+          AND p.house_id IS NULL
+          AND p.public_visible = true
+      `,
+      [tokenHash, [...PUBLIC_SHARE_ELIGIBLE_CLASSIFICATIONS], photoId],
+    );
+    const row = rows[0];
+    if (!row) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-PHOTO-NOT-FOUND', {
+        id: 'Foto tidak ditemukan',
+        en: 'Photo not found',
+      });
+    }
+
+    const buffer = await this.storage.getObject(row.object_key);
+    if (!buffer) {
+      throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-PHOTO-NOT-FOUND', {
+        id: 'Foto tidak ditemukan',
+        en: 'Photo not found',
+      });
+    }
+
+    const ext =
+      row.content_type === 'image/png'
+        ? 'png'
+        : row.content_type === 'image/webp'
+          ? 'webp'
+          : 'jpg';
+    return {
+      buffer,
+      contentType: row.content_type,
+      filename: `${row.id}.${ext}`,
     };
   }
 }

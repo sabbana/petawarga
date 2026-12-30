@@ -314,6 +314,14 @@ export default function BuildingDetailSheet({
             workspaceId={workspaceId}
             buildingId={building.id}
             houseId={building.houseId}
+            allowPublicToggle={
+              isOwner &&
+              isBuildingEligibleForPublicShare({
+                state: building.state,
+                classification: building.classification,
+                houseId: building.houseId,
+              })
+            }
           />
           <RecognitionNotesPanel
             workspaceId={workspaceId}

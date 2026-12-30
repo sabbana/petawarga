@@ -405,6 +405,7 @@ export interface InsightsSummaryDto {
 
 export type PhotoContentType = 'image/jpeg' | 'image/png' | 'image/webp';
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024; // 4 MB (D35: safely under Vercel 4.5 MB body limit)
+export const MAX_PHOTOS_PER_BUILDING = 10; // D23: max 10 photos per building/house
 export const ALLOWED_PHOTO_CONTENT_TYPES: readonly PhotoContentType[] = [
   'image/jpeg',
   'image/png',
@@ -419,6 +420,8 @@ export interface HousePhotoDto {
   byteSize: number;
   width: number;
   height: number;
+  /** True only when OWNER explicitly opts in a non-residential building photo for public share gallery (D42). */
+  publicVisible: boolean;
   createdAt: string;
 }
 
@@ -514,9 +517,9 @@ export interface CreatePublicShareResponseDto {
 }
 
 /**
- * Strictly non-PII public representation of an eligible non-residential point (D34).
+ * Strictly non-PII public representation of an eligible non-residential point (D34, D42).
  * Intentionally excludes workspaceId, buildingId, houseId, contactLabel, notes,
- * recognition, isHome, households, family members, and private photos.
+ * recognition, isHome, households, family members, and non-opted-in private photos.
  */
 export interface PublicSharedPointDto {
   classification: PublicShareClassification;
@@ -527,6 +530,8 @@ export interface PublicSharedPointDto {
   shortDescription: string | null;
   geometry: BuildingGeometry;
   center: GeoJsonPosition;
+  /** Token-scoped anonymous proxy URLs for OWNER-opted-in public gallery photos (D42). */
+  photoUrls: string[];
   expiresAt: string;
 }
 

@@ -1,10 +1,12 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Res,
   UploadedFile,
@@ -36,6 +38,7 @@ import {
 } from '../../common/tenant/workspace-roles.guard';
 import { assertUuid } from '../../common/validation/uuid';
 import { SessionGuard } from '../auth/session.guard';
+import { SetPhotoVisibilityDto } from './photos.dto';
 import { PhotosService } from './photos.service';
 
 @Controller('workspaces/:workspaceId')
@@ -188,6 +191,37 @@ export class PhotosController {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
     res.status(HttpStatus.OK).send(file.buffer);
+  }
+
+  @Patch('photos/:photoId/visibility')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CsrfGuard)
+  @RequireWorkspaceRoles('OWNER')
+  async setVisibility(
+    @CurrentWorkspaceAccess() access: WorkspaceAccessContext,
+    @Param('photoId') photoId: string,
+    @Body() dto: SetPhotoVisibilityDto,
+    @TraceId() traceId: string,
+  ): Promise<ApiEnvelope<HousePhotoDto>> {
+    this.assertUuid(photoId, 'PW-INVALID-PHOTO-ID');
+    const updated = await this.photosService.setPublicVisibility(
+      access.workspaceId,
+      photoId,
+      dto.publicVisible,
+    );
+    return buildDetailEnvelope(
+      traceId,
+      'PW-PHOTO-200',
+      {
+        id: dto.publicVisible
+          ? 'Foto ditampilkan di galeri tautan publik'
+          : 'Foto dikembalikan ke privat',
+        en: dto.publicVisible
+          ? 'Photo enabled for public share gallery'
+          : 'Photo set back to private',
+      },
+      updated,
+    );
   }
 
   @Delete('photos/:photoId')

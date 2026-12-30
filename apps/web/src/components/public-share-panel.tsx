@@ -155,10 +155,10 @@ export default function PublicSharePanel({
         <Share2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
         {isEn ? 'Share Public Link (Non-residential)' : 'Bagikan Tautan Publik (Non-hunian)'}
       </h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[12px] text-muted-foreground">
         {isEn
-          ? 'Only label, type, public profile details, and map location are shared. Private notes, photos, and manager contact stay hidden.'
-          : 'Hanya label, jenis, profil umum, dan lokasi peta yang dibagikan. Catatan pribadi, foto, dan kontak pengelola tetap tersembunyi.'}
+          ? 'Shares label, type, shop/facility description, hours, map location, and photos marked "Public". Private notes, private photos, and manager contact stay hidden.'
+          : 'Menampilkan label, jenis, deskripsi & jam operasional, lokasi peta, serta foto yang ditandai "Publik". Catatan pribadi, foto privat, dan kontak pengelola tetap tersembunyi.'}
       </p>
 
       <div className="flex items-center gap-2">
@@ -296,8 +296,8 @@ export default function PublicSharePanel({
         }
         callout={
           isEn
-            ? 'Private notes, photos, manager contact, and residential data are never included.'
-            : 'Catatan pribadi, foto, kontak pengelola, dan data hunian tidak pernah disertakan.'
+            ? 'Private notes, private photos, manager contact, and residential data are never included.'
+            : 'Catatan pribadi, foto privat, kontak pengelola, dan data hunian tidak pernah disertakan.'
         }
         confirmLabel={isEn ? 'Create link' : 'Buat tautan'}
         pendingLabel={isEn ? 'Creating...' : 'Membuat...'}

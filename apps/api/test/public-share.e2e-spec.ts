@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { API_PREFIX, CSRF_HEADER_NAME } from '@petawarga/contracts';
 import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -251,6 +252,108 @@ describe('Public share links for non-residential points (D34 E2E)', () => {
     expect(detail.operatingHours).toBe('07:00-21:00');
     expect(detail.shortDescription).toBe('Public neighborhood stall');
     expect(detail.center).toEqual([110.001, -7.001]);
+    expect(detail.photoUrls).toEqual([]);
+
+    // 5b. D42 multi-image gallery opt-in: photos start private, OWNER can opt in for non-residential only.
+    const pngA = await sharp({
+      create: { width: 32, height: 24, channels: 3, background: { r: 24, g: 120, b: 84 } },
+    })
+      .png()
+      .toBuffer();
+    const pngB = await sharp({
+      create: { width: 40, height: 30, channels: 3, background: { r: 180, g: 80, b: 40 } },
+    })
+      .png()
+      .toBuffer();
+
+    const upload1 = await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${ws.id}/buildings/${shopId}/photos`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .attach('file', pngA, { filename: 'shop-1.png', contentType: 'image/png' })
+      .expect(201);
+    const shopPhoto1Id = upload1.body.response_output.detail.id as string;
+    expect(upload1.body.response_output.detail.publicVisible).toBe(false);
+
+    const upload2 = await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${ws.id}/buildings/${shopId}/photos`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .attach('file', pngB, { filename: 'shop-2.png', contentType: 'image/png' })
+      .expect(201);
+    const shopPhoto2Id = upload2.body.response_output.detail.id as string;
+
+    // Private photos are NOT accessible via public share token until OWNER opts in.
+    await request(app.getHttpServer())
+      .get(`/api/v1/public/shares/${shareToken}/photos/${shopPhoto1Id}`)
+      .expect(404);
+
+    // Non-OWNER ADMIN cannot toggle photo visibility (403).
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/photos/${shopPhoto1Id}/visibility`)
+      .set('Cookie', `pw_session=${admin.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, admin.csrfToken)
+      .send({ publicVisible: true })
+      .expect(403);
+
+    // Residential house photo can NEVER be made public (422).
+    const housePhotoUpload = await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${ws.id}/buildings/${houseBuildingId}/photos`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .attach('file', pngA, { filename: 'house.png', contentType: 'image/png' })
+      .expect(201);
+    const housePhotoId = housePhotoUpload.body.response_output.detail.id as string;
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/photos/${housePhotoId}/visibility`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ publicVisible: true })
+      .expect(422);
+
+    // OWNER opts in both shop photos -> public gallery exposes token-scoped proxy URLs & serves sanitized WebP.
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/photos/${shopPhoto1Id}/visibility`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ publicVisible: true })
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/photos/${shopPhoto2Id}/visibility`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ publicVisible: true })
+      .expect(200);
+
+    const pubWithGallery = await request(app.getHttpServer())
+      .get(`/api/v1/public/shares/${shareToken}`)
+      .expect(200);
+    const galleryUrls = pubWithGallery.body.response_output.detail.photoUrls as string[];
+    expect(galleryUrls).toHaveLength(2);
+    expect(galleryUrls[0]).toBe(`/api/v1/public/shares/${shareToken}/photos/${shopPhoto1Id}`);
+    expect(galleryUrls[1]).toBe(`/api/v1/public/shares/${shareToken}/photos/${shopPhoto2Id}`);
+
+    const photoFetch = await request(app.getHttpServer()).get(galleryUrls[0]!).expect(200);
+    expect(photoFetch.headers['content-type']).toBe('image/webp');
+    expect(photoFetch.headers['cache-control']).toBe('no-store');
+    expect(photoFetch.headers['x-robots-tag']).toBe('noindex, nofollow');
+    expect(photoFetch.headers['x-content-type-options']).toBe('nosniff');
+    expect(photoFetch.headers['referrer-policy']).toBe('no-referrer');
+
+    // Toggling photo 2 back to private immediately removes it from public gallery & returns 404.
+    await request(app.getHttpServer())
+      .patch(`/api/v1/workspaces/${ws.id}/photos/${shopPhoto2Id}/visibility`)
+      .set('Cookie', `pw_session=${owner.sessionCookie}`)
+      .set(CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ publicVisible: false })
+      .expect(200);
+
+    await request(app.getHttpServer()).get(galleryUrls[1]!).expect(404);
+    const pubAfterToggle = await request(app.getHttpServer())
+      .get(`/api/v1/public/shares/${shareToken}`)
+      .expect(200);
+    expect(pubAfterToggle.body.response_output.detail.photoUrls).toHaveLength(1);
 
     // Explicitly assert ZERO PII / internal IDs leaked.
     const rawJson = JSON.stringify(detail);
@@ -279,6 +382,9 @@ describe('Public share links for non-residential points (D34 E2E)', () => {
       .expect(200);
 
     await request(app.getHttpServer()).get(`/api/v1/public/shares/${shareToken}`).expect(404);
+    await request(app.getHttpServer())
+      .get(`/api/v1/public/shares/${shareToken}/photos/${shopPhoto1Id}`)
+      .expect(404);
 
     // 7. Create a second share, verify archiving the building invalidates it immediately.
     const created2 = await request(app.getHttpServer())

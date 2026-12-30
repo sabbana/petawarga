@@ -1,7 +1,7 @@
 # Project state / session handoff
-Baseline 2026-12-30. `PW-00`–`PW-10`, `PW-12`, `PW-13` (`done`). `PW-14`–`PW-16`, `PW-18`–`PW-20` (`in_review`). `PW-11`, `PW-17`, `PW-21` (`blocked` on external infra/legal gates). Production live at `https://petawarga-web.vercel.app` & `https://petawarga-api.vercel.app` (Vercel `sin1` Singapore + Neon Singapore `ap-southeast-1`, `main` deployed at `979b3a9`, synthetic data only).
-- Current phase: Phase 4 + Post-MVP Polish (`D37`–`D41`).
-- Current task: Completed UI Design System Enhancement (`D41` — Visual Hierarchy, 4px Spacing System, Type Scale, Semantic Color, Mobile Thumb Zone & Micro-Interactions) locally on `main` (uncommitted/unpushed, awaiting PO review & `push` confirmation).
+Baseline 2026-12-30. `PW-00`–`PW-10`, `PW-12`, `PW-13` (`done`). `PW-14`–`PW-16`, `PW-18`–`PW-20` (`in_review`). `PW-11`, `PW-17`, `PW-21` (`blocked` on external infra/legal gates). Production live at `https://petawarga-web.vercel.app` & `https://petawarga-api.vercel.app` (Vercel `sin1` Singapore + Neon Singapore `ap-southeast-1`, `main` deployed at `928b44c`, synthetic data only).
+- Current phase: Phase 4 + Post-MVP Polish (`D37`–`D42`).
+- Current task: Completed Public Shop/Facility Details & Opt-In Multi-Image Photo Gallery (`D42`, migration `0021-public-share-photo-gallery.ts`) locally on `main` (awaiting PO review & `push` confirmation).
 - Next gate: Product Owner review & push confirmation (Neon will auto-apply `0017-incidents.ts`), plus external production gates (**Cloudflare R2** critical for persistent incident photos, distributed rate limiter, Resend, Neon scheduled backups, RT 013 Overture check + Protomaps PMTiles, formal UU PDP & ODbL legal review) before real resident/public rollout.
 - Branch/commit: `feat/pw-11-poc-readiness` (base `main` `6b8b59e`).
 - Tests: Full suite passed (`frozen install`, `peers` 0, `audit` 0, `lint`, `typecheck`, `db:migrate`, unit `1/1` + `18/18` + `11/11`, integration `11/11`, API E2E `27/27`, Playwright `360px` mobile E2E `1/1` in `2.1s`, `build` 8 static/dynamic routes incl. `/privacy`), plus `pg_dump`/`pg_restore` drill and Esri v2 `HTTP 200`.
@@ -929,4 +929,21 @@ Review outcome / next task:
   - Inspected `workspaces-mobile-light-v2.png`, `map-mobile-light-v2.png`, `insights-mobile-dark-v2.png`, `map-desktop-light-v2.png`.
   - Visual bugs caught & fixed during QA: (1) mobile `PageHeader` flex squeeze fixed via `flex-col sm:flex-row`; (2) `.pw-type-kpi` moved into `@layer components` so Tailwind `text-success` wins on Dark Mode KPI; (3) floating map buttons adjusted to `bottom-14 min-[621px]:bottom-9` to clear wrapped attribution cleanly.
   - Synthetic QA DB rows cleaned (`DELETE 6` workspaces, `DELETE 6` users).
-- Review outcome / next task: Ready for PO review and `push` confirmation.
+- Review outcome / next task: Ready for PO review and `push` confirmation. — **Pushed & deployed live** via run `#52741795972` (commit `928b44c`, 4/4 jobs green).
+
+### 2026-12-30 / Lead Software Engineer (AI) / Public Shop/Facility Details & Opt-In Multi-Image Photo Gallery (`D42`)
+- Branch / commit: `main` (on top of `928b44c`, awaiting PO review & `push` confirmation).
+- Status: `in_review`
+- Files and migrations:
+  - Migration: `apps/api/src/db/migrations/0021-public-share-photo-gallery.ts` (`PublicSharePhotoGallery1735261200021`: `house_photos.public_visible BOOLEAN NOT NULL DEFAULT false` + `CHECK (NOT public_visible OR house_id IS NULL)` + partial index), registered in `data-source.ts` and `app.module.ts`.
+  - Contracts: `packages/contracts/src/index.ts` (`MAX_PHOTOS_PER_BUILDING = 10`, `HousePhotoDto.publicVisible`, `PublicSharedPointDto.photoUrls`).
+  - API: `apps/api/src/modules/photos/{photos.dto.ts,photos.service.ts,photos.controller.ts}` (10-photo cap, OWNER-only `PATCH /workspaces/:id/photos/:photoId/visibility` strictly rejecting residential/unknown with `422`), `apps/api/src/modules/buildings/buildings.service.ts` (auto-reset `public_visible = false` when reclassified to ineligible types), `apps/api/src/modules/public-share/{public-share.module.ts,public-share.service.ts,public-share.controller.ts}` (`photoUrls` + rate-limited anonymous `GET /api/v1/public/shares/:token/photos/:photoId` with `no-store`, `noindex, nofollow`, `nosniff`, `no-referrer`).
+  - Web: `apps/web/src/lib/api-client.ts` (`setPhotoVisibility`), `apps/web/src/components/photos-panel.tsx` (multi-file `<input multiple>` upload with progress & per-photo `Publik`/`Privat` opt-in toggle), `apps/web/src/components/building-profile-panel.tsx` (public-visibility helper & `len/300` counter), `apps/web/src/components/building-detail-sheet.tsx`, `apps/web/src/components/public-share-panel.tsx`, `apps/web/src/components/public-share-view.tsx` (structured Shop/Facility Details card + interactive multi-image gallery with thumbnails & keyboard/touch fullscreen lightbox).
+  - Tests: expanded `apps/api/test/public-share.e2e-spec.ts` covering default-private upload, OWNER opt-in gallery, WebP photo streaming + security headers, residential `422`, non-owner `403`, toggle-off `404`, and revoke `404`.
+- Commands + actual results:
+  - `pnpm db:migrate` (×2): applied `PublicSharePhotoGallery1735261200021`, repeat `No migrations are pending` — **PASS**.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`contracts 1/1`, `api 15/15`, `web 13/13`), `pnpm test:integration` — **PASS**.
+  - `pnpm test:e2e`: **`21/21` files, `43/43` tests in `9.41s`** (incl. expanded `public-share.e2e-spec.ts`) — **PASS**.
+  - `env -u NODE_ENV pnpm build` (`14/14` static pages), `build:serverless` (`132` `.mjs`, **`ESM OK`**) — **PASS**.
+  - Playwright UI E2E (`2/2` in `9.0s`) + live anonymous `/share/[token]` shop gallery QA (`ov360: 0`, `ov1280: 0`, thumbnail switching, lightbox open + `Escape`, zero `contactLabel` leak, screenshots visually inspected in `scratch/shop-gallery-qa/share-shop-{mobile,desktop}.png`, synthetic DB rows cleaned `DELETE 4` / `DELETE 4`) — **PASS**.
+- Review outcome / next task: Ready for PO review & `push` confirmation (GitHub Actions will auto-apply `0021-public-share-photo-gallery.ts` on Neon and deploy both Vercel projects).

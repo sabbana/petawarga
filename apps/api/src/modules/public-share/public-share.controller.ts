@@ -169,4 +169,25 @@ export class PublicShareViewController {
       point,
     );
   }
+
+  @Get(':token/photos/:photoId')
+  async getPublicSharePhoto(
+    @Param('token') token: string,
+    @Param('photoId') photoId: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const ip = req.ip || 'unknown';
+    this.checkRateLimit(ip);
+    assertUuid(photoId, 'PW-INVALID-PHOTO-ID');
+
+    const file = await this.publicShareService.getPublicPhotoContent(token, photoId);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
+    res.status(HttpStatus.OK).send(file.buffer);
+  }
 }

@@ -714,6 +714,20 @@ export function uploadBuildingPhoto(
   );
 }
 
+export function setPhotoVisibility(
+  workspaceId: string,
+  photoId: string,
+  publicVisible: boolean,
+): Promise<HousePhotoDto> {
+  return getDetail<HousePhotoDto>(
+    wsPath(workspaceId, `/photos/${encodeURIComponent(photoId)}/visibility`),
+    {
+      method: 'PATCH',
+      body: { publicVisible },
+    },
+  );
+}
+
 export async function deleteHousePhoto(workspaceId: string, photoId: string): Promise<void> {
   await apiRequest<unknown>(wsPath(workspaceId, `/photos/${encodeURIComponent(photoId)}`), {
     method: 'DELETE',

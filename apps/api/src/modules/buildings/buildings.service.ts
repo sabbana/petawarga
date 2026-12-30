@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  PUBLIC_SHARE_ELIGIBLE_CLASSIFICATIONS,
   type BuildingClassification,
   type BuildingDetailDto,
   type BuildingGeometry,
@@ -694,6 +695,23 @@ export class BuildingsService {
               nextLabel,
             )
           : null;
+
+      // D42 safety invariant: if building becomes ineligible for public share (e.g. RESIDENTIAL/UNKNOWN),
+      // immediately reset any public photo flags back to private.
+      if (
+        !(PUBLIC_SHARE_ELIGIBLE_CLASSIFICATIONS as readonly string[]).includes(
+          dto.classification,
+        )
+      ) {
+        await manager.query(
+          `
+            UPDATE house_photos
+            SET public_visible = false
+            WHERE workspace_id = $1 AND building_id = $2 AND public_visible = true
+          `,
+          [workspaceId, buildingId],
+        );
+      }
 
       return toDetailDto({ ...updated, house_id: houseId });
     });

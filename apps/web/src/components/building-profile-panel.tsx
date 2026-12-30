@@ -97,9 +97,16 @@ export default function BuildingProfilePanel({
 
   return (
     <form onSubmit={handleSave} className="mt-4 space-y-2.5 border-t border-border pt-3">
-      <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {meta.heading}
-      </h3>
+      <div>
+        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {meta.heading}
+        </h3>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">
+          {isEn
+            ? 'Subtype, status, hours, and description are shown when you share this place publicly (manager contact stays private).'
+            : 'Jenis, status, jam operasional, dan deskripsi akan tampil saat titik ini dibagikan publik (kontak pengelola tetap privat).'}
+        </p>
+      </div>
 
       {loading ? (
         <p className="text-[12px] text-muted-foreground">
@@ -204,15 +211,20 @@ export default function BuildingProfilePanel({
           </div>
 
           <div className="space-y-1">
-            <label
-              htmlFor="profile-description"
-              className="block text-[12px] font-medium text-muted-foreground"
-            >
-              {meta.descriptionLabel}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="profile-description"
+                className="block text-[12px] font-medium text-muted-foreground"
+              >
+                {meta.descriptionLabel}
+              </label>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {shortDescription.length}/300
+              </span>
+            </div>
             <textarea
               id="profile-description"
-              rows={2}
+              rows={3}
               maxLength={300}
               value={shortDescription}
               onChange={(e) => setShortDescription(e.target.value)}
@@ -224,7 +236,7 @@ export default function BuildingProfilePanel({
           <button
             type="submit"
             disabled={busy}
-            className="min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-medium text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
+            className="pw-pressable min-h-[44px] w-full rounded-[8px] border border-accent bg-accent-surface px-3 text-[13px] font-semibold text-accent hover:opacity-90 disabled:opacity-50 sm:min-h-[36px]"
           >
             {busy ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Save Profile' : 'Simpan Profil'}
           </button>
