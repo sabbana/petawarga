@@ -64,12 +64,12 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await page.getByRole('button', { name: /Buat Akun/i }).click();
 
     await page.waitForURL('**/workspaces');
-    await expect(page.getByRole('heading', { name: 'Ruang kerja', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Workspaces', exact: true })).toBeVisible();
 
     // 3. Create private workspace via modal dialog
     const wsName = `Synthetic WS ${tag}`;
-    await page.getByRole('button', { name: /Buat ruang kerja/i }).first().click();
-    await page.getByLabel('Nama ruang kerja').fill(wsName);
+    await page.getByRole('button', { name: /Buat workspace/i }).first().click();
+    await page.getByLabel('Nama workspace').fill(wsName);
     await page.getByRole('button', { name: 'Buat', exact: true }).click();
     await expect(page.getByText(wsName)).toBeVisible();
 
@@ -91,7 +91,7 @@ test.describe('PetaWarga Phase 1 mobile smoke (360px, synthetic fixtures only)',
     await page.goto(`/workspaces/${workspaceId}/settings`);
     await expect(page.getByRole('heading', { name: 'Pengaturan', exact: true })).toBeVisible();
     await expect(page.getByText(/Keanggotaan tertutup/i).first()).toBeVisible();
-    await expect(page.getByText(/Backup data & arsip ruang kerja/i)).toBeVisible();
+    await expect(page.getByText(/Backup data & arsip workspace/i)).toBeVisible();
     await expect(page.getByText(/Komunitas & moderasi/i)).toBeVisible();
 
     await page.goto('/community');

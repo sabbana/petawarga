@@ -34,14 +34,14 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-who-reports',
     qId: 'Siapa saja yang bisa menandai kejadian darurat?',
-    aId: 'Hanya anggota ruang kerja yang sudah masuk akun. Laporan dari pemilik atau admin langsung berstatus Terverifikasi, sedangkan laporan dari anggota lain masuk antrean pengecekan dulu supaya grup WA bebas hoaks.',
+    aId: 'Hanya anggota workspace yang sudah masuk akun. Laporan dari pemilik atau admin langsung berstatus Terverifikasi, sedangkan laporan dari anggota lain masuk antrean pengecekan dulu supaya grup WA bebas hoaks.',
     qEn: 'Who can post emergency alert pins?',
     aEn: 'Only signed-in workspace members. Reports from owners or admins go live as Verified right away, while reports from other members wait for a quick check first so group chats stay hoax-free.',
   },
   {
     id: 'faq-share-link',
     qId: 'Bagaimana cara kerja link share ke WhatsApp, dan bisa dimatikan?',
-    aId: 'Pemilik ruang kerja bisa bikin link peta berbatas waktu (24 jam, 7 hari, atau 30 hari) yang langsung bisa dibuka warga tanpa login. Kalau sudah tidak perlu, link bisa dicabut dalam satu klik dan langsung tidak aktif.',
+    aId: 'Pemilik workspace bisa bikin link peta berbatas waktu (24 jam, 7 hari, atau 30 hari) yang langsung bisa dibuka warga tanpa login. Kalau sudah tidak perlu, link bisa dicabut dalam satu klik dan langsung tidak aktif.',
     qEn: 'How do WhatsApp share links work, and can they be turned off?',
     aEn: 'Workspace owners can create expiring map links (24h, 7d, or 30d) that anyone can open without signing in. Whenever you are done, revoke the link in one click and it stops working immediately.',
   },
@@ -409,7 +409,7 @@ export default function LandingView() {
                   <span>
                     {isEn
                       ? 'Your notes, recognition status, and own home pin belong strictly to your account. Even workspace owners cannot read them.'
-                      : 'Catatan pribadi, status kenal, dan tanda rumah sendiri cuma bisa dibuka akunmu. Bahkan pemilik ruang kerja tidak bisa membacanya.'}
+                      : 'Catatan pribadi, status kenal, dan tanda rumah sendiri cuma bisa dibuka akunmu. Bahkan pemilik workspace tidak bisa membacanya.'}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -417,7 +417,7 @@ export default function LandingView() {
                   <span>
                     {isEn
                       ? 'No NIK, family card, or phone numbers required. Even in Shared mode, everything stays hidden until you choose to allow it.'
-                      : 'Tidak perlu input NIK, KK, atau nomor HP. Kalau ruang kerja dibagikan ke tim RT, data rumah tetap tertutup kecuali kamu izinkan.'}
+                      : 'Tidak perlu input NIK, KK, atau nomor HP. Kalau workspace dibagikan ke tim RT, data rumah tetap tertutup kecuali kamu izinkan.'}
                   </span>
                 </li>
               </ul>

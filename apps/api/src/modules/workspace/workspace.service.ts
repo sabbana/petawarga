@@ -222,7 +222,7 @@ export class WorkspaceService {
     const name = dto.name.trim();
     if (name.length === 0) {
       throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-WORKSPACE-NAME-INVALID', {
-        id: 'Nama ruang kerja wajib diisi',
+        id: 'Nama workspace wajib diisi',
         en: 'Workspace name is required',
       });
     }
@@ -261,7 +261,7 @@ export class WorkspaceService {
     });
     if (!workspace) {
       throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-        id: 'Ruang kerja tidak ditemukan',
+        id: 'Workspace tidak ditemukan',
         en: 'Workspace not found',
       });
     }
@@ -277,7 +277,7 @@ export class WorkspaceService {
   ): Promise<WorkspaceDto> {
     if (access.role !== 'OWNER') {
       throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-ROLE-FORBIDDEN', {
-        id: 'Hanya pemilik ruang kerja yang dapat mengubah pengaturan ini',
+        id: 'Hanya pemilik workspace yang dapat mengubah pengaturan ini',
         en: 'Only the workspace owner can update workspace settings',
       });
     }
@@ -287,7 +287,7 @@ export class WorkspaceService {
     const nextName = dto.name !== undefined ? dto.name.trim() : undefined;
     if (nextName !== undefined && nextName.length === 0) {
       throw new ApiHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'PW-WORKSPACE-NAME-INVALID', {
-        id: 'Nama ruang kerja wajib diisi',
+        id: 'Nama workspace wajib diisi',
         en: 'Workspace name is required',
       });
     }
@@ -314,13 +314,13 @@ export class WorkspaceService {
       const current = currentRows[0];
       if (!current) {
         throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-          id: 'Ruang kerja tidak ditemukan',
+          id: 'Workspace tidak ditemukan',
           en: 'Workspace not found',
         });
       }
       if (current.version !== expectedVersion) {
         throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
-          id: 'Versi ruang kerja sudah berubah, muat ulang',
+          id: 'Versi workspace sudah berubah, muat ulang',
           en: 'Workspace version conflict, please refresh',
         });
       }
@@ -359,7 +359,7 @@ export class WorkspaceService {
       }>(rawUpdated)[0];
       if (!updated) {
         throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
-          id: 'Versi ruang kerja sudah berubah, muat ulang',
+          id: 'Versi workspace sudah berubah, muat ulang',
           en: 'Workspace version conflict, please refresh',
         });
       }
@@ -584,7 +584,7 @@ export class WorkspaceService {
       }
       if (target.role === 'OWNER' || target.user_id === actorUserId && access.role === 'OWNER') {
         throw new ApiHttpException(HttpStatus.FORBIDDEN, 'PW-OWNER-IMMUTABLE', {
-          id: 'Pemilik ruang kerja tidak dapat menghapus atau mencabut dirinya sendiri',
+          id: 'Pemilik workspace tidak dapat menghapus atau mencabut dirinya sendiri',
           en: 'Workspace owner cannot leave or remove self',
         });
       }
@@ -624,7 +624,7 @@ export class WorkspaceService {
   ): Promise<CreateInvitationResponseDto> {
     if (access.visibility !== 'SHARED') {
       throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-WORKSPACE-NOT-SHARED', {
-        id: 'Ubah ruang kerja ke mode Berbagi sebelum membuat undangan',
+        id: 'Ubah workspace ke mode Berbagi sebelum membuat undangan',
         en: 'Workspace must be in SHARED mode before creating invitations',
       });
     }
@@ -823,7 +823,7 @@ export class WorkspaceService {
       }
       if (invite.workspace_visibility !== 'SHARED') {
         throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-WORKSPACE-NOT-SHARED', {
-          id: 'Ruang kerja ini tidak lagi dalam mode Berbagi',
+          id: 'Workspace ini tidak lagi dalam mode Berbagi',
           en: 'Workspace is no longer in SHARED mode',
         });
       }
@@ -857,7 +857,7 @@ export class WorkspaceService {
       const existingMember = existingMemberRows[0];
       if (existingMember?.role === 'OWNER') {
         throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-ALREADY-OWNER', {
-          id: 'Anda sudah menjadi pemilik ruang kerja ini',
+          id: 'Anda sudah menjadi pemilik workspace ini',
           en: 'You are already the owner of this workspace',
         });
       }
@@ -950,7 +950,7 @@ export class WorkspaceService {
       const ws = wsRows[0];
       if (!ws) {
         throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-          id: 'Ruang kerja tidak ditemukan',
+          id: 'Workspace tidak ditemukan',
           en: 'Workspace not found',
         });
       }
@@ -1051,13 +1051,13 @@ export class WorkspaceService {
       const current = currentRows[0];
       if (!current) {
         throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-          id: 'Ruang kerja tidak ditemukan',
+          id: 'Workspace tidak ditemukan',
           en: 'Workspace not found',
         });
       }
       if (current.version !== expectedVersion) {
         throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-VERSION-CONFLICT', {
-          id: 'Versi ruang kerja sudah berubah, muat ulang',
+          id: 'Versi workspace sudah berubah, muat ulang',
           en: 'Workspace version conflict, please refresh',
         });
       }

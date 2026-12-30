@@ -20,7 +20,7 @@ export const INVITABLE_ROLES: readonly InvitableWorkspaceRole[] = ['ADMIN', 'EDI
 
 export class CreateWorkspaceDto {
   @IsString()
-  @MinLength(1, { message: 'Nama ruang kerja wajib diisi' })
+  @MinLength(1, { message: 'Nama workspace wajib diisi' })
   @MaxLength(120)
   name!: string;
 }
@@ -28,7 +28,7 @@ export class CreateWorkspaceDto {
 export class UpdateWorkspaceDto {
   @IsOptional()
   @IsString()
-  @MinLength(1, { message: 'Nama ruang kerja wajib diisi' })
+  @MinLength(1, { message: 'Nama workspace wajib diisi' })
   @MaxLength(120)
   name?: string;
 

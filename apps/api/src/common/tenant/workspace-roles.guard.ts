@@ -33,7 +33,7 @@ export class WorkspaceRolesGuard implements CanActivate {
     const access = req.workspaceAccess;
     if (!access) {
       throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-        id: 'Ruang kerja tidak ditemukan',
+        id: 'Workspace tidak ditemukan',
         en: 'Workspace not found',
       });
     }

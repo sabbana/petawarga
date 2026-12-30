@@ -41,7 +41,7 @@ export const ERROR_SPECS: Record<HttpErrorCode, ErrorSpec> = {
     titleId: 'Sepertinya kita tersesat.',
     titleEn: 'Looks like we got lost.',
     bodyId:
-      'Halaman yang Anda cari mungkin sudah dipindahkan, dihapus, atau alamatnya tidak tepat. Mari kembali ke ruang kerja Anda.',
+      'Halaman yang Anda cari mungkin sudah dipindahkan, dihapus, atau alamatnya tidak tepat. Mari kembali ke workspace Anda.',
     bodyEn:
       'The page you are looking for may have been moved, deleted, or the address is incorrect. Let’s head back to your workspace.',
     icon: MapPinOff,
@@ -75,7 +75,7 @@ export const ERROR_SPECS: Record<HttpErrorCode, ErrorSpec> = {
     titleId: 'Ruang ini bersifat pribadi.',
     titleEn: 'This space is private.',
     bodyId:
-      'Anda tidak memiliki izin untuk membuka halaman ini. Kembali ke ruang kerja yang dapat Anda akses.',
+      'Anda tidak memiliki izin untuk membuka halaman ini. Kembali ke workspace yang dapat Anda akses.',
     bodyEn:
       'You do not have permission to view this page. Return to a workspace you can access.',
     icon: ShieldAlert,
@@ -233,7 +233,7 @@ export default function ErrorPageView({
             className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-5 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-surface"
           >
             <Map className="h-4 w-4" aria-hidden="true" />
-            <span>{isEn ? 'Go to workspaces' : 'Ke ruang kerja'}</span>
+            <span>{isEn ? 'Go to workspaces' : 'Ke workspaces'}</span>
           </Link>
         </>
       );
@@ -267,7 +267,7 @@ export default function ErrorPageView({
           className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-primary px-5 text-[14px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Map className="h-4 w-4" aria-hidden="true" />
-          <span>{isEn ? 'Go to workspaces' : 'Ke ruang kerja'}</span>
+          <span>{isEn ? 'Go to workspaces' : 'Ke workspaces'}</span>
         </Link>
       );
     }
@@ -299,7 +299,7 @@ export default function ErrorPageView({
                   : 'Ke beranda'
                 : isEn
                   ? 'Go to workspaces'
-                  : 'Ke ruang kerja'}
+                  : 'Ke workspaces'}
             </span>
           </Link>
         </>
@@ -314,7 +314,7 @@ export default function ErrorPageView({
           className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-primary px-5 text-[14px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Map className="h-4 w-4" aria-hidden="true" />
-          <span>{isEn ? 'Back to workspaces' : 'Kembali ke ruang kerja'}</span>
+          <span>{isEn ? 'Back to workspaces' : 'Kembali ke workspaces'}</span>
         </Link>
         <button
           type="button"

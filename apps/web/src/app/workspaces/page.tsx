@@ -85,7 +85,7 @@ export default function WorkspacesPage() {
         setError(
           isEn
             ? 'Failed to load workspaces. Please reload.'
-            : 'Gagal memuat ruang kerja. Coba muat ulang.',
+            : 'Gagal memuat workspace. Coba muat ulang.',
         );
       } finally {
         if (active) setLoading(false);
@@ -119,7 +119,7 @@ export default function WorkspacesPage() {
       setWorkspaces((prev) => [created, ...prev]);
       setName('');
       setDialogOpen(false);
-      toast.success(isEn ? 'Workspace created.' : 'Ruang kerja berhasil dibuat.');
+      toast.success(isEn ? 'Workspace created.' : 'Workspace berhasil dibuat.');
     } catch (err) {
       if (err instanceof ApiClientError) {
         setModalError(err.message);
@@ -127,7 +127,7 @@ export default function WorkspacesPage() {
         setModalError(
           isEn
             ? 'Failed to create workspace. Check your connection.'
-            : 'Gagal membuat ruang kerja. Periksa koneksi Anda.',
+            : 'Gagal membuat workspace. Periksa koneksi Anda.',
         );
       }
     } finally {
@@ -287,13 +287,13 @@ export default function WorkspacesPage() {
         )}
 
         {/* Workspace list */}
-        <section aria-label={isEn ? 'Workspace list' : 'Daftar ruang kerja'} className="space-y-3">
+        <section aria-label={isEn ? 'Workspace list' : 'Daftar workspace'} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[13px] font-semibold text-foreground">{t('yourWorkspaces')}</h2>
             {!loading && (
               <span className="text-[12px] text-muted-foreground tabular-nums">
                 {workspaces.length}{' '}
-                {isEn ? (workspaces.length === 1 ? 'workspace' : 'workspaces') : 'ruang kerja'}
+                {isEn ? (workspaces.length === 1 ? 'workspace' : 'workspaces') : 'workspace'}
               </span>
             )}
           </div>
@@ -301,16 +301,16 @@ export default function WorkspacesPage() {
           {loading ? (
             <AsyncState
               kind="loading"
-              title={isEn ? 'Loading workspaces...' : 'Memuat ruang kerja...'}
+              title={isEn ? 'Loading workspaces...' : 'Memuat workspace...'}
             />
           ) : workspaces.length === 0 ? (
             <AsyncState
               kind="empty"
-              title={isEn ? 'No workspaces yet' : 'Belum ada ruang kerja'}
+              title={isEn ? 'No workspaces yet' : 'Belum ada workspace'}
               description={
                 isEn
                   ? 'Create your first private workspace to start mapping houses nearby.'
-                  : 'Buat ruang kerja privat pertama Anda untuk mulai memetakan rumah di lingkungan terdekat.'
+                  : 'Buat workspace privat pertama Anda untuk mulai memetakan rumah di lingkungan terdekat.'
               }
               action={
                 <button
@@ -408,7 +408,7 @@ export default function WorkspacesPage() {
             <span>
               {isEn
                 ? 'New workspaces start private by default.'
-                : 'Ruang kerja baru bersifat privat.'}
+                : 'Workspace baru bersifat privat.'}
             </span>
           </span>
           <Link href="/privacy" className="underline hover:text-foreground">
@@ -433,12 +433,12 @@ export default function WorkspacesPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="create-ws-title" className="text-[17px] font-semibold text-foreground">
-                  {isEn ? 'Create new workspace' : 'Buat ruang kerja baru'}
+                  {isEn ? 'Create new workspace' : 'Buat workspace baru'}
                 </h2>
                 <p className="mt-1 text-[13px] text-muted-foreground">
                   {isEn
                     ? 'Workspaces start private — only you can access them.'
-                    : 'Ruang kerja dimulai secara privat — hanya Anda yang dapat mengaksesnya.'}
+                    : 'Workspace dimulai secara privat — hanya Anda yang dapat mengaksesnya.'}
                 </p>
               </div>
               <button
@@ -466,7 +466,7 @@ export default function WorkspacesPage() {
                   htmlFor="workspace-name"
                   className="block text-[13px] font-medium text-foreground"
                 >
-                  {isEn ? 'Workspace name' : 'Nama ruang kerja'}
+                  {isEn ? 'Workspace name' : 'Nama workspace'}
                 </label>
                 <input
                   ref={inputRef}

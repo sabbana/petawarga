@@ -49,7 +49,7 @@ function VerifyEmailInner() {
   return (
     <div className="min-h-screen bg-background px-0 py-0 sm:px-4 sm:py-6">
       <div className="mx-auto max-w-5xl overflow-hidden bg-surface sm:rounded-[24px] sm:border sm:border-border sm:shadow-sm">
-        <PublicHeader rightHref="/workspaces" rightLabel={isEn ? 'Workspaces' : 'Ruang kerja'} />
+        <PublicHeader rightHref="/workspaces" rightLabel="Workspaces" />
 
         <main className="mx-auto max-w-md px-5 py-10 sm:py-14">
           {status === 'loading' ? (
@@ -72,7 +72,7 @@ function VerifyEmailInner() {
                 href="/workspaces"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-primary px-5 text-[14px] font-semibold text-primary-foreground"
               >
-                {isEn ? 'Open workspaces' : 'Buka ruang kerja'}
+                {isEn ? 'Open workspaces' : 'Buka workspaces'}
               </Link>
             </div>
           ) : (

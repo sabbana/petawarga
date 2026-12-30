@@ -97,7 +97,7 @@ export default function CommunityDiscoveryPage() {
               className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              {isEn ? 'Back to workspaces' : 'Kembali ke ruang kerja'}
+              {isEn ? 'Back to workspaces' : 'Kembali ke workspaces'}
             </Link>
             <h1 className="mt-1 flex items-center gap-2 text-[22px] font-semibold tracking-tight text-foreground">
               <Compass className="h-5 w-5 text-accent" aria-hidden="true" />

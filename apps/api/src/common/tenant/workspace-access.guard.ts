@@ -38,7 +38,7 @@ export class WorkspaceAccessGuard implements CanActivate {
     if (!access) {
       // Anti-enumeration: identical 404 whether missing, archived, or foreign tenant.
       throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-        id: 'Ruang kerja tidak ditemukan',
+        id: 'Workspace tidak ditemukan',
         en: 'Workspace not found',
       });
     }

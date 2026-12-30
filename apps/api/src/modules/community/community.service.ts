@@ -166,7 +166,7 @@ export class CommunityService {
       );
       if (activeMember.length > 0) {
         throw new ApiHttpException(HttpStatus.CONFLICT, 'PW-ALREADY-MEMBER', {
-          id: 'Anda sudah menjadi anggota ruang kerja ini',
+          id: 'Anda sudah menjadi anggota workspace ini',
           en: 'You are already an active member of this workspace',
         });
       }
@@ -223,7 +223,7 @@ export class CommunityService {
     const row = rows[0];
     if (!row) {
       throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-        id: 'Ruang kerja tidak ditemukan',
+        id: 'Workspace tidak ditemukan',
         en: 'Workspace not found',
       });
     }
@@ -251,7 +251,7 @@ export class CommunityService {
       const ws = wsRows[0];
       if (!ws) {
         throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-          id: 'Ruang kerja tidak ditemukan',
+          id: 'Workspace tidak ditemukan',
           en: 'Workspace not found',
         });
       }

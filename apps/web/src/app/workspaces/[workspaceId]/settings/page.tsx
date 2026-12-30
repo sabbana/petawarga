@@ -174,7 +174,7 @@ export default function SettingsPage() {
       setAllWorkspaces(workspaceCtx.allWorkspaces);
       const found = workspaceCtx.workspace;
       if (!found) {
-        setError(isEn ? 'Workspace not found.' : 'Ruang kerja tidak ditemukan.');
+        setError(isEn ? 'Workspace not found.' : 'Workspace tidak ditemukan.');
       } else {
         setError(null);
         setWorkspace(found);
@@ -193,7 +193,7 @@ export default function SettingsPage() {
         setAllWorkspaces(list);
         const found = list.find((w) => w.id === workspaceId) ?? null;
         if (!found) {
-          setError(isEn ? 'Workspace not found.' : 'Ruang kerja tidak ditemukan.');
+          setError(isEn ? 'Workspace not found.' : 'Workspace tidak ditemukan.');
         } else {
           setWorkspace(found);
           if (found.role === 'OWNER' || found.role === 'ADMIN') {
@@ -240,14 +240,14 @@ export default function SettingsPage() {
         nextVisibility === 'SHARED'
           ? isEn
             ? 'Workspace switched to Shared (Invite-only) mode.'
-            : 'Ruang kerja diubah ke mode Berbagi (Undangan).'
+            : 'Workspace diubah ke mode Berbagi (Undangan).'
           : nextVisibility === 'COMMUNITY'
             ? isEn
               ? 'Workspace switched to closed Community mode (discovery stays off until enabled).'
-              : 'Ruang kerja diubah ke mode Komunitas tertutup (penemuan tetap nonaktif sampai Anda aktifkan).'
+              : 'Workspace diubah ke mode Komunitas tertutup (penemuan tetap nonaktif sampai Anda aktifkan).'
             : isEn
               ? 'Workspace reverted to Private. All non-owner members were revoked.'
-              : 'Ruang kerja dikembalikan ke Pribadi. Semua anggota non-pemilik dicabut.',
+              : 'Workspace dikembalikan ke Pribadi. Semua anggota non-pemilik dicabut.',
       );
       await loadSharingData();
     } catch (err) {
@@ -930,12 +930,12 @@ export default function SettingsPage() {
               <section className="space-y-3 rounded-[10px] border border-border bg-surface p-4 sm:p-5">
                 <h2 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
                   <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
-                  {isEn ? 'Data backup & workspace lifecycle' : 'Backup data & arsip ruang kerja'}
+                  {isEn ? 'Data backup & workspace lifecycle' : 'Backup data & arsip workspace'}
                 </h2>
                 <p className="text-[12px] text-muted-foreground">
                   {isEn
                     ? 'Full backup exports workspace data plus your own private notes and recognition only. Other users’ private notes are never included.'
-                    : 'Backup lengkap mengekspor data ruang kerja beserta catatan & status kenal pribadi Anda saja. Catatan privat pengguna lain tidak pernah disertakan.'}
+                    : 'Backup lengkap mengekspor data workspace beserta catatan & status kenal pribadi Anda saja. Catatan privat pengguna lain tidak pernah disertakan.'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -987,7 +987,7 @@ export default function SettingsPage() {
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-destructive/40 bg-background px-4 text-[13px] font-semibold text-destructive hover:bg-destructive-surface disabled:opacity-50 sm:min-h-[38px]"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    {isEn ? 'Archive workspace' : 'Arsipkan ruang kerja'}
+                    {isEn ? 'Archive workspace' : 'Arsipkan workspace'}
                   </button>
                 </div>
               </section>
@@ -1043,7 +1043,7 @@ export default function SettingsPage() {
           description={
             isEn
               ? 'This member will immediately lose access to the workspace and all photos.'
-              : 'Anggota ini akan langsung kehilangan akses ke ruang kerja dan seluruh fotonya.'
+              : 'Anggota ini akan langsung kehilangan akses ke workspace dan seluruh fotonya.'
           }
           callout={
             isEn
@@ -1063,7 +1063,7 @@ export default function SettingsPage() {
           description={
             isEn
               ? 'This link can no longer be used to join the workspace.'
-              : 'Tautan ini tidak akan lagi dapat digunakan untuk bergabung ke ruang kerja.'
+              : 'Tautan ini tidak akan lagi dapat digunakan untuk bergabung ke workspace.'
           }
           confirmLabel={isEn ? 'Revoke invitation' : 'Cabut undangan'}
           isPending={busy}
@@ -1074,18 +1074,18 @@ export default function SettingsPage() {
         <ConfirmationDialog
           open={archiveWsConfirmOpen}
           tone="danger"
-          title={isEn ? 'Archive this workspace?' : 'Arsipkan ruang kerja ini?'}
+          title={isEn ? 'Archive this workspace?' : 'Arsipkan workspace ini?'}
           description={
             isEn
               ? 'This workspace will be hidden immediately and all non-owner members, invites, and pending join requests will be revoked.'
-              : 'Ruang kerja ini akan langsung disembunyikan dan seluruh anggota non-pemilik, undangan, serta permintaan bergabung akan dicabut.'
+              : 'Workspace ini akan langsung disembunyikan dan seluruh anggota non-pemilik, undangan, serta permintaan bergabung akan dicabut.'
           }
           callout={
             isEn
               ? 'Download a full backup first if you need to keep a local copy.'
               : 'Unduh backup lengkap terlebih dahulu jika Anda memerlukan salinan lokal.'
           }
-          confirmLabel={isEn ? 'Yes, archive workspace' : 'Ya, arsipkan ruang kerja'}
+          confirmLabel={isEn ? 'Yes, archive workspace' : 'Ya, arsipkan workspace'}
           isPending={busy}
           onCancel={() => setArchiveWsConfirmOpen(false)}
           onConfirm={() => {
@@ -1094,7 +1094,7 @@ export default function SettingsPage() {
             void archiveWorkspace(workspace.id, workspace.version)
               .then(() => {
                 setArchiveWsConfirmOpen(false);
-                toast.success(isEn ? 'Workspace archived.' : 'Ruang kerja diarsipkan.');
+                toast.success(isEn ? 'Workspace archived.' : 'Workspace diarsipkan.');
                 router.replace('/workspaces');
               })
               .catch((err) => {
@@ -1104,7 +1104,7 @@ export default function SettingsPage() {
                     ? err.message
                     : isEn
                       ? 'Failed to archive workspace.'
-                      : 'Gagal mengarsipkan ruang kerja.',
+                      : 'Gagal mengarsipkan workspace.',
                 );
               })
               .finally(() => setBusy(false));

@@ -25,10 +25,10 @@ const POLICY_SECTIONS: PolicySection[] = [
   },
   {
     id: 'private-layer',
-    titleId: '2. Isolasi Catatan Pribadi, Perkenalan & Mode Ruang Kerja',
+    titleId: '2. Isolasi Catatan Pribadi, Perkenalan & Mode Workspace',
     titleEn: '2. Private Notes, Recognition & Workspace Isolation',
     bodyId:
-      'Catatan pribadi dan status perkenalan selalu terisolasi untuk akun pembuatnya sendiri—bahkan pemilik atau admin ruang kerja tidak dapat membaca catatan maupun status perkenalan milik akun lain. Ruang kerja bersifat Pribadi secara bawaan; pada mode Berbagi atau Komunitas tertutup, data hunian tetap tertutup secara bawaan (default-deny) dan hanya tampil sesuai kebijakan izin yang disetujui.',
+      'Catatan pribadi dan status perkenalan selalu terisolasi untuk akun pembuatnya sendiri—bahkan pemilik atau admin workspace tidak dapat membaca catatan maupun status perkenalan milik akun lain. Workspace bersifat Pribadi secara bawaan; pada mode Berbagi atau Komunitas tertutup, data hunian tetap tertutup secara bawaan (default-deny) dan hanya tampil sesuai kebijakan izin yang disetujui.',
     bodyEn:
       'Personal notes and recognition status are strictly isolated to their author—not even workspace owners or admins can view another member’s notes or recognition progress. Workspaces default to Private; in Shared or closed Community modes, residential fields stay default-deny and appear only when explicitly permitted.',
   },
@@ -37,7 +37,7 @@ const POLICY_SECTIONS: PolicySection[] = [
     titleId: '3. Tautan Publik Opsional (Insiden Darurat & Titik Non-Hunian)',
     titleEn: '3. Opt-in Public Links (Incident Alerts & Non-Residential Points)',
     bodyId:
-      'Pemilik ruang kerja dapat membuat tautan baca-saja untuk peta insiden terverifikasi (seperti banjir, longsor, pohon tumbang, atau jalan terputus) maupun titik fasilitas umum/non-hunian. Setiap tautan memakai token acak yang disimpan di server dalam bentuk hash SHA-256, memiliki masa aktif terbatas, dapat dicabut kapan saja, bersifat anonim (tanpa data hunian maupun identitas pelapor), dan menggunakan header no-store serta noindex, nofollow.',
+      'Pemilik workspace dapat membuat tautan baca-saja untuk peta insiden terverifikasi (seperti banjir, longsor, pohon tumbang, atau jalan terputus) maupun titik fasilitas umum/non-hunian. Setiap tautan memakai token acak yang disimpan di server dalam bentuk hash SHA-256, memiliki masa aktif terbatas, dapat dicabut kapan saja, bersifat anonim (tanpa data hunian maupun identitas pelapor), dan menggunakan header no-store serta noindex, nofollow.',
     bodyEn:
       'Workspace owners may generate read-only links for verified incident maps (such as floods, landslides, fallen trees, or blocked roads) or non-residential points of interest. Every link uses a random token stored server-side as a SHA-256 hash, expires automatically, can be revoked immediately, stays strictly anonymous (zero home or reporter identity data), and serves no-store plus noindex, nofollow headers.',
   },
@@ -64,7 +64,7 @@ const POLICY_SECTIONS: PolicySection[] = [
     titleId: '6. Masuk dengan Google & Analitik Kunjungan Terbatas',
     titleEn: '6. Google Sign-In & Privacy-Sanitized Analytics',
     bodyId:
-      'Jika Anda memilih mendaftar atau masuk dengan Google, PetaWarga hanya meminta alamat email terverifikasi dan nama tampilan untuk membuat atau menautkan akun—tidak pernah meminta akses ke kontak, Google Drive, atau layanan pribadi Google lainnya. Untuk memahami penggunaan halaman secara agregat, PetaWarga menggunakan Google Analytics 4 dengan penghapusan parameter query serta penyamaran otomatis pada token tautan berbagi, token insiden, dan ID ruang kerja sebelum data dikirim.',
+      'Jika Anda memilih mendaftar atau masuk dengan Google, PetaWarga hanya meminta alamat email terverifikasi dan nama tampilan untuk membuat atau menautkan akun—tidak pernah meminta akses ke kontak, Google Drive, atau layanan pribadi Google lainnya. Untuk memahami penggunaan halaman secara agregat, PetaWarga menggunakan Google Analytics 4 dengan penghapusan parameter query serta penyamaran otomatis pada token tautan berbagi, token insiden, dan ID workspace sebelum data dikirim.',
     bodyEn:
       'When you sign up or sign in with Google, PetaWarga requests only your verified email address and display name to create or link your account—never your Google contacts, Drive, or other private services. To measure aggregate page usage, PetaWarga uses Google Analytics 4 with query strings stripped and share tokens, incident tokens, and workspace IDs redacted before any page view is recorded.',
   },
@@ -73,7 +73,7 @@ const POLICY_SECTIONS: PolicySection[] = [
     titleId: '7. Kendali Data, Retensi & Penghapusan',
     titleEn: '7. Data Control, Retention & Deletion',
     bodyId:
-      'Anda dapat mengubah atau menghapus catatan pribadi, foto, bangunan, laporan insiden, serta mencabut tautan berbagi kapan saja langsung dari dalam aplikasi. Laporan insiden yang selesai atau melewati masa tayang otomatis keluar dari tautan publik. Permintaan penghapusan akun atau ruang kerja diproses permanen dalam batas waktu maksimal 72 jam.',
+      'Anda dapat mengubah atau menghapus catatan pribadi, foto, bangunan, laporan insiden, serta mencabut tautan berbagi kapan saja langsung dari dalam aplikasi. Laporan insiden yang selesai atau melewati masa tayang otomatis keluar dari tautan publik. Permintaan penghapusan akun atau workspace diproses permanen dalam batas waktu maksimal 72 jam.',
     bodyEn:
       'You can edit or permanently delete personal notes, photos, buildings, incident reports, and revoke public share links at any time directly in the app. Resolved or expired incident reports leave public links automatically. Full account or workspace deletion requests are processed permanently within a maximum 72-hour window.',
   },
@@ -125,7 +125,7 @@ export default function PrivacyPage() {
               <p className="mt-1.5 text-[14px] leading-[1.6] text-muted-foreground">
                 {isEn
                   ? 'Homes, household labels, recognition progress, and personal notes stay private to your workspace and author account.'
-                  : 'Data rumah, keluarga, status perkenalan, dan catatan pribadi tetap privat untuk ruang kerja dan akun pembuatnya.'}
+                  : 'Data rumah, keluarga, status perkenalan, dan catatan pribadi tetap privat untuk workspace dan akun pembuatnya.'}
               </p>
             </div>
 

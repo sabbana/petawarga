@@ -63,10 +63,10 @@ export function buildWorkspaceInviteTemplate(
   const safeExp = escapeHtml(new Date(expiresAtIso).toLocaleString('id-ID'));
   return {
     subject: `Undangan bergabung ke ${workspaceName} — PetaWarga`,
-    text: `Anda diundang bergabung ke ruang kerja "${workspaceName}" di PetaWarga sebagai ${roleLabel}.\n\nTautan sekali pakai (berlaku hingga ${safeExp}):\n${acceptUrl}\n`,
+    text: `Anda diundang bergabung ke workspace "${workspaceName}" di PetaWarga sebagai ${roleLabel}.\n\nTautan sekali pakai (berlaku hingga ${safeExp}):\n${acceptUrl}\n`,
     html: wrapEmailLayout(
-      `Undangan ruang kerja: ${workspaceName}`,
-      `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Anda diundang bergabung ke ruang kerja <strong>${safeWs}</strong> di PetaWarga dengan peran <strong>${safeRole}</strong>. Tautan ini sekali pakai dan berlaku hingga ${safeExp}.</p>
+      `Undangan workspace: ${workspaceName}`,
+      `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Anda diundang bergabung ke workspace <strong>${safeWs}</strong> di PetaWarga dengan peran <strong>${safeRole}</strong>. Tautan ini sekali pakai dan berlaku hingga ${safeExp}.</p>
        <p style="margin:0 0 16px;"><a href="${safeUrl}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#176448;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;">Terima Undangan</a></p>
        <p style="margin:0;font-size:12px;color:#52665E;word-break:break-all;">${safeUrl}</p>`,
     ),

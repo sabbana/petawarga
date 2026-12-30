@@ -291,7 +291,7 @@ export class SharingPolicyService {
     const rows = await manager.query<Array<{ id: string }>>(sql, [workspaceId, recordId]);
     if (!rows[0]) {
       throw new ApiHttpException(HttpStatus.NOT_FOUND, 'PW-NOT-FOUND', {
-        id: 'Data tidak ditemukan di ruang kerja ini',
+        id: 'Data tidak ditemukan di workspace ini',
         en: 'Record not found in workspace',
       });
     }

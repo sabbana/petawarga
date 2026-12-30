@@ -21,8 +21,8 @@ test.describe('PetaWarga Phase 4 Incident Layer & Public Map (360px/393px/1280px
     await page.getByRole('button', { name: /Buat Akun/i }).click();
     await page.waitForURL('**/workspaces');
 
-    await page.getByRole('button', { name: /Buat ruang kerja/i }).first().click();
-    await page.getByLabel('Nama ruang kerja').fill(wsName);
+    await page.getByRole('button', { name: /Buat workspace/i }).first().click();
+    await page.getByLabel('Nama workspace').fill(wsName);
     await page.getByRole('button', { name: 'Buat', exact: true }).click();
     await expect(page.getByText(wsName)).toBeVisible();
 

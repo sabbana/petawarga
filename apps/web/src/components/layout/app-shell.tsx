@@ -99,7 +99,7 @@ export default function AppShell({
         <div className="flex h-14 shrink-0 items-center justify-center border-b border-border px-2.5 min-[791px]:justify-start min-[791px]:px-4">
           <Link
             href="/workspaces"
-            aria-label={isEn ? 'PetaWarga — All workspaces' : 'PetaWarga — Semua ruang kerja'}
+            aria-label={isEn ? 'PetaWarga — All workspaces' : 'PetaWarga — Semua workspace'}
             className="inline-flex items-center rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <span className="min-[791px]:hidden">
@@ -239,7 +239,7 @@ export default function AppShell({
           <Link
             href="/workspaces"
             className="inline-flex min-h-[44px] min-w-0 items-center gap-2"
-            aria-label={isEn ? 'PetaWarga — All workspaces' : 'PetaWarga — Semua ruang kerja'}
+            aria-label={isEn ? 'PetaWarga — All workspaces' : 'PetaWarga — Semua workspace'}
           >
             <BrandLogo size="sm" />
           </Link>

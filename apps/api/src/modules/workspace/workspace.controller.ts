@@ -86,7 +86,7 @@ export class WorkspaceController {
     return buildDetailEnvelope(
       traceId,
       'PW-WORKSPACE-201',
-      { id: 'Ruang kerja dibuat', en: 'Workspace created' },
+      { id: 'Workspace dibuat', en: 'Workspace created' },
       created,
     );
   }
@@ -138,7 +138,7 @@ export class WorkspaceController {
     return buildDetailEnvelope(
       traceId,
       'PW-WORKSPACE-200',
-      { id: 'Ruang kerja diperbarui', en: 'Workspace updated' },
+      { id: 'Workspace diperbarui', en: 'Workspace updated' },
       updated,
     );
   }
@@ -334,7 +334,7 @@ export class WorkspaceController {
     return buildDetailEnvelope(
       traceId,
       'PW-WORKSPACE-ARCHIVED-200',
-      { id: 'Ruang kerja diarsipkan', en: 'Workspace archived' },
+      { id: 'Workspace diarsipkan', en: 'Workspace archived' },
       result,
     );
   }

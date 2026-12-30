@@ -204,7 +204,7 @@ export default function MarkerTransferPanel({
         toast.success(
           isEn
             ? `Copied ${res.importedCount} marker(s) to the target workspace.`
-            : `${res.importedCount} marker berhasil disalin ke ruang kerja tujuan.`,
+            : `${res.importedCount} marker berhasil disalin ke workspace tujuan.`,
         );
       }
     } catch (err) {
@@ -400,7 +400,7 @@ export default function MarkerTransferPanel({
           <p className="mt-0.5 text-[12px] text-muted-foreground">
             {isEn
               ? 'Transfer registered building markers between workspaces — same account (direct copy) or different accounts (.geojson file).'
-              : 'Pindahkan titik & poligon bangunan terdaftar antar ruang kerja — 1 akun (salin langsung) maupun beda akun (file .geojson).'}
+              : 'Pindahkan titik & poligon bangunan terdaftar antar workspace — 1 akun (salin langsung) maupun beda akun (file .geojson).'}
           </p>
         </div>
         <StatusBadge tone="unknown">GeoJSON · ≤{MARKER_TRANSFER_MAX_ITEMS}</StatusBadge>
@@ -419,7 +419,7 @@ export default function MarkerTransferPanel({
         <div className="space-y-3 rounded-[8px] border border-border bg-background/60 p-3.5">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
             <Download className="h-4 w-4 text-accent" aria-hidden="true" />
-            {isEn ? 'Export / Copy from this workspace' : 'Ekspor / Salin dari ruang kerja ini'}
+            {isEn ? 'Export / Copy from this workspace' : 'Ekspor / Salin dari workspace ini'}
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
@@ -523,12 +523,12 @@ export default function MarkerTransferPanel({
                 <Copy className="h-4 w-4 text-accent" aria-hidden="true" />
                 {isEn
                   ? 'Quick copy to another workspace (same account)'
-                  : 'Salin cepat ke ruang kerja lain (1 akun)'}
+                  : 'Salin cepat ke workspace lain (1 akun)'}
               </div>
 
               <div className="grid gap-2 sm:grid-cols-3">
                 <label className="space-y-1 text-[12px] text-muted-foreground">
-                  <span>{isEn ? 'Target workspace' : 'Ruang kerja tujuan'}</span>
+                  <span>{isEn ? 'Target workspace' : 'Workspace tujuan'}</span>
                   <select
                     value={copyTargetId}
                     onChange={(e) => {

@@ -83,7 +83,7 @@ function AcceptInvitationContent() {
           <p className="mt-1 text-[13px] text-muted-foreground">
             {isEn
               ? 'Join a Shared workspace using a single-use invitation link or token.'
-              : 'Bergabung ke ruang kerja Berbagi menggunakan tautan atau token undangan sekali pakai.'}
+              : 'Bergabung ke workspace Berbagi menggunakan tautan atau token undangan sekali pakai.'}
           </p>
 
           {error && (
@@ -125,7 +125,7 @@ function AcceptInvitationContent() {
                   : 'Join workspace'
                 : submitting
                   ? 'Memproses...'
-                  : 'Gabung ke ruang kerja'}
+                  : 'Gabung ke workspace'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
