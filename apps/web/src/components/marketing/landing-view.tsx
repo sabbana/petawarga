@@ -219,22 +219,22 @@ export default function LandingView() {
           aria-labelledby="sim-heading"
           className="scroll-mt-20 rounded-[24px] border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9"
         >
-          <div className="mb-5 max-w-2xl">
+          <div className="mb-6 max-w-2xl">
             <p className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">
-              {isEn ? 'Try the preview' : 'Coba lihat contohnya'}
+              {isEn ? 'WhatsApp preview' : 'Preview di grup WA'}
             </p>
             <h2
               id="sim-heading"
               className="mt-1.5 text-[24px] leading-[1.2] font-bold tracking-tight text-foreground sm:text-[30px]"
             >
               {isEn
-                ? 'See what lands in your group chat'
+                ? 'See how your alert link lands in group chat'
                 : 'Begini tampilannya saat di-share ke grup WA'}
             </h2>
             <p className="mt-2 text-[15px] leading-[1.6] text-muted-foreground">
               {isEn
-                ? 'Switch categories below to see how an alert looks when shared. Neighbors get the exact spot and status, while private home addresses stay completely out.'
-                : 'Coba ganti kategorinya di bawah. Warga langsung dapat lokasi dan status terbaru, sementara alamat rumah serta catatan pribadi tidak pernah ikut tampil.'}
+                ? 'Pick a category to see the exact map card neighbors get—clear spot, clear status, zero private home data.'
+                : 'Pilih kategori di bawah untuk lihat kartu peta yang langsung muncul di chat warga. Jelas lokasinya, tanpa bocor data rumah.'}
             </p>
           </div>
 
