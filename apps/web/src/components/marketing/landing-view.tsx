@@ -183,8 +183,8 @@ export default function LandingView() {
                 </h2>
                 <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground sm:text-[15px]">
                   {isEn
-                    ? 'Just moved in or helping organize your street? Pin homes, shops, and local landmarks so names actually stick. No ID numbers needed, and your notes stay yours.'
-                    : 'Baru pindah rumah atau aktif di lingkungan? Tandai rumah, warung, sampai musala biar tidak lupa nama tetangga. Tanpa data KTP, dan catatanmu cuma bisa dibaca kamu sendiri.'}
+                    ? 'Pin neighbor homes, local shops, and landmarks around your block. No ID numbers needed, and your personal notes stay strictly yours.'
+                    : 'Tandai rumah tetangga, warung, sampai musala di sekitar kamu. Tanpa data KTP, dan catatan pribadimu hanya untuk akunmu sendiri.'}
                 </p>
               </div>
             </div>
@@ -204,8 +204,8 @@ export default function LandingView() {
                 </h2>
                 <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground sm:text-[15px]">
                   {isEn
-                    ? 'Flooded alley, fallen tree, or broken bridge? Mark the spot once and drop a clean map link into WhatsApp, IG, or X so neighbors immediately know where to detour.'
-                    : 'Gang tergenang, pohon tumbang, atau jembatan putus? Tandai lokasinya sekali lalu kirim satu link peta ke grup WA, IG, atau X biar warga langsung tahu jalan memutar.'}
+                    ? 'Mark floods, fallen trees, or blocked roads and drop one map link into WhatsApp. Neighbors instantly see where it hit and how to detour.'
+                    : 'Tandai banjir, pohon tumbang, atau jalan putus lalu kirim satu link peta ke grup WA. Warga langsung tahu titik lokasi dan jalur aman.'}
                 </p>
               </div>
             </div>
